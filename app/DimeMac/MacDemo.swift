@@ -227,6 +227,19 @@ enum MacDemo {
         _ = data.saveTransfer(from: .main, to: .account(studyLoan), amount: 14_200, currencyCode: "USD", date: older, note: "Study loan")
         _ = data.insertTransaction(note: "Opening balance", category: salary, income: true, amount: 21_800, currencyCode: "USD", date: older)
 
+        // `-demoUpcoming` adds what's still to come: bills that repeat, and one appointment.
+        if ProcessInfo.processInfo.arguments.contains("-demoUpcoming") {
+            let coming: [(String, Category, Double, Account?, Int, Int)] = [
+                ("Music subscription", fun, 11.99, card, 1, 3), ("Rent", bills, 1650, nil, 3, 3), ("Dentist check-up", health, 85, card, 5, 0),
+                ("Phone plan", bills, 38, card, 9, 3), ("Gym", health, 45, card, 12, 3), ("Cloud storage", bills, 2.99, card, 20, 3),
+            ]
+            for (note, category, amount, account, days, repeats) in coming {
+                let day = calendar.date(byAdding: .day, value: days, to: calendar.startOfDay(for: now)) ?? now
+                _ = data.insertTransaction(note: note, category: category, income: false, amount: amount, currencyCode: "USD", account: account,
+                                           date: day.addingTimeInterval(9 * 3600), repeatType: repeats, repeatCoefficient: 1)
+            }
+        }
+
         if set == "edge" {
             let family = category("Family holidays, birthdays and school trips", "👨‍👩‍👧‍👦", "#279AF4")
             let arabic = category("مطاعم ومقاهي", "🇸🇦", "#E34D63")

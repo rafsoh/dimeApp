@@ -460,8 +460,6 @@ private struct LogTable: View {
         switch item {
         case .upcoming:
             UpcomingHeading(items: upcoming, isOpen: model.showsUpcoming) { withAnimation(DMMotion.open) { model.showsUpcoming.toggle() } }
-                // Clear of the fade under the bar.
-                .padding(.top, 12)
         case .upcomingRow(let item):
             UpcomingRow(item: item, columns: columns)
         case .day(let day):
@@ -792,43 +790,44 @@ private struct DayHeading: View {
 
 // MARK: - Upcoming
 
-/// One quiet line above today for what's coming, opening to the list.
+/// What's coming, headed as a day is. Clicking it shows or hides the list.
 private struct UpcomingHeading: View {
     let items: [UpcomingTransaction]
     let isOpen: Bool
     let action: () -> Void
-    @AppStorage("showUpcomingTransactionsWhenUpcoming", store: dimeDefaults) private var limitsUpcoming = false
     @EnvironmentObject private var model: MacModel
-    @DMMetric private var height = DM.row
 
     var body: some View {
         let counted = items.map(\.transaction)
         let net = model.earned(counted) - model.spent(counted)
         Button(action: action) {
-            HStack(spacing: 12) {
-                DimeIcon("chevron.right", size: 12).rotationEffect(.degrees(isOpen ? 90 : 0)).frame(width: DM.tile)
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text("Upcoming").dmText(.body, .medium)
-                    Text(limitsUpcoming ? String(localized: "\(items.count) in the next two weeks") : String(items.count)).dmText(.detail)
+            VStack(spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    HStack(spacing: 6) {
+                        Text("Upcoming").dmText(.heading)
+                        DimeIcon("chevron.right", size: 12).foregroundStyle(DM.tertiary).rotationEffect(.degrees(isOpen ? 90 : 0))
+                    }
+                    Spacer(minLength: 0)
+                    if net != 0 {
+                        MoneyText(amount: net, currencyCode: model.mainCurrency, sign: net < 0 ? .expense : .income, colour: DM.secondary, style: .body)
+                    }
                 }
-                Spacer(minLength: 8)
-                if net != 0 {
-                    MoneyText(amount: net, currencyCode: model.mainCurrency, sign: net < 0 ? .expense : .income, colour: DM.secondary, style: .body)
-                }
+                .lineLimit(1)
+                Rectangle().fill(DM.line).frame(height: 1)
             }
-            .lineLimit(1)
-            .foregroundStyle(DM.secondary)
             .padding(.horizontal, DM.rowInset)
-            .frame(height: height)
-            .rowBackground()
+            .padding(.top, 20)
+            .padding(.bottom, 4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .focusable(false)
+        .accessibilityAddTraits(.isHeader)
         .accessibilityValue(isOpen ? "Open" : "Closed")
     }
 }
 
+/// Something coming, drawn as any other row, with its day where the time is.
 private struct UpcomingRow: View {
     let item: UpcomingTransaction
     let columns: LogColumns
@@ -840,17 +839,17 @@ private struct UpcomingRow: View {
 
     var body: some View {
         let transaction = item.transaction
+        let day = item.date.formatted(.dateTime.month(.abbreviated).day())
         HStack(spacing: LogColumns.gap) {
-            LogName(transaction: transaction, showsCategory: false, isUpcoming: true)
+            LogName(transaction: transaction, showsCategory: !columns.showsCategory, isUpcoming: true, day: columns.showsTime ? nil : day)
             columns.trailing(
-                category: Text(verbatim: transaction.isTransfer ? String(localized: "Transfer") : transaction.wrappedCategoryName),
-                account: Text(verbatim: model.accountLabel(transaction)),
-                time: Text(verbatim: item.date.formatted(.dateTime.month(.abbreviated).day())),
-                amount: LogAmount(transaction: transaction, isUpcoming: true))
+                category: Text(verbatim: transaction.isTransfer ? String(localized: "Transfer") : transaction.wrappedCategoryName).foregroundStyle(DM.secondary),
+                account: Text(verbatim: model.accountLabel(transaction)).foregroundStyle(DM.secondary),
+                time: Text(verbatim: day).foregroundStyle(DM.secondary),
+                amount: LogAmount(transaction: transaction))
         }
         .dmText(.body)
         .lineLimit(1)
-        .foregroundStyle(DM.secondary)
         .padding(.horizontal, DM.rowInset)
         .frame(height: height)
         .rowBackground()
@@ -869,7 +868,10 @@ private struct LogName: View {
     @ObservedObject var transaction: Transaction
     /// Beside the name when there's no column for it.
     let showsCategory: Bool
+    /// Under Upcoming nearly everything repeats, so it isn't marked there.
     var isUpcoming = false
+    /// When it's due, where there's no column for it.
+    var day: String?
     /// A tick in place of the picture: on for a selected row, off to say a click there would select it.
     var tick: Bool?
     @EnvironmentObject private var model: MacModel
@@ -881,13 +883,14 @@ private struct LogName: View {
                 .overlay { if let tick { SelectionTick(isOn: tick).transition(.opacity) } }
                 .animation(DMMotion.hover, value: tick)
             Text(verbatim: model.title(transaction)).dmText(.body, .medium).layoutPriority(1).help(model.title(transaction))
-            if transaction.recurringType > 0 {
+            if let day { Text(verbatim: day).dmText(.detail).foregroundStyle(DM.secondary) }
+            if transaction.recurringType > 0, !isUpcoming {
                 DimeIcon("repeat", size: 12).foregroundStyle(DM.tertiary)
             }
             if NoteTags.mayHaveTags(transaction.wrappedNote) {
                 let tags = model.shownTags(of: transaction).map(\.label).joined(separator: " ")
                 if !tags.isEmpty {
-                    Text(verbatim: tags).dmText(.detail, .medium).foregroundStyle(DM.tagText.opacity(isUpcoming ? 0.6 : 1)).help(tags)
+                    Text(verbatim: tags).dmText(.detail, .medium).foregroundStyle(DM.tagText).help(tags)
                 }
             }
             if showsCategory, !transaction.isTransfer {
@@ -950,8 +953,6 @@ struct LogTile: View {
 struct LogAmount: View {
     @ObservedObject var transaction: Transaction
     var weight: Font.Weight = .medium
-    /// Upcoming ones are grey, whichever way the money goes.
-    var isUpcoming = false
     @EnvironmentObject private var model: MacModel
     @ShowsAmountSign private var showsSign
 
@@ -961,7 +962,7 @@ struct LogAmount: View {
         // An amount is never cut off: a long one shrinks a little instead.
         MoneyText(amount: transaction.wrappedAmount, currencyCode: transaction.currencyCode ?? model.mainCurrency,
                   sign: isSpent && showsSign ? .expense : .none, weight: weight,
-                  colour: isEarned && !showsSign && !isUpcoming ? DM.incomeText : DM.ink, style: .body)
+                  colour: isEarned && !showsSign ? DM.incomeText : DM.ink, style: .body)
             .minimumScaleFactor(0.6)
     }
 }
