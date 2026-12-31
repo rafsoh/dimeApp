@@ -49,7 +49,7 @@ done
 # Its Activity, with a row open, then on the whole screen the menu of levels, which is a window of its own.
 settings() {
   name=$1; shift
-  "$BINARY" -demoData empty -macDemo YES -macSettings YES -macSettingsTab 5 -demoAgents "$@" > "$OUT/agents-$name.txt" 2>&1 &
+  "$BINARY" -demoData empty -macDemo YES -macSettings YES -macSettingsTab 5 "$@" > "$OUT/agents-$name.txt" 2>&1 &
   app=$!
   sleep 10
   case $name in
@@ -58,13 +58,14 @@ settings() {
   esac
   kill "$app" 2> /dev/null
 }
-settings dark -demoColourScheme 2
-settings activity -demoColourScheme 1 -demoActivity
-settings activity-open -demoColourScheme 1 -demoActivity -demoOpenChange
-settings activity-dark -demoColourScheme 2 -demoActivity -demoOpenChange
-settings activity-ar -demoColourScheme 1 -demoActivity -demoOpenChange -AppleLanguages "(ar)"
-settings levels -demoColourScheme 1 -demoLevels
-settings levels-de -demoColourScheme 1 -demoLevels -AppleLanguages "(de)"
+settings dark -demoAgents -demoColourScheme 2
+settings activity -demoAgents -demoColourScheme 1 -demoActivity
+settings activity-open -demoAgents -demoColourScheme 1 -demoActivity -demoOpenChange
+settings activity-dark -demoAgents -demoColourScheme 2 -demoActivity -demoOpenChange
+settings activity-ar -demoAgents -demoColourScheme 1 -demoActivity -demoOpenChange -AppleLanguages "(ar)"
+settings levels -demoAgents -demoColourScheme 1 -demoLevels
+settings levels-de -demoAgents -demoColourScheme 1 -demoLevels -AppleLanguages "(de)"
+settings none -demoColourScheme 1
 # Connecting for real, to a settings file made here: the picture shows what macOS asks.
 if [ -n "$GITHUB_ACTIONS" ]; then
   echo '{"kept": 1}' > "$HOME/.claude.json"

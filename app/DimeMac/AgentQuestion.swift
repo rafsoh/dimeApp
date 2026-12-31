@@ -164,13 +164,7 @@ private struct AgentQuestionContent: View {
             .padding(.top, 8)
             .padding(.bottom, 16)
             HStack(spacing: 8) {
-                Button("Always Allow \(question.agent.name)") { AgentChanges.shared.alwaysAllow(question) }
-                    .buttonStyle(.plain)
-                    .dmText(.body, .medium)
-                    .foregroundStyle(DM.secondary)
-                    .lineLimit(1)
-                    .help(AgentLevel.full.explanation)
-                    .accessibilityIdentifier("agentAlwaysAllow")
+                AlwaysAllowButton(name: question.agent.name) { AgentChanges.shared.alwaysAllow(question) }
                 Spacer(minLength: 8)
                 Button("Don’t Allow") { AgentChanges.shared.answer(question, isAllowed: false) }
                     .buttonStyle(SecondaryButtonStyle())
@@ -227,5 +221,24 @@ private struct AgentQuestionContent: View {
                 .accessibilityElement(children: .combine)
             }
         }
+    }
+}
+
+/// Quieter than the two answers, as it's for every later question too.
+private struct AlwaysAllowButton: View {
+    let name: String
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Text("Always Allow \(name)").dmText(.body, .medium).foregroundStyle(isHovered ? DM.ink : DM.secondary).lineLimit(1)
+                .frame(height: DM.controlHeight).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .animation(DMMotion.hover, value: isHovered)
+        .help(AgentLevel.full.explanation)
+        .accessibilityIdentifier("agentAlwaysAllow")
     }
 }

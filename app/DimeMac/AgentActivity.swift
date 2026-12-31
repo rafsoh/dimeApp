@@ -128,7 +128,8 @@ struct AgentTile: View {
     }
 }
 
-/// An agent's own picture where its app is on this Mac, or its first letter.
+/// An agent's own picture where its app is on this Mac. Otherwise a tile that tells it from the others, never a logo that
+/// isn't Dime's to use.
 struct AgentPicture: View {
     let name: String
     var size: CGFloat = 32
@@ -138,13 +139,24 @@ struct AgentPicture: View {
         return bundleID.flatMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }.map { NSWorkspace.shared.icon(forFile: $0.path) }
     }
 
+    private var tile: (symbol: String, fill: Color, ink: Color) {
+        switch name {
+        case AgentApp.claudeCode.rawValue, AgentApp.claudeDesktop.rawValue: return ("terminal", Color(light: 0xD97757, dark: 0xD97757), .white)
+        case AgentApp.codex.rawValue: return ("chevron.left.forwardslash.chevron.right", DM.ink, DM.inkReversed)
+        case AgentApp.cursor.rawValue: return ("cursorarrow", DM.secondary, DM.background)
+        default: return ("plus", DM.ink.opacity(0.09), DM.secondary)
+        }
+    }
+
     var body: some View {
         Group {
             if let icon {
-                Image(nsImage: icon).resizable().interpolation(.high)
+                // macOS leaves a tenth clear on each side of an app's icon; without it, they'd look smaller than the tiles.
+                Image(nsImage: icon).resizable().interpolation(.high).frame(width: size * 1.22, height: size * 1.22)
             } else {
-                RoundedRectangle(cornerRadius: size / 3.5, style: .continuous).fill(DM.ink)
-                    .overlay(Text(verbatim: String(name.prefix(1))).dmFont(size: size * 0.5, weight: .semibold).foregroundStyle(DM.inkReversed))
+                let tile = self.tile
+                RoundedRectangle(cornerRadius: size / 3.5, style: .continuous).fill(tile.fill)
+                    .overlay(DimeIcon(tile.symbol, size: (size * 0.58).rounded()).fontWeight(.semibold).foregroundStyle(tile.ink))
             }
         }
         .frame(width: size, height: size)
@@ -183,7 +195,8 @@ struct AgentActivity: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                IconButton(symbol: "arrow.left", help: String(localized: "Back"), action: onBack)
+                IconButton(symbol: "arrow.left", help: String(localized: "Back") + " (⌘[)", action: onBack)
+                    .keyboardShortcut("[", modifiers: .command)
                     .accessibilityIdentifier("agentActivityBack")
                 Text("Activity").dmText(.heading).foregroundStyle(DM.ink).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
@@ -194,11 +207,12 @@ struct AgentActivity: View {
                 SearchButton(text: $search, focus: $searchFocused).onExitCommand { search = "" }
             }
             .frame(height: DM.row)
-            .padding(.horizontal, 40 - DM.rowInset)
+            // The icons have 6 pt around them, and it's the icons that line up with the page.
+            .padding(.horizontal, 40 - 6)
             ScrollView(.vertical, showsIndicators: false) {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     let days = self.days
-                    if days.isEmpty { empty.frame(maxWidth: .infinity) }
+                    if days.isEmpty { empty.frame(maxWidth: .infinity).padding(.top, 120) }
                     ForEach(days, id: \.day) { day in
                         heading(day.day)
                         ForEach(day.groups) { group in
@@ -256,6 +270,9 @@ private struct AgentChangeRowView: View {
     @State private var showsAll = false
     @DMMetric private var height: CGFloat = 48
     private static let mostShown = 8
+    /// A picture and a button of 28 in a row of 48 leave 10 above and below, so the row has as much at the sides.
+    private static let inset: CGFloat = 10
+    static let picture: CGFloat = 28
 
     var body: some View {
         let isGroup = group.lines.count > 1
@@ -263,13 +280,17 @@ private struct AgentChangeRowView: View {
             HStack(spacing: 12) {
                 Button { if isGroup { onOpen() } } label: {
                     HStack(spacing: 12) {
-                        if isGroup { SymbolTile(symbol: group.symbol) } else { AgentTile(look: group.lines[0].item.look) }
+                        if isGroup { SymbolTile(symbol: group.symbol, size: Self.picture) } else { AgentTile(look: group.lines[0].item.look, size: Self.picture) }
                         VStack(alignment: .leading, spacing: 0) {
                             // As written, never as formatting: an agent may have chosen these words.
                             Text(verbatim: group.title.isolated).dmText(.body, .medium).foregroundStyle(DM.ink).lineLimit(1)
                             Text(verbatim: about).dmText(.detail).foregroundStyle(DM.secondary).lineLimit(1)
                         }
                         Spacer(minLength: 8)
+                        if isGroup {
+                            DimeIcon("chevron.down", size: 12).foregroundStyle(DM.secondary).rotationEffect(.degrees(isOpen ? 180 : 0))
+                                .opacity(isHovered || isOpen ? 1 : 0)
+                        }
                     }
                     .frame(height: height)
                     .contentShape(Rectangle())
@@ -278,21 +299,22 @@ private struct AgentChangeRowView: View {
                 .focusable(isGroup)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(isGroup ? .isButton : [])
+                .accessibilityValue(isGroup ? (isOpen ? Text("Open") : Text("Closed")) : Text(verbatim: ""))
                 state(isUndone: group.isUndone, canUndo: group.entries.contains(where: changes.canUndo)) {
                     // Newest first, as they'd be undone by hand.
                     group.entries.forEach { changes.undo($0) }
                 }
-                .frame(minWidth: 100, alignment: .trailing)
             }
             if isOpen, isGroup { lines }
         }
-        .padding(.horizontal, DM.rowInset)
+        .padding(.horizontal, Self.inset)
         .background(isHovered && !isOpen && isGroup ? DM.hover : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
         .dmCard(isOn: isOpen && isGroup)
-        .padding(.horizontal, -DM.rowInset)
+        .padding(.horizontal, -Self.inset)
         .padding(.vertical, isOpen && isGroup ? 6 : 0)
         .onHover { isHovered = $0 }
         .animation(DMMotion.hover, value: isHovered)
+        .onChange(of: isOpen) { _, isOpen in if !isOpen { showsAll = false } }
     }
 
     private var about: String {
@@ -308,14 +330,27 @@ private struct AgentChangeRowView: View {
                 AgentChangeLine(line: line)
             }
             if !showsAll, lines.count > Self.mostShown {
-                Button { showsAll = true } label: {
-                    Text("\(lines.count - Self.mostShown) more").dmText(.body, .medium).foregroundStyle(DM.secondary).frame(height: 32).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+                MoreButton(count: lines.count - Self.mostShown) { withAnimation(DMMotion.open) { showsAll = true } }
             }
         }
-        .padding(.leading, DM.tile + 12)
-        .padding(.bottom, 8)
+        .padding(.leading, Self.picture + 12)
+        // A line has 6 pt under its picture already.
+        .padding(.bottom, Self.inset - 6)
+    }
+}
+
+private struct MoreButton: View {
+    let count: Int
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Text("\(count) more").dmText(.body, .medium).foregroundStyle(isHovered ? DM.ink : DM.secondary).frame(height: 32).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .animation(DMMotion.hover, value: isHovered)
     }
 }
 
@@ -338,31 +373,39 @@ private struct AgentChangeLine: View {
 
     var body: some View {
         let item = line.item
+        let isUndone = item.isUndone == true
+        let offersUndo = !isUndone && changes.canUndo(item)
         HStack(spacing: 10) {
             AgentTile(look: item.look, size: 20)
             Text(verbatim: item.title.isolated).dmText(.body).foregroundStyle(DM.ink).lineLimit(1).layoutPriority(1)
             Text(verbatim: item.detail).dmText(.body).foregroundStyle(DM.secondary).lineLimit(1)
             Spacer(minLength: 8)
-            if let date = item.look.date {
-                Text(date.formatted(.dateTime.month(.abbreviated).day())).dmText(.body).foregroundStyle(DM.secondary).lineLimit(1)
-            }
-            if let amount = item.look.amountText {
-                Text(verbatim: amount).dmText(.body, .medium).foregroundStyle(DM.ink).lineLimit(1).frame(minWidth: 90, alignment: .trailing)
-            }
-            // Beside the whole row's own, one for just this shows only under the pointer.
+            // Undo for just this one takes the date's place under the pointer, so nothing moves.
             ZStack(alignment: .trailing) {
-                if item.isUndone == true {
-                    Text("Undone").dmText(.detail).foregroundStyle(DM.secondary).lineLimit(1)
-                } else if isHovered {
-                    state(isUndone: false, canUndo: changes.canUndo(item)) { changes.undo(line.entry, only: line.index) }
+                Group {
+                    if isUndone {
+                        Text("Undone")
+                    } else if let date = item.look.date {
+                        Text(date.formatted(.dateTime.month(.abbreviated).day()))
+                    }
+                }
+                .dmText(.body).foregroundStyle(DM.secondary).lineLimit(1).fixedSize()
+                .opacity(offersUndo && isHovered ? 0 : 1)
+                if offersUndo {
+                    Button("Undo") { changes.undo(line.entry, only: line.index) }.buttonStyle(SecondaryButtonStyle()).fixedSize()
+                        .opacity(isHovered ? 1 : 0)
+                        .allowsHitTesting(isHovered)
                 }
             }
-            .frame(width: 100, alignment: .trailing)
+            if let amount = item.look.amountText {
+                Text(verbatim: amount).dmText(.body, .medium).foregroundStyle(DM.ink).lineLimit(1).fixedSize().frame(minWidth: 84, alignment: .trailing)
+            }
         }
         .frame(height: 32)
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
-        .contextMenu { if changes.canUndo(item) { Button("Undo") { changes.undo(line.entry, only: line.index) } } }
+        .animation(DMMotion.hover, value: isHovered)
+        .contextMenu { if offersUndo { Button("Undo") { changes.undo(line.entry, only: line.index) } } }
         .accessibilityElement(children: .combine)
         .accessibilityAction(named: Text("Undo")) { changes.undo(line.entry, only: line.index) }
     }

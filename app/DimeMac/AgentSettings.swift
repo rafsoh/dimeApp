@@ -13,21 +13,23 @@ struct AgentSettings: View {
     @ObservedObject private var changes = AgentChanges.shared
     @ObservedObject private var list = AgentList.shared
     @State private var showsActivity = false
+    @Environment(\.layoutDirection) private var direction
 
     var body: some View {
-        Group {
+        ZStack(alignment: .top) {
             if showsActivity {
-                AgentActivity { showsActivity = false }
+                AgentActivity { show(activity: false) }.transition(slide(from: 1))
             } else {
                 SettingsPage {
                     if !list.agents.isEmpty || !changes.history.isEmpty {
                         SettingsGroup(title: "Agents") {
                             ForEach(list.agents) { AgentRow(agent: $0) }
-                            if !changes.history.isEmpty { ActivityRow(count: changes.history.reduce(0) { $0 + $1.items.count }) { showsActivity = true } }
+                            if !changes.history.isEmpty { ActivityRow(count: changes.history.reduce(0) { $0 + $1.items.count }) { show(activity: true) } }
                         }
                     }
-                    SettingsGroup(title: "Connect an Agent") { ConnectAgents().padding(.vertical, 6) }
+                    SettingsGroup(title: "Connect an Agent") { ConnectAgents().padding(.top, 6) }
                 }
+                .transition(slide(from: -1))
             }
         }
         // An agent's connector notes each use from its own process.
@@ -45,6 +47,14 @@ struct AgentSettings: View {
         }
         #endif
     }
+
+    private func show(activity: Bool) { withAnimation(DMMotion.popover) { showsActivity = activity } }
+
+    /// The log comes in from the end and the tab from the start, a little way each.
+    private func slide(from side: CGFloat) -> AnyTransition {
+        let distance: CGFloat = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : 16
+        return .offset(x: side * distance * (direction == .rightToLeft ? -1 : 1)).combined(with: .opacity)
+    }
 }
 
 /// Opens everything agents changed.
@@ -52,20 +62,27 @@ private struct ActivityRow: View {
     let count: Int
     let action: () -> Void
     @DMMetric private var height = DM.row
+    @State private var isHovered = false
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                SymbolTile(symbol: "clock").frame(width: 28)
+                SymbolTile(symbol: "clock", size: 28)
                 Text("Activity").dmText(.body, .medium).foregroundStyle(DM.ink)
                 Spacer(minLength: 8)
                 Text(count, format: .number).dmText(.body).foregroundStyle(DM.secondary)
                 DimeIcon("chevron.right", size: 14).foregroundStyle(DM.secondary)
             }
             .frame(height: height)
+            // 6 pt around the picture on every side, and as much from there to the panel's edge.
+            .padding(.horizontal, 6)
+            .background(isHovered ? DM.ink.opacity(0.05) : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
             .contentShape(Rectangle())
+            .padding(.horizontal, -6)
         }
         .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .animation(DMMotion.hover, value: isHovered)
         .accessibilityIdentifier("agentActivity")
     }
 }
@@ -150,6 +167,7 @@ private struct AgentLevelRow: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
+        .animation(DMMotion.hover, value: isHovered)
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }

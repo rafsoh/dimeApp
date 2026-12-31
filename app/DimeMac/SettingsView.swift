@@ -33,6 +33,7 @@ struct SettingsView: View {
     static let dataTab = 4
     static let agentsTab = 5
     @AppStorage(SettingsView.tabKey) private var tab = 0
+    @State private var visit = 0
 
     private let tabs: [(name: String, icon: String)] = [
         ("General", "gearshape"), ("Appearance", "circle.lefthalf.filled"), ("Categories", "tag"), ("Reminders", "bell"), ("Data", "icloud"),
@@ -61,7 +62,7 @@ struct SettingsView: View {
                 case Self.categoriesTab: CategoriesSettings()
                 case 3: SettingsPage { ReminderSettings() }
                 case Self.dataTab: SettingsPage { DataSettings() }
-                case Self.agentsTab: AgentSettings()
+                case Self.agentsTab: AgentSettings().id(visit)
                 default: SettingsPage { GeneralSettings() }
                 }
             }
@@ -80,7 +81,11 @@ struct SettingsView: View {
     private func tabBar(showsIcons: Bool, shrinks: Bool = false) -> some View {
         HStack(spacing: 2) {
             ForEach(tabs.indices, id: \.self) { index in
-                SettingsTab(name: tabs[index].name, icon: showsIcons ? tabs[index].icon : nil, isOn: tab == index) { tab = index }
+                SettingsTab(name: tabs[index].name, icon: showsIcons ? tabs[index].icon : nil, isOn: tab == index) {
+                    // The tab that's already open goes back to its first page.
+                    if tab == index { visit += 1 }
+                    tab = index
+                }
             }
         }
         .minimumScaleFactor(shrinks ? 0.7 : 1)
