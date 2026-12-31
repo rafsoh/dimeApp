@@ -11,75 +11,142 @@ import Foundation
 import Popovers
 import SwiftUI
 
-/// Turns spell checking back on for the text field it's the background of. `.autocorrectionDisabled()` turns
-/// autocorrection off, and UIKit's default spell checking follows it, so misspelt notes went unmarked. Underlining
-/// misspellings asks nothing of the keyboard's suggestions, which were what froze the page (DIME-IOS-33).
-struct SpellCheckingRestorer: UIViewRepresentable {
-    func makeUIView(context _: Context) -> Probe {
-        Probe()
+/// The note's text field, with its tags in blue. A UIKit field because SwiftUI's can't colour part of what it holds.
+struct NoteField: UIViewRepresentable {
+    @Binding var text: String
+    @Binding var focused: Bool
+    /// How long the note's words can be. Its tags are on top.
+    let characterLimit: Int
+
+    static let textColour = UIColor(named: "PrimaryText") ?? .label
+
+    func makeUIView(context: Context) -> UITextField {
+        let field = UITextField(frame: .zero)
+        // The size comes from the text it's laid over. A longer note scrolls inside it.
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        field.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        field.setContentHuggingPriority(.defaultLow, for: .vertical)
+        // Dime suggests notes of its own above the field. The system's autocorrection made the keyboard wait for its
+        // candidates when closing, freezing the page for seconds (DIME-IOS-33).
+        field.autocorrectionType = .no
+        // Spell checking follows autocorrection unless it's set itself, so it went too (#272). Underlining
+        // misspellings asks nothing of the keyboard's suggestions.
+        field.spellCheckingType = .yes
+        field.returnKeyType = .done
+        field.textColor = Self.textColour
+        field.attributedPlaceholder = NSAttributedString(
+            string: String(localized: "Note"),
+            attributes: [.foregroundColor: UIColor(Color.SubtitleText.opacity(0.6))]
+        )
+        field.accessibilityLabel = String(localized: "Note")
+        field.delegate = context.coordinator
+        field.addTarget(context.coordinator, action: #selector(Coordinator.textChanged(_:)), for: .editingChanged)
+        return field
     }
 
-    func updateUIView(_ uiView: Probe, context _: Context) {
-        uiView.applySoon()
+    func updateUIView(_ field: UITextField, context: Context) {
+        context.coordinator.parent = self
+
+        let size = UIFont.getBodyFontSize(dynamicTypeSize: context.environment.dynamicTypeSize)
+        if context.coordinator.fontSize != size {
+            context.coordinator.fontSize = size
+            field.font = .rounded(ofSize: size, weight: .medium)
+            Self.colourTags(in: field, always: true)
+        }
+
+        // Not while a keyboard is composing, such as a Japanese one: that would end it.
+        if field.markedTextRange == nil, field.text != text {
+            field.text = text
+            Self.colourTags(in: field, always: true)
+        }
+
+        if focused != field.isFirstResponder {
+            // After this update, since the field reports back when its focus changes.
+            DispatchQueue.main.async { [weak field, coordinator = context.coordinator] in
+                guard let field, field.window != nil, coordinator.parent.focused != field.isFirstResponder else { return }
+                if coordinator.parent.focused {
+                    field.becomeFirstResponder()
+                } else {
+                    field.resignFirstResponder()
+                }
+            }
+        }
     }
 
-    final class Probe: UIView {
-        override init(frame: CGRect) {
-            super.init(frame: frame)
-            isUserInteractionEnabled = false
-            isAccessibilityElement = false
-            backgroundColor = .clear
+    func makeCoordinator() -> Coordinator {
+        Coordinator(parent: self)
+    }
+
+    /// Colours the tags and nothing else. Left alone when it's already right, as it is for most letters typed.
+    static func colourTags(in field: UITextField, always: Bool = false) {
+        guard field.markedTextRange == nil else { return }
+        let note = field.text ?? ""
+
+        var attributes = field.defaultTextAttributes
+        attributes[.foregroundColor] = textColour
+        if let font = field.font { attributes[.font] = font }
+        let coloured = NSMutableAttributedString(string: note, attributes: attributes)
+        for range in NoteTags.typedRanges(in: note) {
+            coloured.addAttribute(.foregroundColor, value: UIColor.noteTag, range: NSRange(range, in: note))
         }
 
-        @available(*, unavailable)
-        required init?(coder _: NSCoder) {
-            fatalError("init(coder:) has not been implemented")
+        guard always || colours(of: field.attributedText) != colours(of: coloured) else { return }
+        // Setting the text moves the caret to the end.
+        let selection = field.selectedTextRange
+        field.attributedText = coloured
+        field.selectedTextRange = selection
+    }
+
+    /// Each stretch of one colour, joined up, to compare.
+    private static func colours(of text: NSAttributedString?) -> [NSRange: UIColor] {
+        guard let text else { return [:] }
+        var colours: [NSRange: UIColor] = [:]
+        text.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: text.length)) { value, range, _ in
+            colours[range] = value as? UIColor
+        }
+        return colours
+    }
+
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        var parent: NoteField
+        var fontSize: CGFloat?
+
+        init(parent: NoteField) {
+            self.parent = parent
         }
 
-        override func didMoveToWindow() {
-            super.didMoveToWindow()
-            applySoon()
-        }
-
-        /// SwiftUI adds the field beside this view, so it may not be there until the next pass.
-        func applySoon() {
-            DispatchQueue.main.async { [weak self] in
-                self?.apply()
-            }
-        }
-
-        func apply() {
-            guard window != nil, let field = nearestTextField(), field.spellCheckingType != .yes else { return }
-            field.spellCheckingType = .yes
-            if field.isFirstResponder {
-                field.reloadInputViews()
-            }
-        }
-
-        /// The closest text field around this view: the one this is the background of. Only a few levels up, so
-        /// it never reaches another field on the page.
-        func nearestTextField() -> UITextField? {
-            var ancestor = superview
-            for _ in 0 ..< 4 {
-                guard let view = ancestor else { return nil }
-                if let field = Self.firstTextField(in: view) {
-                    return field
+        @objc func textChanged(_ field: UITextField) {
+            if field.markedTextRange == nil {
+                let typed = field.text ?? ""
+                let limited = NoteTags.limited(typed, to: parent.characterLimit)
+                if limited != typed {
+                    let caret = field.selectedTextRange
+                    field.text = limited
+                    field.selectedTextRange = caret
                 }
-                ancestor = view.superview
+                NoteField.colourTags(in: field)
             }
-            return nil
+
+            let note = field.text ?? ""
+            if parent.text != note {
+                parent.text = note
+            }
         }
 
-        static func firstTextField(in view: UIView) -> UITextField? {
-            for subview in view.subviews {
-                if let field = subview as? UITextField, !(field is PickerKeyboardHost) {
-                    return field
-                }
-                if let field = firstTextField(in: subview) {
-                    return field
-                }
-            }
-            return nil
+        func textFieldDidBeginEditing(_: UITextField) {
+            if !parent.focused { parent.focused = true }
+        }
+
+        // Text committed from a composing keyboard arrives here at the latest.
+        func textFieldDidEndEditing(_ field: UITextField) {
+            textChanged(field)
+            if parent.focused { parent.focused = false }
+        }
+
+        func textFieldShouldReturn(_ field: UITextField) -> Bool {
+            field.resignFirstResponder()
+            return false
         }
     }
 }
@@ -1847,30 +1914,7 @@ struct NoteView: View {
     @Binding var note: String
     @Binding var focused: Bool
 
-    @FocusState private var textFocused: Bool
-    /// The note's words can be this long. Its tags are on top.
     let characterLimit = 50
-    @State private var fits = true
-
-    private var coloursTags: Bool {
-        fits && NoteTags.mayHaveTags(note)
-    }
-
-    private var colouredNote: AttributedString {
-        var text = AttributedString(note)
-        text.foregroundColor = Color.PrimaryText
-        for range in NoteTags.ranges(in: note) {
-            if let own = Range(range, in: text) {
-                text[own].foregroundColor = Color.NoteTag
-            }
-        }
-        // A # just typed is already the start of a tag.
-        let last = NoteTags.lastWord(of: note)
-        if last.count == 1, NoteTags.startsTag(last), let own = Range(note.index(before: note.endIndex) ..< note.endIndex, in: text) {
-            text[own].foregroundColor = Color.NoteTag
-        }
-        return text
-    }
 
     var body: some View {
         HStack(spacing: 6) {
@@ -1881,41 +1925,14 @@ struct NoteView: View {
 
             // The invisible text sizes the field to its content so the icon and field stay centred as one group,
             // and the caret starts exactly where the prompt begins.
-            // With tags in it, this text shows instead of the field's own, which can't colour part of what it holds.
-            Text(coloursTags ? colouredNote : AttributedString(note.isEmpty ? String(localized: "Note") : note))
+            Text(note.isEmpty ? String(localized: "Note") : note)
                 .lineLimit(1)
-                .background {
-                    // As wide as the whole note wants to be. Once that's more than there's room for, the field scrolls.
-                    GeometryReader { shown in
-                        Text(note)
-                            .lineLimit(1)
-                            .fixedSize()
-                            .hidden()
-                            .background(GeometryReader { whole in
-                                Color.clear
-                                    .onAppear { fits = whole.size.width <= shown.size.width + 1 }
-                                    .onChange(of: whole.size.width - shown.size.width) { fits = $0 <= 1 }
-                            })
-                    }
-                }
                 .padding(.trailing, 2)
-                .opacity(coloursTags ? 1 : 0)
+                .opacity(0)
                 .accessibilityHidden(true)
                 .overlay(alignment: .leading) {
-                    TextField("Note", text: $note, prompt: Text("Note").foregroundColor(Color.SubtitleText.opacity(0.6)))
+                    NoteField(text: $note, focused: $focused, characterLimit: characterLimit)
                         .onReceive(Just(note)) { _ in limitText(characterLimit) }
-                        .focused($textFocused)
-                        // Dime suggests notes of its own above the field. The system's autocorrection made the
-                        // keyboard wait for its candidates when closing, freezing the page for seconds (DIME-IOS-33).
-                        .autocorrectionDisabled()
-                        // Spell checking follows autocorrection unless it's set itself, so it went too (#272).
-                        .background(SpellCheckingRestorer())
-                        .submitLabel(.done)
-                        .onSubmit {
-                            textFocused = false
-                        }
-                        .foregroundColor(coloursTags ? .clear : Color.PrimaryText)
-                        .accessibilityLabel(Text("Note"))
                 }
         }
         .font(.app(.body, weight: .medium))
@@ -1925,17 +1942,14 @@ struct NoteView: View {
         .frame(height: 44)
         .contentShape(Rectangle())
         .onTapGesture {
-            textFocused = true
-        }
-        .onChange(of: textFocused) { newValue in
-            focused = newValue
+            focused = true
         }
         .onAppear {
             #if DEBUG
             // `-screenshotKeyboard` opens the page with the note's keyboard up, for screenshots.
             if ProcessInfo.processInfo.arguments.contains("-screenshotKeyboard") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                    textFocused = true
+                    focused = true
                 }
             }
             #endif

@@ -1573,12 +1573,12 @@ struct InsightsDashboard: View {
         case .transfers:
             EmptyView()
         case .spent, .income:
-            if !showsIncome {
-                recurringCard
-            }
-
             if showsIncome || !hasRecurringCalendar {
                 wideSetAsideCard
+            }
+
+            if !showsIncome {
+                recurringCard
             }
         }
     }
@@ -1649,15 +1649,15 @@ struct InsightsDashboard: View {
                     .id(Self.largestCardID)
             }
 
-            // After everything about what was spent, and before goals and debts.
-            if !showsIncome {
-                recurringCard
-            }
-
             // What moved into goals and debts is spending's neighbour: money that left everyday accounts.
             if hasTiles, !showsIncome, let setAside {
                 setAsideCard(setAside)
                     .id(Self.setAsideCardID)
+            }
+
+            // Last, since a year of it is taller than a screen.
+            if !showsIncome {
+                recurringCard
             }
         }
     }
@@ -4332,6 +4332,7 @@ enum InsightsRoute: Identifiable, Hashable {
     case cashFlow
     case recurring
     case recurringMonth(Date)
+    case recurringDay(Date)
     case recurringYear(Date)
 
     var id: String {
@@ -4356,6 +4357,8 @@ enum InsightsRoute: Identifiable, Hashable {
             return "recurring"
         case let .recurringMonth(date):
             return "recurringMonth-\(date.timeIntervalSince1970)"
+        case let .recurringDay(date):
+            return "recurringDay-\(date.timeIntervalSince1970)"
         case let .recurringYear(date):
             return "recurringYear-\(date.timeIntervalSince1970)"
         }
@@ -4370,6 +4373,8 @@ struct InsightsDetailSheet: View {
     @State private var path: [InsightsRoute]
     /// The month the recurring calendar was stepped to. Kept here, since a save draws the content again.
     @State private var recurringMonth: Date?
+    /// The day selected in it, the one tapped on the card to begin with.
+    @State private var recurringDay: Date?
     @State private var refreshID = UUID()
     @StateObject private var sheetManager = OverallTransactionManager()
 
@@ -4396,7 +4401,7 @@ struct InsightsDetailSheet: View {
 
     private var opensFull: Bool {
         switch path.first {
-        case .recurring, .recurringMonth, .recurringYear: return true
+        case .recurring, .recurringMonth, .recurringDay, .recurringYear: return true
         default: return false
         }
     }
@@ -4468,7 +4473,7 @@ struct InsightsDetailSheet: View {
             return Text(income ? "Largest Income" : "Largest Expenses")
         case .cashFlow:
             return Text("Cash flow")
-        case .recurring, .recurringMonth:
+        case .recurring, .recurringMonth, .recurringDay:
             return Text("Recurring")
         case let .recurringYear(date):
             return Text(verbatim: CachedFormatter.date(template: "yyyy").string(from: date))
@@ -4498,6 +4503,8 @@ struct InsightsDetailSheet: View {
             recurringContent(getStartOfMonth(startDay: monthStartDaySetting()))
         case let .recurringMonth(date):
             recurringContent(date)
+        case let .recurringDay(date):
+            recurringContent(RecurringCalendar.monthStart(holding: date))
         case let .recurringYear(date):
             RecurringYearDetail(year: date, formatter: formatter) { openRecurring($0) }
         }
@@ -4710,11 +4717,12 @@ struct InsightsDetailSheet: View {
     func recurringContent(_ start: Date) -> some View {
         RecurringMonthDetail(month: Binding {
             recurringMonth ?? start
-        } set: { recurringMonth = $0 }, firstDay: firstDay, formatter: formatter) { openRecurring($0) }
+        } set: { recurringMonth = $0 }, selected: $recurringDay, firstDay: firstDay, formatter: formatter) { openRecurring($0) }
     }
 
     private func openRecurring(_ route: InsightsRoute) {
         recurringMonth = nil
+        recurringDay = nil
         withAnimation(.easeInOut(duration: 0.2)) {
             path.append(route)
         }
@@ -4722,6 +4730,7 @@ struct InsightsDetailSheet: View {
 
     init(route: InsightsRoute, period: InsightsPeriod, firstDay: Date?, formatter: InsightsFormatter) {
         _path = State(initialValue: [route])
+        if case let .recurringDay(date) = route { _recurringDay = State(initialValue: date) }
         self.period = period
         self.firstDay = firstDay
         self.formatter = formatter

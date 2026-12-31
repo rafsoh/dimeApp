@@ -49,9 +49,8 @@ struct InsightsPanels: View {
                 if patterns.elapsedDays > 1 {
                     Fact(title: "Days without spending", value: "\(patterns.quietDays.formatted()) / \(patterns.elapsedDays.formatted())")
                 }
-                if content.repeating > 0, content.figures.spent > 0 {
-                    Fact(title: "Recurring", note: (content.repeating / content.figures.spent).formatted(.percent.precision(.fractionLength(0))), value: money(content.repeating))
-                }
+                // The calendar's own total, with what's still to come, so it's no share of what's been spent.
+                if content.calendar.total > 0 { Fact(title: "Recurring", value: money(content.calendar.total)) }
             }
         }
     }

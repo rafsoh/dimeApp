@@ -6,6 +6,8 @@
 import SwiftUI
 
 struct SettingsNewTransactionsView: View {
+  @Environment(\.isPresented) private var isPresented
+
   /// Shows a button beside the amount that brings up + − × ÷ above the number pad.
   @AppStorage("showCalculator", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
   private var showCalculator = false
@@ -22,7 +24,7 @@ struct SettingsNewTransactionsView: View {
   var body: some View {
     VStack(spacing: 0) {
       SettingsSectionHeader("Number Entry")
-        .padding(.top, 16)
+        .padding(.top, isPresented ? .settingsFirstHeaderSpacing : 0)
 
       NumberEntryPicker()
         .padding(.bottom, .settingsSectionSpacing)
