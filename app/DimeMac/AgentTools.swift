@@ -465,7 +465,7 @@ final class AgentTools {
         return found
     }
 
-    static func same(_ a: String, _ b: String) -> Bool {
+    nonisolated static func same(_ a: String, _ b: String) -> Bool {
         a.trimmingCharacters(in: .whitespaces).compare(b.trimmingCharacters(in: .whitespaces), options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
     }
 

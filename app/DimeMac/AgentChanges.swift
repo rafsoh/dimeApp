@@ -301,7 +301,7 @@ final class AgentChanges: ObservableObject {
         guard descriptor >= 0 else { return }
         let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: descriptor, eventMask: .write, queue: .main)
         source.setEventHandler { MainActor.assumeIsolated { AgentChanges.shared.takeRequests() } }
-        source.setCancelHandler { close(descriptor) }
+        source.setCancelHandler { Darwin.close(descriptor) }
         source.resume()
         watcher = source
         takeRequests()
@@ -439,7 +439,7 @@ final class AgentChanges: ObservableObject {
             let changes = some.map { AgentChange(id: $0.id, version: $0.agentVersion) }
             do {
                 _ = try carryOut(AgentRequest(id: UUID(), made: .now, action: .delete, changes: changes), from: agent)
-            } catch let question as AgentQuestion { try? ask(question) } catch { print("DEMO QUESTION failed: \(error)") }
+            } catch let question as AgentQuestion { try? self.ask(question) } catch { print("DEMO QUESTION failed: \(error)") }
         }
         print("DEMO AGENTS: \(history.map { "\($0.action) undone \($0.isUndone) can undo \(canUndo($0)) \($0.items.map(\.detail))" })")
         fflush(stdout)

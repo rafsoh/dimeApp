@@ -102,7 +102,7 @@ extension AgentChanges {
             let (repeatType, every, ends) = try checkedRepeat(change, from: date)
             let controller = data
 
-            func addRow(_ title: String, _ parts: [String]) {
+            @MainActor func addRow(_ title: String, _ parts: [String]) {
                 var parts = [money(amount, currency), day(date)] + parts
                 if repeatType > 0 {
                     parts.append(Recurrence.cadence(type: repeatType, every: every))
@@ -405,7 +405,7 @@ extension AgentChanges {
         }
         if monthly { deadline = nil }
 
-        func facts(_ name: String, _ target: Double, _ monthly: Bool, _ deadline: Date?, _ saved: Double) -> [String] {
+        @MainActor func facts(_ name: String, _ target: Double, _ monthly: Bool, _ deadline: Date?, _ saved: Double) -> [String] {
             [name, "\(String(localized: "Target")): \(money(target, currency))", monthly ? String(localized: "Every month") : deadline.map(day) ?? String(localized: "No deadline"),
              "\(String(localized: "Saved")): \(money(saved, currency))"]
         }
@@ -435,7 +435,7 @@ extension AgentChanges {
         guard rate.isFinite, (0 ... 1000).contains(rate) else { throw AgentToolError("interest_rate must be a yearly percentage, such as 4.5.") }
         let payment = try checked(amountOrNone: change.monthly_payment, "monthly_payment") ?? debt?.paymentAmount ?? 0
 
-        func facts(_ name: String, _ rate: Double, _ payment: Double) -> [String] {
+        @MainActor func facts(_ name: String, _ rate: Double, _ payment: Double) -> [String] {
             [name, "\(String(localized: "Interest")): \((rate / 100).formatted(.percent.precision(.fractionLength(0 ... 3))))", "\(String(localized: "Monthly payment")): \(money(payment, currency))"]
         }
         let after = facts(newName, rate, payment)
