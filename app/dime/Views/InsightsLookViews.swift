@@ -61,14 +61,17 @@ struct InsightsChartPager<Chart: View>: View {
             .onChange(of: shown) { shown in
                 if !shown.contains(look) { look = .bars }
             }
-            #if DEBUG
             .onAppear {
+                #if DEBUG
                 // `-insightsLook pace|weekdays` swipes to that look, for screenshots.
                 let arguments = ProcessInfo.processInfo.arguments
-                guard let index = arguments.firstIndex(of: "-insightsLook"), index + 1 < arguments.count else { return }
-                look = arguments[index + 1] == "pace" ? .pace : .weekdays
+                if let index = arguments.firstIndex(of: "-insightsLook"), index + 1 < arguments.count {
+                    look = arguments[index + 1] == "pace" ? .pace : .weekdays
+                }
+                #endif
+                // The period can change while there's only the bars, as for income.
+                if !shown.contains(look) { look = .bars }
             }
-            #endif
         } else {
             chart
                 .padding(.horizontal, margin)
