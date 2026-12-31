@@ -652,6 +652,12 @@ struct LogDateBar: View {
 /// The filters in the search field.
 struct LogFilterSummaryLabel: View {
     let summary: LogFilters.Summary
+    /// Letters to show at most. Cut here, not by the space left, which the field would halve.
+    private let limit = 14
+
+    private var text: String {
+        summary.text.count > limit ? summary.text.prefix(limit - 1).trimmingCharacters(in: .whitespaces) + "…" : summary.text
+    }
 
     var body: some View {
         HStack(spacing: 6) {
@@ -660,7 +666,7 @@ struct LogFilterSummaryLabel: View {
                     .fixedSize()
             }
             if !summary.texts.isEmpty {
-                Text(verbatim: summary.text)
+                Text(verbatim: text)
                     .lineLimit(1)
             }
         }

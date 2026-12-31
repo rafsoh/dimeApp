@@ -411,8 +411,7 @@ struct LogView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .frame(maxWidth: 170, alignment: .leading)
-        .fixedSize(horizontal: false, vertical: true)
+        .fixedSize()
         .padding(.trailing, 8)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Remove Filter"))
