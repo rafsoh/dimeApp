@@ -1270,6 +1270,7 @@
 "Added" = "Lagt til";
 "Without %@: there’s no exchange rate yet." = "Uten %@: det finnes ingen valutakurs ennå.";
 "Show in Log" = "Vis i loggen";
+"See in Insights" = "Se i Innsikt";
 "%@, about %@" = "%@, omtrent %@";
 "%@ a month" = "%@ i måneden";
 "%@ interest" = "%@ rente";

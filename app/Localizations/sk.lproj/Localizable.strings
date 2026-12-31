@@ -1270,6 +1270,7 @@
 "Added" = "Pridané";
 "Without %@: there’s no exchange rate yet." = "Bez: %@. Zatiaľ nie je k dispozícii výmenný kurz.";
 "Show in Log" = "Zobraziť v zázname";
+"See in Insights" = "Zobraziť v prehľade";
 "%@, about %@" = "%@, asi %@";
 "%@ a month" = "%@ mesačne";
 "%@ interest" = "Úrok %@";

@@ -1269,6 +1269,7 @@
 "Added" = "যোগ হয়েছে";
 "Without %@: there’s no exchange rate yet." = "%@ ছাড়া: এখনও কোনো বিনিময় হার নেই।";
 "Show in Log" = "লগে দেখান";
+"See in Insights" = "বিশ্লেষণে দেখুন";
 "%@, about %@" = "%@, প্রায় %@";
 "%@ a month" = "মাসে %@";
 "%@ interest" = "সুদ %@";

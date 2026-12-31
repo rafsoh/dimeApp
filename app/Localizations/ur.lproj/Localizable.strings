@@ -1267,6 +1267,7 @@
 "Added" = "شامل کیا گیا";
 "Without %@: there’s no exchange rate yet." = "%@ کے بغیر: ابھی کوئی شرحِ تبادلہ نہیں ہے۔";
 "Show in Log" = "لاگ میں دکھائیں";
+"See in Insights" = "تجزیہ میں دیکھیں";
 "%@, about %@" = "%@، تقریباً %@";
 "%@ a month" = "%@ ماہانہ";
 "%@ interest" = "سود %@";

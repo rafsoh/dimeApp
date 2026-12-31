@@ -1272,6 +1272,7 @@
 "Added" = "Добавлено";
 "Without %@: there’s no exchange rate yet." = "Без учёта: %@. Курса обмена пока нет.";
 "Show in Log" = "Показать в журнале";
+"See in Insights" = "Посмотреть в отчете";
 "%@, about %@" = "%@, около %@";
 "%@ a month" = "%@ в месяц";
 "%@ interest" = "%@ годовых";

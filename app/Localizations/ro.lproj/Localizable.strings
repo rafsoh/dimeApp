@@ -1270,6 +1270,7 @@
 "Added" = "Adăugat";
 "Without %@: there’s no exchange rate yet." = "Fără %@: încă nu există un curs de schimb.";
 "Show in Log" = "Arată în jurnal";
+"See in Insights" = "Vezi în Analiză";
 "%@, about %@" = "%@, aproximativ %@";
 "%@ a month" = "%@ pe lună";
 "%@ interest" = "%@ dobândă";

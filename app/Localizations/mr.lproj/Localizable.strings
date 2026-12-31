@@ -1269,6 +1269,7 @@
 "Added" = "जोडले";
 "Without %@: there’s no exchange rate yet." = "%@ शिवाय: अजून विनिमय दर नाही.";
 "Show in Log" = "लॉगमध्ये दाखवा";
+"See in Insights" = "विश्लेषणात पहा";
 "%@, about %@" = "%@, सुमारे %@";
 "%@ a month" = "दरमहा %@";
 "%@ interest" = "व्याज %@";

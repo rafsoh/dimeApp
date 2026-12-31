@@ -1270,6 +1270,7 @@
 "Added" = "Dodano";
 "Without %@: there’s no exchange rate yet." = "Bez: %@. Još nema tečaja.";
 "Show in Log" = "Prikaži u dnevniku";
+"See in Insights" = "Prikaži u uvidima";
 "%@, about %@" = "%@, oko %@";
 "%@ a month" = "%@ mjesečno";
 "%@ interest" = "Kamata %@";

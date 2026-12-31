@@ -1269,6 +1269,7 @@
 "Added" = "జోడించింది";
 "Without %@: there’s no exchange rate yet." = "%@ లేకుండా: ఇంకా మారకపు రేటు లేదు.";
 "Show in Log" = "లాగ్‌లో చూపించు";
+"See in Insights" = "విశ్లేషణలో చూడండి";
 "%@, about %@" = "%@, సుమారు %@";
 "%@ a month" = "నెలకు %@";
 "%@ interest" = "వడ్డీ %@";

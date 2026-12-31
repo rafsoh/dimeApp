@@ -1268,6 +1268,7 @@
 "Added" = "已加入";
 "Without %@: there’s no exchange rate yet." = "不含%@：尚無匯率。";
 "Show in Log" = "在記帳中顯示";
+"See in Insights" = "在分析中查看";
 "%@, about %@" = "%@，約 %@";
 "%@ a month" = "每月 %@";
 "%@ interest" = "利息 %@";

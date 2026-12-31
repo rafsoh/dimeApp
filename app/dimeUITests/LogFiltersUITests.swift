@@ -61,4 +61,29 @@ final class LogFiltersUITests: XCTestCase {
         button("Time frame").tap()
         still("dates")
     }
+
+    /// From the Log's filters to the same ones in Insights, then another picked there.
+    func testSeeingTheFiltersInInsights() {
+        XCTAssertTrue(button("Filter").waitForExistence(timeout: 10))
+        button("Filter").tap()
+        XCTAssertTrue(button("Food").waitForExistence(timeout: 5))
+        button("Food").tap()
+        button("Done").tap()
+
+        XCTAssertTrue(button("See in Insights").waitForExistence(timeout: 5))
+        still("log")
+        button("See in Insights").tap()
+        let title = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Spent · Food")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 6), "Insights didn't open on the Log's filters")
+        still("insights")
+
+        button("Filter").tap()
+        XCTAssertTrue(button("Groceries").waitForExistence(timeout: 5))
+        button("Groceries").tap()
+        still("stacked")
+        button("Clear Filters").tap()
+        button("Done").tap()
+        XCTAssertTrue(app.staticTexts["Net worth"].waitForExistence(timeout: 6) || app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Net worth")).firstMatch.exists)
+        still("cleared")
+    }
 }

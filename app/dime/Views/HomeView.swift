@@ -42,6 +42,8 @@ struct HomeView: View {
     @EnvironmentObject var appLockVM: AppLockViewModel
 
     @StateObject var transactionManager = OverallTransactionManager()
+    /// Kept here, so the Log can open Insights on its own filters.
+    @StateObject private var insightsFilters = LogFilterModel(place: .insights)
     @ObservedObject var dataController = DataController.shared
 
     @State var currentTab = "Log"
@@ -160,12 +162,21 @@ struct HomeView: View {
             LogView(topEdge: topEdge, launchSearch: $launchSearch)
                 .ignoresSafeArea(.all, edges: .vertical)
         }
+        .environment(\.seeInInsights, seeInInsights)
         .id(timeFrameID)
     }
 
     private var insightsTab: some View {
-        InsightsView()
-            .id(timeFrameID)
+        LogSplitView(paneWidth: largeScreen.detailPaneWidth, showsDetails: false, filters: insightsFilters) {
+            InsightsView()
+        }
+        .id(timeFrameID)
+    }
+
+    private func seeInInsights(_ filters: LogFilters, income: Bool) {
+        UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set((income ? InsightsSide.income : .spent).rawValue, forKey: InsightsSide.key)
+        insightsFilters.open(from: filters)
+        currentTab = "Insights"
     }
 
     private var budgetTab: some View {

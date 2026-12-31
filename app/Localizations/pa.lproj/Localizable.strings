@@ -1267,6 +1267,7 @@
 "Added" = "ਜੋੜੇ";
 "Without %@: there’s no exchange rate yet." = "%@ ਤੋਂ ਬਿਨਾਂ: ਅਜੇ ਕੋਈ ਵਟਾਂਦਰਾ ਦਰ ਨਹੀਂ ਹੈ।";
 "Show in Log" = "ਲੌਗ ਵਿੱਚ ਦਿਖਾਓ";
+"See in Insights" = "ਵਿਸ਼ਲੇਸ਼ਣ ਵਿੱਚ ਦੇਖੋ";
 "%@, about %@" = "%@, ਲਗਭਗ %@";
 "%@ a month" = "%@ ਪ੍ਰਤੀ ਮਹੀਨਾ";
 "%@ interest" = "ਵਿਆਜ %@";

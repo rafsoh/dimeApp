@@ -1270,6 +1270,7 @@
 "Added" = "Added";
 "Without %@: there’s no exchange rate yet." = "Without %@: there’s no exchange rate yet.";
 "Show in Log" = "Show in Log";
+"See in Insights" = "See in Insights";
 "%@, about %@" = "%@, about %@";
 "%@ a month" = "%@ a month";
 "%@ interest" = "%@ interest";

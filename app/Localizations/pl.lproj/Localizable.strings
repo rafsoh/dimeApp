@@ -1269,6 +1269,7 @@
 "Added" = "Dodano";
 "Without %@: there’s no exchange rate yet." = "Bez: %@. Nie ma jeszcze kursu wymiany.";
 "Show in Log" = "Pokaż w dzienniku";
+"See in Insights" = "Zobacz w analizach";
 "%@, about %@" = "%@, około %@";
 "%@ a month" = "%@ miesięcznie";
 "%@ interest" = "Odsetki %@";

@@ -1269,6 +1269,7 @@
 "Added" = "נוסף";
 "Without %@: there’s no exchange rate yet." = "ללא %@: עדיין אין שער חליפין.";
 "Show in Log" = "הצגה ביומן";
+"See in Insights" = "הצגה בתובנות";
 "%@, about %@" = "%@, בערך %@";
 "%@ a month" = "%@ לחודש";
 "%@ interest" = "ריבית %@";

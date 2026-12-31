@@ -1268,6 +1268,7 @@
 "Added" = "Lisätty";
 "Without %@: there’s no exchange rate yet." = "Ilman: %@. Vaihtokurssia ei ole vielä.";
 "Show in Log" = "Näytä kirjauksissa";
+"See in Insights" = "Näytä katsauksissa";
 "%@, about %@" = "%@, noin %@";
 "%@ a month" = "%@ kuukaudessa";
 "%@ interest" = "%@ korkoa";

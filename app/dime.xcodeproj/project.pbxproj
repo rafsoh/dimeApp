@@ -8,6 +8,9 @@
 
 /* Begin PBXBuildFile section */
 		C41F1E50A1B2C3D4E5F60A02 /* LogFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = C41F1E50A1B2C3D4E5F60A01 /* LogFilters.swift */; };
+		1A51F1E70001000000000001 /* InsightsFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A51F1E70002000000000001 /* InsightsFilters.swift */; };
+		1A51F1E70001000000000002 /* InsightsLookViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A51F1E70002000000000002 /* InsightsLookViews.swift */; };
+		1A51F1E70001000000000003 /* InsightsPatterns.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A50617283A5F11 /* InsightsPatterns.swift */; };
 		C41F1E50A1B2C3D4E5F60A04 /* LogFilterSuggestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = C41F1E50A1B2C3D4E5F60A03 /* LogFilterSuggestions.swift */; };
 		C41F1E50A1B2C3D4E5F60A06 /* LogFiltersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C41F1E50A1B2C3D4E5F60A05 /* LogFiltersTests.swift */; };
 		A5517E012F3A000000A5517E /* AppOnly.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A5517E002F3A000000A5517E /* AppOnly.xcassets */; };
@@ -594,6 +597,8 @@
 
 /* Begin PBXFileReference section */
 		C41F1E50A1B2C3D4E5F60A01 /* LogFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogFilters.swift; sourceTree = "<group>"; };
+		1A51F1E70002000000000001 /* InsightsFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsFilters.swift; sourceTree = "<group>"; };
+		1A51F1E70002000000000002 /* InsightsLookViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsLookViews.swift; sourceTree = "<group>"; };
 		C41F1E50A1B2C3D4E5F60A03 /* LogFilterSuggestions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogFilterSuggestions.swift; sourceTree = "<group>"; };
 		C41F1E50A1B2C3D4E5F60A05 /* LogFiltersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogFiltersTests.swift; sourceTree = "<group>"; };
 		A5517E002F3A000000A5517E /* AppOnly.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = AppOnly.xcassets; sourceTree = "<group>"; };
@@ -1383,6 +1388,7 @@
 				B7C1D2E3F4A50617283A5B20 /* CalendarInput.swift */,
 				C4B1D2E3F4A5061728395C01 /* BudgetFormatter.swift */,
 				C4B1D2E3F4A5061728395E01 /* InsightsRecurring.swift */,
+				1A51F1E70002000000000001 /* InsightsFilters.swift */,
 				D5E6F7A8B9C0D1E2F3A40001 /* RecurringCalendar.swift */,
 				C4B1D2E3F4A5061728395F01 /* InsightsPace.swift */,
 				C4B1D2E3F4A5061728395C11 /* NotificationScheduler.swift */,
@@ -1435,6 +1441,7 @@
 				5327D2D2287C6B5E00F76ADF /* LogView.swift */,
 				536CC385293106180081E401 /* LineGraph.swift */,
 				5327D2D4287C6B5E00F76ADF /* InsightsView.swift */,
+				1A51F1E70002000000000002 /* InsightsLookViews.swift */,
 				D7A1B2C32E9F001000A1B2C3 /* InsightsStyle.swift */,
 				D5E6F7A8B9C0D1E2F3A40008 /* RecurringCalendarCard.swift */,
 				D5E6F7A8B9C0D1E2F3A40005 /* RecurringCalendarGrid.swift */,
@@ -2572,6 +2579,9 @@
 				5327D2C7287C6B2500F76ADF /* FilterType.swift in Sources */,
 				B7C1D2E3F4A50617283A5F03 /* Filters.swift in Sources */,
 				C41F1E50A1B2C3D4E5F60A02 /* LogFilters.swift in Sources */,
+				1A51F1E70001000000000001 /* InsightsFilters.swift in Sources */,
+				1A51F1E70001000000000002 /* InsightsLookViews.swift in Sources */,
+				1A51F1E70001000000000003 /* InsightsPatterns.swift in Sources */,
 				C41F1E50A1B2C3D4E5F60A04 /* LogFilterSuggestions.swift in Sources */,
 				5321E1DC291FE02C00D5A931 /* CategoryCreationErrors.swift in Sources */,
 				53D40B652AB1B2DB001D3866 /* UpdateSheet.swift in Sources */,
