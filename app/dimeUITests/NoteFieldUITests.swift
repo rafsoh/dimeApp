@@ -36,8 +36,8 @@ final class NoteFieldUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "The keyboard didn't open")
 
         // Wider than the field, so it scrolls.
-        note.typeText("#osaka and dinner in #kyoto")
-        XCTAssertEqual(note.value as? String, "#osaka and dinner in #kyoto")
+        note.typeText("#osaka and a very late dinner in #kyoto")
+        XCTAssertEqual(note.value as? String, "#osaka and a very late dinner in #kyoto")
         still("long")
 
         // A suggestion takes the place of the word being typed, and typing carries on after it.
@@ -46,12 +46,12 @@ final class NoteFieldUITests: XCTestCase {
         XCTAssertTrue(japan.waitForExistence(timeout: 5), "#japan isn't suggested")
         japan.tap()
         note.typeText("x")
-        XCTAssertEqual(note.value as? String, "#osaka and dinner in #kyoto #japan x")
+        XCTAssertEqual(note.value as? String, "#osaka and a very late dinner in #kyoto #japan x")
         still("picked")
 
         note.typeText("\n")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), "Done didn't close the keyboard")
-        XCTAssertEqual(note.value as? String, "#osaka and dinner in #kyoto #japan x")
+        XCTAssertEqual(note.value as? String, "#osaka and a very late dinner in #kyoto #japan x")
         still("closed")
     }
 }
