@@ -5,7 +5,8 @@
 
 import CoreData
 @testable import dime
-import SwiftUI
+// Only this, because SwiftUI has a Transaction too.
+import struct SwiftUI.Binding
 import XCTest
 
 final class NoteTagsTests: XCTestCase {
