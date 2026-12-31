@@ -55,6 +55,11 @@ def differences(now, before, path=""):
     return [] if now == before else [f"{path}: {before} -> {now}"]
 
 
+def steady(overview):
+    """Without what's worked out from exchange rates, which may arrive while this runs. Each account's own balance stays."""
+    return {key: value for key, value in overview.items() if key not in ("net_worth", "left_out_no_exchange_rate")}
+
+
 def check(name, passed, detail=""):
     print(f"AGENTS {'ok  ' if passed else 'FAIL'} {name}{'' if passed else ': ' + str(detail)[-1500:]}", flush=True)
     if not passed:
@@ -257,7 +262,7 @@ def writes():
                             ("delete_budget", {"for": "overall"}), ("set_goal", {"name": "Agent goal", "target": 500}), ("set_debt", {"name": "Agent debt", "owed": 500})]:
         answer = agent.tool(name, **arguments)
         check(f"{name} waits for a yes", "user said no" in str(answer), answer)
-    check("and nothing changed after a no", agent.tool("get_overview") == before)
+    check("and nothing changed after a no", steady(agent.tool("get_overview")) == steady(before))
     for _ in range(4):
         agent.tool("add_transactions", transactions=[{"amount": 1}] * 10)
     check("more than 50 an hour waits for a yes", "user said no" in str(agent.tool("add_transactions", transactions=[{"amount": 1}] * 10)))
@@ -313,7 +318,7 @@ def allowed():
     """What needs the person's yes, in a demo where they say yes, and Undo for each."""
     agent = Agent([*DEMO, "-demoAnswer", "yes"], key="demo-write")
     agent.start()
-    overview = lambda: agent.tool("get_overview")
+    overview = lambda: steady(agent.tool("get_overview"))
     # Only in this build, over the demo's data: as clicking Undo on the newest change in Settings.
     undo = lambda: agent.tool("undo_newest")
 
