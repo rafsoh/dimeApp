@@ -1741,6 +1741,16 @@
 "This view has lost its filters" = "Chế độ xem này đã mất bộ lọc";
 "The accounts or categories it showed were deleted." = "Các tài khoản hoặc danh mục mà nó hiển thị đã bị xóa.";
 "Keep the Log or Insights with the filters and dates you use often" = "Giữ lại Nhật ký hoặc Phân tích với các bộ lọc và ngày bạn thường dùng";
+"by tag" = "theo thẻ";
+"filter-tag-tag" = "theo thẻ";
+"Tag" = "Thẻ";
+"New tag" = "Thẻ mới";
+"Add a tag" = "Thêm thẻ";
+"or search past transactions" = "hoặc tìm giao dịch trước đây";
+"No logs with this tag" = "Không có ghi chép nào với thẻ này";
+"No tags yet. Type # in a note to add one." = "Chưa có thẻ nào. Nhập # trong ghi chú để thêm thẻ.";
+"Previous Tag" = "Thẻ trước";
+"Next Tag" = "Thẻ sau";
 "Ends" = "Kết thúc";
 "repeat-ends-never" = "Không bao giờ";
 "Last payment" = "Khoản trả cuối";

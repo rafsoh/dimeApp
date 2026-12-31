@@ -1739,6 +1739,16 @@
 "This view has lost its filters" = "このビューのフィルタがなくなりました";
 "The accounts or categories it showed were deleted." = "表示していた口座またはカテゴリが削除されました。";
 "Keep the Log or Insights with the filters and dates you use often" = "よく使うフィルタと日付で記録や分析を残しておけます";
+"by tag" = "タグ別";
+"filter-tag-tag" = "タグ別";
+"Tag" = "タグ";
+"New tag" = "新しいタグ";
+"Add a tag" = "タグを追加";
+"or search past transactions" = "または過去の取引を検索";
+"No logs with this tag" = "このタグの記録がありません";
+"No tags yet. Type # in a note to add one." = "タグはまだありません。メモに#を入力すると追加できます。";
+"Previous Tag" = "前のタグ";
+"Next Tag" = "次のタグ";
 "Ends" = "終了";
 "repeat-ends-never" = "なし";
 "Last payment" = "最後の支払い";

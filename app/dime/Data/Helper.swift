@@ -55,11 +55,21 @@ extension Transaction {
         note ?? ""
     }
 
+    /// The note as a title. Tags are shown apart from it, or not at all where there's no room, so "Ramen #japan" is
+    /// titled like any other ramen. The Mac doesn't show them apart yet, so there they stay in the title.
+    private var titleNote: String {
+        #if os(macOS)
+        wrappedNote
+        #else
+        noteWithoutTags
+        #endif
+    }
+
     /// What to call the transaction on screen: its note, or when it has none, "Balance adjustment", the accounts of a
     /// transfer ("Main → Savings"), its category's name, or "Expense" or "Income". The category's name isn't stored
     /// as the note, so renaming the category renames the transactions logged without one.
     var displayTitle: String {
-        let trimmed = wrappedNote.trimmedForDisplay
+        let trimmed = titleNote.trimmedForDisplay
         if !trimmed.isEmpty {
             return trimmed
         }
@@ -137,7 +147,8 @@ extension Transaction {
         guard let start = self.day, start < day, income == later.income, account == later.account,
               // One logged while catching up on several never carried the repeat, so it has no interval of its own.
               recurringCoefficient == 0 || recurringCoefficient == later.recurringCoefficient, isTransfer == later.isTransfer,
-              wrappedNote == later.wrappedNote, !wrappedNote.isEmpty || amount == later.amount else { return false }
+              // Tagging one payment, say with a trip, doesn't take it out of the repeat.
+              noteWithoutTags == later.noteWithoutTags, !noteWithoutTags.isEmpty || amount == later.amount else { return false }
         // Older versions step from each payment to the next, so days cut short by February stay short: `monthDay` 0.
         var date = start
         while let next = Recurrence.date(after: date, type: Int(later.recurringType), every: Int(later.recurringCoefficient), monthDay: monthDay), next > date {
@@ -228,6 +239,16 @@ extension TemplateTransaction {
         note ?? ""
     }
 
+    /// The note as a title. Tags are shown apart from it, or not at all where there's no room, so "Ramen #japan" is
+    /// titled like any other ramen. The Mac doesn't show them apart yet, so there they stay in the title.
+    private var titleNote: String {
+        #if os(macOS)
+        wrappedNote
+        #else
+        NoteTags.removing(from: wrappedNote)
+        #endif
+    }
+
     var wrappedEmoji: String {
         category?.wrappedEmoji ?? ""
     }
@@ -238,7 +259,7 @@ extension TemplateTransaction {
 
     /// What to call the template on screen: its note, then its category, then "Expense" or "Income".
     var displayTitle: String {
-        let trimmed = wrappedNote.trimmedForDisplay
+        let trimmed = titleNote.trimmedForDisplay
         if !trimmed.isEmpty {
             return trimmed
         }

@@ -382,6 +382,20 @@ enum ClickProbe {
             await expect("Task, undo takes it out again") { all().count == before }
         }
 
+        // A click just after a row opens never opens what has slid in where the next row was.
+        await reset(.insights)
+        model.insights.opened = nil
+        await wait(0.8)
+        if let next = shown("insightsRow").dropFirst(2).first {
+            tap("insightsRow", 0, window)
+            // At where the third row was, by the time the first has opened over it.
+            tap(next, window)
+            await wait(1)
+            await expect("Task, a quick second click opens no transaction") { model.insights.opened != nil && shown("logOpen").isEmpty }
+            model.insights.opened = nil
+            await wait(0.6)
+        }
+
         // An account that's gone doesn't leave the Log filtered to nothing.
         await reset()
         let temporary = data.addAccount(named: "Probe account")
@@ -679,6 +693,7 @@ enum ClickProbe {
         await point(at: "insightsRow", 1, window)
         await shot("insights-hover")
         await rapidly("insightsRow", "Insights", [0, 2, 1, 3, 0], window)
+        say("TOUR: after quick clicks, \(model.insights.opened == nil ? "DEAD: no category is open" : "the last category is open")")
         await shot("insights-open")
         // A busy machine can take a while to draw what the last of those clicks opened.
         for _ in 0 ..< 40 where shown("insightsEntry").isEmpty { await wait(0.1) }
@@ -1203,6 +1218,14 @@ enum ClickProbe {
     /// Clicks the control and waits up to two seconds for `check`. The hit view shows what took the click.
     @discardableResult
     static func click(_ id: String, _ name: String, _ window: NSWindow, across: CGFloat = 0.5, times: Int = 1, expecting check: () -> Bool) async -> Bool {
+        // Once it has stopped moving: on a busy Mac a page's bar can still be where the last page had it.
+        var place = marker(id).map { $0.convert($0.bounds, to: nil) }
+        for _ in 0 ..< 20 {
+            await wait(0.1)
+            let now = marker(id).map { $0.convert($0.bounds, to: nil) }
+            if now != nil, now == place { break }
+            place = now
+        }
         if let content = window.contentView, let header = marker(id).map({ $0.convert($0.bounds, to: nil) }),
            header.minX < 0 || header.maxX > content.bounds.width {
             failed += 1

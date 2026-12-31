@@ -1741,6 +1741,16 @@
 "This view has lost its filters" = "Denne visning har mistet sine filtre";
 "The accounts or categories it showed were deleted." = "De konti eller kategorier, den viste, er blevet slettet.";
 "Keep the Log or Insights with the filters and dates you use often" = "Behold loggen eller indsigten med de filtre og datoer, du ofte bruger";
+"by tag" = "efter tag";
+"filter-tag-tag" = "efter tag";
+"Tag" = "Tag";
+"New tag" = "Nyt tag";
+"Add a tag" = "Tilføj et tag";
+"or search past transactions" = "eller søg i tidligere transaktioner";
+"No logs with this tag" = "Ingen poster med dette tag";
+"No tags yet. Type # in a note to add one." = "Ingen tags endnu. Skriv # i en note for at tilføje et.";
+"Previous Tag" = "Forrige tag";
+"Next Tag" = "Næste tag";
 "Ends" = "Slutter";
 "repeat-ends-never" = "Aldrig";
 "Last payment" = "Sidste betaling";

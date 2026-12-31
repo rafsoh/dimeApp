@@ -154,6 +154,13 @@ final class RepeatEndTests: XCTestCase {
         XCTAssertEqual(first.repeatRole(), .past(next: nil))
     }
 
+    func testATaggedPaymentStillSaysWhenTheRepeatGoesOn() throws {
+        let first = try makeLoan(on: daysFromToday(-2))
+        data.updateRecurringTransactions()
+        first.note = note + " #japan"
+        XCTAssertEqual(first.repeatRole(), .past(next: try daysFromToday(1)))
+    }
+
     /// The ones in between when several were due at once never carried the repeat.
     func testAPaymentLoggedWhileCatchingUpSaysWhenTheRepeatGoesOn() throws {
         try makeLoan(on: daysFromToday(-28), type: 2, every: 2)

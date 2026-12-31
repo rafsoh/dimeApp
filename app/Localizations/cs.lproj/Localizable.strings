@@ -1740,6 +1740,16 @@
 "This view has lost its filters" = "Toto zobrazení přišlo o své filtry";
 "The accounts or categories it showed were deleted." = "Účty nebo kategorie, které zobrazovalo, byly smazány.";
 "Keep the Log or Insights with the filters and dates you use often" = "Uchovejte si záznamy nebo statistiky s filtry a daty, které často používáte";
+"by tag" = "podle štítku";
+"filter-tag-tag" = "podle štítku";
+"Tag" = "Štítek";
+"New tag" = "Nový štítek";
+"Add a tag" = "Přidat štítek";
+"or search past transactions" = "nebo hledat v minulých transakcích";
+"No logs with this tag" = "S tímhle štítkem tu nic není";
+"No tags yet. Type # in a note to add one." = "Zatím žádné štítky. Přidáš je napsáním # do poznámky.";
+"Previous Tag" = "Předchozí štítek";
+"Next Tag" = "Další štítek";
 "Ends" = "Končí";
 "repeat-ends-never" = "Nikdy";
 "Last payment" = "Poslední platba";

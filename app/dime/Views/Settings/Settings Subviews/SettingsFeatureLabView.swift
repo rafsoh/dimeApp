@@ -27,7 +27,7 @@ struct SettingsGoofyView: View {
 
   @AppStorage(
     "showTransactionRecommendations", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
-  var showRecommendations: Bool = false
+  var showRecommendations: Bool = true
 
   @AppStorage(ReceiptScanner.enabledKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
   var scanReceipts: Bool = false

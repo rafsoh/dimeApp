@@ -1738,6 +1738,16 @@
 "This view has lost its filters" = "ഈ കാഴ്ചയുടെ ഫിൽട്ടറുകൾ ഇപ്പോഴില്ല";
 "The accounts or categories it showed were deleted." = "ഇത് കാണിച്ചിരുന്ന അക്കൗണ്ടുകളോ വിഭാഗങ്ങളോ ഇല്ലാതാക്കി.";
 "Keep the Log or Insights with the filters and dates you use often" = "നിങ്ങൾ പതിവായി ഉപയോഗിക്കുന്ന ഫിൽട്ടറുകളും തീയതികളും സഹിതം ലോഗോ വിശകലനമോ സൂക്ഷിക്കുക";
+"by tag" = "ടാഗ് അനുസരിച്ച്";
+"filter-tag-tag" = "ടാഗ് അനുസരിച്ച്";
+"Tag" = "ടാഗ്";
+"New tag" = "പുതിയ ടാഗ്";
+"Add a tag" = "ടാഗ് ചേർക്കുക";
+"or search past transactions" = "അല്ലെങ്കിൽ മുൻ ഇടപാടുകൾ തിരയുക";
+"No logs with this tag" = "ഈ ടാഗുള്ള രേഖകളില്ല";
+"No tags yet. Type # in a note to add one." = "ഇതുവരെ ടാഗുകളില്ല. ചേർക്കാൻ കുറിപ്പിൽ # ടൈപ്പ് ചെയ്യുക.";
+"Previous Tag" = "മുൻ ടാഗ്";
+"Next Tag" = "അടുത്ത ടാഗ്";
 "Ends" = "അവസാനിക്കുന്നത്";
 "repeat-ends-never" = "ഒരിക്കലുമില്ല";
 "Last payment" = "അവസാന പേയ്‌മെന്റ്";
