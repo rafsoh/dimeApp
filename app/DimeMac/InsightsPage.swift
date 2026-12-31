@@ -62,7 +62,6 @@ struct InsightsPage: View {
             }
         }
         .environmentObject(lines)
-        .onChange(of: model.span) { opened = nil }
         .onChange(of: showsRecurring) {
             lines.close(undoManager)
             opened = nil
@@ -113,8 +112,8 @@ struct InsightsPage: View {
         }
         // Room for the panels comes and goes at once, so the chart never slides while its bars fade.
         .transaction(value: whole) { $0.animation = nil }
-        .overlay(alignment: .bottom) { tickBar(content) }
-        .animation(DMMotion.popover, value: ticked(content).isEmpty)
+        // Only the bar itself comes in: on the whole page this would move the chart's bars too.
+        .overlay(alignment: .bottom) { ZStack { tickBar(content) }.animation(DMMotion.popover, value: ticked(content).isEmpty) }
     }
 
     // MARK: Several categories
@@ -170,11 +169,9 @@ struct InsightsPage: View {
     private func total(_ value: InsightsSide, _ title: LocalizedStringKey, _ amount: Double, note: String, shortNote: String? = nil, forecast: String? = nil) -> some View {
         InsightsTotal(title: title, amount: amount, currencyCode: model.mainCurrency,
                       sign: value == .net ? .signed : .none, note: note, shortNote: shortNote, forecast: forecast, isOn: side == value) {
-            withAnimation(DMMotion.chart) {
-                model.insights.side = value
-                model.insights.ticked = []
-                opened = nil
-            }
+            model.insights.side = value
+            model.insights.ticked = []
+            opened = nil
         }
     }
 
@@ -234,7 +231,9 @@ struct InsightsPage: View {
         } detail: { index in
             detail(figures.columns[index], row: row, ticked: ticked, content)
         }
-        .animation(DMMotion.chart, value: opened)
+        // The bars move only from one period to the next of the same length. Anything else is drawn at once.
+        .animation(DMMotion.chart, value: model.offset)
+        .id(model.periodLength)
     }
 
     /// The iPhone's words for a chart with nothing in it.
@@ -337,6 +336,8 @@ struct InsightsPage: View {
                             // ⌘-click adds to what's ticked, as in the Log.
                             if NSEvent.modifierFlags.contains(.command), !isByAccount(content) { tick(row.id) } else { toggle(row.id) }
                         }
+                        // A new row for another length, so one that was open is closed without folding away.
+                        .id(model.periodLength)
                         .id(row.id)
                     }
                     if columns.showsMonths { everything(columns, rows) }

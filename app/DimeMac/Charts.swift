@@ -76,7 +76,8 @@ struct Meter: View {
 }
 
 /// Amounts over a period: a column a day (or month) on full-height tracks, round amounts down the right, and the
-/// average as a dashed line. Hovering says what a column is made of; clicking goes to it.
+/// average as a dashed line. Hovering says what a column is made of; clicking goes to it. New amounts are drawn at once:
+/// whoever shows the chart says which changes its bars move for.
 struct PeriodChart: View {
     struct Item: Equatable {
         let value: Double
@@ -153,7 +154,6 @@ struct PeriodChart: View {
             axis(scale).padding(.leading, 6).frame(width: Self.axisWidth, height: height)
         }
         .frame(height: height + 8 + 16)
-        .animation(DMMotion.chart, value: items)
     }
 
     /// Spread from edge to edge: the first column starts at the page's margin.

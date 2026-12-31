@@ -71,7 +71,10 @@ final class MacModel: ObservableObject {
     /// Each page keeps its own, so looking at one category in the Log doesn't leave Insights showing only that.
     @Published var logFilters = Filters()
     @Published var insightsFilters = Filters()
-    @Published var span: Span = .month
+    @Published var span: Span = .month {
+        // Closed in the same step, so Insights draws the new kind of period once, with nothing left to fold away.
+        didSet { if span != oldValue, insights.opened != nil { insights.opened = nil } }
+    }
     @Published var offset = 0
     /// The dates picked for `Span.custom`. Not kept between launches, as on the iPhone.
     @Published var pickedDays: DayRange?
@@ -474,6 +477,8 @@ final class MacModel: ObservableObject {
     }
 
     var period: Period { Period(span: span, offset: offset, pickedDays: span == .custom ? pickedDays : nil) }
+    /// The same for every period the arrows step through, and another once a different length or other dates are picked.
+    var periodLength: Period { Period(span: span, offset: 0, pickedDays: period.pickedDays) }
 
     /// Whether today is in the period on screen.
     var isCurrentPeriod: Bool {

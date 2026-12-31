@@ -761,6 +761,20 @@ enum ClickProbe {
         await click("goBack", "back from Insights", window) { model.page == .log }
         await click("goForward", "forward to Insights", window) { model.page == .insights && model.insights.opened != nil }
         await shot("insights-returned")
+        // Another length of period is there at once, with the open category closed: each pair looks the same. The last
+        // pair doesn't, as the bars move from one month to the next.
+        for (span, name) in [(Span.week, "week"), (.quarter, "quarter"), (.month, "month")] {
+            model.show(span)
+            await shot("insights-to-\(name)-first", after: 0.05)
+            await shot("insights-to-\(name)-settled")
+            tap("insightsRow", 0, window)
+            await wait(0.6)
+        }
+        model.offset = -1
+        await shot("insights-step-first", after: 0.05)
+        await shot("insights-step-settled")
+        model.offset = 0
+        await wait(0.6)
         model.showInLog(.uncategorised)
         await shot("log-filtered")
         await click("goBack", "back from Show in Log", window) { model.page == .insights && model.insightsFilters.isEmpty }
