@@ -432,10 +432,18 @@ final class AgentChanges: ObservableObject {
             answerInDemo(AgentRequest(id: UUID(), made: .now, action: action, changes: changes), from: agent).ids
         }
         let shops = ["Whole Foods", "Trader Joe’s", "Farmers market", "Costco", "Corner shop", "Bakery", "Cheese stall"]
-        let imported = ask(.add, (0 ..< 128).map { index in
-            AgentChange(name: shops[index % shops.count], amount: 6.4 + Double(index * 37 % 90), date: Date.now.addingTimeInterval(-86400 * Double(index / 2 + 1)).formatted(.iso8601.year().month().day()), category: "Shopping")
-        })
-        _ = ask(.edit, imported.prefix(42).compactMap { id in (try? transaction(id)).map { AgentChange(id: id, version: $0.agentVersion, category: "Groceries") } })
+        let made: [AgentChange] = (0 ..< 128).map { (index: Int) -> AgentChange in
+            let ago = TimeInterval(index / 2 + 1) * -86400
+            let day: String = Date.now.addingTimeInterval(ago).formatted(.iso8601.year().month().day())
+            let amount: Double = Double(index * 37 % 90) + 6.4
+            return AgentChange(name: shops[index % shops.count], amount: amount, date: day, category: "Shopping")
+        }
+        let imported = ask(.add, made)
+        let moved: [AgentChange] = imported.prefix(42).compactMap { (id: UUID) -> AgentChange? in
+            guard let found = try? self.transaction(id) else { return nil }
+            return AgentChange(id: id, version: found.agentVersion, category: "Groceries")
+        }
+        _ = ask(.edit, moved)
         let changed = ask(.add, [AgentChange(name: "Ferry tickets", amount: 18, category: "Transport")])
         if let id = changed.first, let transaction = try? transaction(id) {
             transaction.amount = 21
