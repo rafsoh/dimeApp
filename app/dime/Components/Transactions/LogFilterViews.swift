@@ -170,6 +170,59 @@ enum LogFilterMotion {
     static let spring = Animation.spring(response: 0.42, dampingFraction: 0.84)
 }
 
+#if DEBUG
+/// `-measureFilters` opens and shuts the filters a few times and logs how smoothly each went: `UITEST frames` lines with
+/// the frames that came late, the longest wait for one, and how long the main thread was busy.
+@MainActor
+final class FilterFrameMeter: NSObject {
+    private static var shared: FilterFrameMeter?
+
+    private var link: CADisplayLink?
+    private var last: CFTimeInterval?
+    private var frames = 0
+    private var late = 0
+    private var longest: CFTimeInterval = 0
+
+    static func run(_ model: LogFilterModel) {
+        guard shared == nil, ProcessInfo.processInfo.arguments.contains("-measureFilters") else { return }
+        let meter = FilterFrameMeter()
+        shared = meter
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            for round in 1 ... 6 {
+                await meter.measure("\(model.place) open \(round)") { model.open() }
+                await meter.measure("\(model.place) close \(round)") { model.close() }
+            }
+            NSLog("UITEST frames done")
+            shared = nil
+        }
+    }
+
+    private func measure(_ name: String, _ move: () -> Void) async {
+        (last, frames, late, longest) = (nil, 0, 0, 0)
+        let link = CADisplayLink(target: self, selector: #selector(tick))
+        link.add(to: .main, forMode: .common)
+        let start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+        move()
+        try? await Task.sleep(nanoseconds: 700_000_000)
+        let busy = Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start) / 1_000_000
+        link.invalidate()
+        NSLog("UITEST frames %@: %d shown, %d late, longest %.0f ms, main thread busy %.0f ms", name, frames, late, longest * 1000, busy)
+        try? await Task.sleep(nanoseconds: 500_000_000)
+    }
+
+    @objc private func tick(_ link: CADisplayLink) {
+        frames += 1
+        if let last {
+            let wait = link.timestamp - last
+            longest = max(longest, wait)
+            late += max(0, Int((wait / max(link.duration, 0.001)).rounded()) - 1)
+        }
+        last = link.timestamp
+    }
+}
+#endif
+
 // MARK: - Two panels
 
 /// The space between the Log and its filters.

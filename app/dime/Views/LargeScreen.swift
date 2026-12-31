@@ -360,6 +360,7 @@ struct LogSplitView<Log: View>: View {
         .onDisappear { filters.close() }
         #if DEBUG
         .modifier(SelectNewestForScreenshots(newest: showsDetails ? anyTransaction.first : nil))
+        .onAppear { FilterFrameMeter.run(filters) }
         #endif
     }
 
