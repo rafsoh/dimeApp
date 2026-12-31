@@ -87,12 +87,8 @@ struct NoteSuggestions: View {
                     Button {
                         toggle(new)
                     } label: {
-                        NoteTagChip(
-                            title: NoteTagChip.title(new, isApplied: false)
-                                + Text(verbatim: "  ")
-                                + Text("New tag").font(.app(.footnote, weight: .medium)).foregroundColor(Color.PrimaryText.opacity(0.6)),
-                            look: .new
-                        )
+                        // Like any other tag, filling in as it's typed. On its own the # is as bright as the add button's.
+                        NoteTagChip(title: new.name.isEmpty ? Text(verbatim: "#") : NoteTagChip.title(new, isApplied: false))
                     }
                     .buttonStyle(NoteSuggestionButtonStyle())
                     // Just after the # there's no name to add yet.
@@ -144,8 +140,6 @@ private struct NoteTagChip: View {
         case plain
         /// Already in the note.
         case applied
-        /// Not used before.
-        case new
     }
 
     let title: Text
@@ -167,7 +161,6 @@ private struct NoteTagChip: View {
         switch look {
         case .plain: return Color.NoteTag.opacity(0.2)
         case .applied: return Color.blue
-        case .new: return .clear
         }
     }
 
@@ -181,11 +174,6 @@ private struct NoteTagChip: View {
             .frame(maxHeight: .infinity)
             .contentShape(shape)
             .glassBackground(in: shape, tint: tint, fallback: tint)
-            .overlay {
-                if look == .new {
-                    shape.strokeBorder(Color.NoteTag, lineWidth: 1.5)
-                }
-            }
     }
 }
 

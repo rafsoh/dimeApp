@@ -1869,6 +1869,11 @@ struct NoteView: View {
                 text[own].foregroundColor = Color.NoteTag
             }
         }
+        // A # just typed is already the start of a tag.
+        let last = NoteTags.lastWord(of: note)
+        if last.count == 1, NoteTags.startsTag(last), let own = Range(note.index(before: note.endIndex) ..< note.endIndex, in: text) {
+            text[own].foregroundColor = Color.NoteTag
+        }
         return text
     }
 
