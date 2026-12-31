@@ -29,16 +29,8 @@ struct SettingsNewTransactionsView: View {
       NumberEntryPicker()
         .padding(.bottom, .settingsSectionSpacing)
 
-      VStack(spacing: 0) {
-        SettingsToggle("Calculator", isOn: $showCalculator)
-
-        Divider()
-
-        SettingsPageLink(.quickAdd) {
-          SettingsPlainRow(title: "Quick Add")
-        }
-      }
-      .settingsSectionRows()
+      SettingsToggle("Calculator", isOn: $showCalculator)
+        .settingsSectionRows()
 
       // Only where Apple Intelligence can run, though it may still be off or downloading.
       if appleIntelligence != .unsupported {

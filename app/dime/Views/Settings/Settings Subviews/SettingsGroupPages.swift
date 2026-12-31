@@ -14,11 +14,10 @@ enum SettingsPage: String, Hashable {
   // Settings' own rows.
   case notifications, authentication, currency, timeFrames
   case newTransactions, logAndInsights, appearance
-  case categories, accounts, data
+  case categories, accounts, quickAdd, data
   case help
   // Pages inside those.
   case primaryCurrency, exchangeRates
-  case quickAdd
   case upcoming
   case font, appIcon, haptics
   case cloud, backups, erase
