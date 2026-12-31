@@ -30,7 +30,7 @@ struct ContentView: View {
             .task {
                 // Lets the build check open the main screen without anyone tapping.
                 if ProcessInfo.processInfo.arguments.contains("-try"), store.space == nil {
-                    await store.createSpace()
+                    await store.createSpace(preparingICloud: false)
                     store.send(3)
                 }
             }
@@ -46,6 +46,7 @@ struct ContentView: View {
             if store.busy == nil {
                 Button("Create Space") { Task { await store.createSpace() } }
                     .buttonStyle(.borderedProminent)
+                    .disabled(!store.isSignedIn)
             } else {
                 ProgressView()
             }

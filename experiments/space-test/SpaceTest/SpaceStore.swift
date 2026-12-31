@@ -9,6 +9,8 @@ final class SpaceStore: ObservableObject {
     /// Not Dime's container, so nothing here can reach anyone's real data.
     static let containerID = "iCloud.com.rafaelsoh.dime.spaces"
 
+    private static let signedIn = "Signed in"
+
     struct LogLine: Identifiable {
         let id = UUID()
         let date = Date()
@@ -37,6 +39,7 @@ final class SpaceStore: ObservableObject {
     private var subscriptions: Set<AnyCancellable> = []
     private var context: NSManagedObjectContext { container.viewContext }
 
+    var isSignedIn: Bool { account == Self.signedIn }
     var isGuest: Bool { space != nil && space?.objectID.persistentStore == sharedStore }
     var role: String { space == nil ? "No space" : isGuest ? "Guest" : "Owner" }
     var sent: [Entry] { entries.filter { $0.authorID == myID } }
@@ -157,7 +160,7 @@ final class SpaceStore: ObservableObject {
     func checkAccount() async {
         do {
             account = switch try await cloudContainer.accountStatus() {
-            case .available: "Signed in"
+            case .available: Self.signedIn
             case .noAccount: "Not signed in to iCloud"
             case .restricted: "Restricted"
             case .temporarilyUnavailable: "Temporarily unavailable"
@@ -224,14 +227,14 @@ final class SpaceStore: ObservableObject {
 
     // MARK: Writing
 
-    func createSpace() async {
+    func createSpace(preparingICloud: Bool = true) async {
         guard let privateStore else { return }
         busy = "Setting up iCloud. This can take a minute."
         defer { busy = nil }
 
         // Creates every record type and field up front, so a guest is never the first to write one.
-        // Development environment only.
-        if !UserDefaults.standard.bool(forKey: "schemaReady") {
+        // Development environment only. Never finishes without an iCloud account.
+        if preparingICloud, !UserDefaults.standard.bool(forKey: "schemaReady") {
             let container = container
             do {
                 try await Task.detached { try container.initializeCloudKitSchema(options: []) }.value
