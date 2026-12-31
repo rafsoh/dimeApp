@@ -149,6 +149,12 @@ final class RecurringCalendarTests: XCTestCase {
         XCTAssertEqual(month.due.map(\.name), ["Phone", "Internet"])
     }
 
+    func testOnlyAMonthWithoutRatesHasNoAmount() {
+        let quarter = make(.quarter, day(2026, 10, 1), day(2027, 1, 1), [payment("Rent", day(2026, 11, 1), 900), payment("Abroad", day(2026, 12, 1), nil)])
+        XCTAssertEqual(quarter.sections.map(\.lacksAmount), [false, false, true])
+        XCTAssertEqual(quarter.sections.map(\.total), [0, 900, 0])
+    }
+
     // MARK: Day numbers
 
     func testAWeekAcrossTwoMonthsHasPlainNumbers() {

@@ -86,6 +86,9 @@ struct RecurringCalendar: Equatable {
         let days: [Day]
         let total: Double
 
+        /// Something is due, but without a rate for any of it there's no amount to give. With nothing due, it's zero.
+        var lacksAmount: Bool { days.contains { !$0.payments.isEmpty } && !days.contains(where: \.hasAmount) }
+
         /// Rows of seven, with nil where there's no day.
         var weeks: [[Day?]] {
             let cells: [Day?] = Array(repeating: nil, count: leading) + days.map(Optional.some)

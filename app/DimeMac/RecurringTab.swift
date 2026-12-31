@@ -450,7 +450,7 @@ private struct RecurringMonthButton: View {
                 HStack(spacing: 4) {
                     Text(verbatim: section.name.formatted(.dateTime.month(.abbreviated)).sentenceCased).dmText(.body, .medium).foregroundStyle(DM.ink)
                     Spacer(minLength: 0)
-                    Text(verbatim: section.total > 0 ? MoneyText.string(section.total, currencyCode: model.mainCurrency, showCents: false) : "–")
+                    Text(verbatim: section.lacksAmount ? "–" : MoneyText.string(section.total, currencyCode: model.mainCurrency, showCents: false))
                         .dmText(.detail).foregroundStyle(DM.secondary)
                 }
                 .lineLimit(1)

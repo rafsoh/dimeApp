@@ -310,7 +310,7 @@ struct RecurringPeriodView: View {
                         .font(.app(.subheadline, weight: .semibold))
                         .foregroundColor(Color.PrimaryText)
 
-                    Text(verbatim: section.total > 0 ? formatter.rounded(section.total) : "–")
+                    Text(verbatim: section.lacksAmount ? "–" : formatter.rounded(section.total))
                         .font(.app(.footnote, weight: .medium))
                         .foregroundColor(Color.SubtitleText)
                 }
