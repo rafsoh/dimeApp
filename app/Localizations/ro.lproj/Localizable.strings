@@ -1790,3 +1790,11 @@
 "Transactions that repeat will stop." = "Tranzacțiile care se repetă se vor opri.";
 "Transactions that repeat will keep going." = "Tranzacțiile care se repetă vor continua.";
 "Some of these repeat. Past payments stay as they are." = "Unele dintre acestea se repetă. Plățile anterioare rămân așa cum sunt.";
+"paid" = "plătit";
+"Nothing due" = "Nimic de plătit";
+"See what's due and when" = "Vezi ce ai de plătit și când";
+"Next Up" = "Urmează";
+"Nothing Recurring" = "Nimic recurent";
+"Rent, bills and subscriptions show here once they repeat." = "Chiria, facturile și abonamentele apar aici când se repetă.";
+"New Recurring Expense" = "Cheltuială recurentă nouă";
+"Recurring Calendar" = "Calendar recurent";

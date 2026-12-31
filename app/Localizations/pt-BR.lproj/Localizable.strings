@@ -1787,3 +1787,11 @@
 "Transactions that repeat will stop." = "As transações recorrentes vão parar.";
 "Transactions that repeat will keep going." = "As transações recorrentes vão continuar.";
 "Some of these repeat. Past payments stay as they are." = "Algumas se repetem. Os pagamentos anteriores ficam como estão.";
+"paid" = "pago";
+"Nothing due" = "Nada a pagar";
+"See what's due and when" = "Veja o que pagar e quando";
+"Next Up" = "A seguir";
+"Nothing Recurring" = "Nada recorrente";
+"Rent, bills and subscriptions show here once they repeat." = "Aluguel, contas e assinaturas aparecem aqui quando se repetem.";
+"New Recurring Expense" = "Nova despesa recorrente";
+"Recurring Calendar" = "Calendário recorrente";

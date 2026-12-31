@@ -1789,3 +1789,11 @@
 "Transactions that repeat will stop." = "పునరావృత లావాదేవీలు ఆగిపోతాయి.";
 "Transactions that repeat will keep going." = "పునరావృత లావాదేవీలు కొనసాగుతాయి.";
 "Some of these repeat. Past payments stay as they are." = "వీటిలో కొన్ని పునరావృతమవుతాయి. గత చెల్లింపులు అలాగే ఉంటాయి.";
+"paid" = "చెల్లించారు";
+"Nothing due" = "చెల్లించాల్సింది ఏదీ లేదు";
+"See what's due and when" = "ఏది ఎప్పుడు చెల్లించాలో చూడండి";
+"Next Up" = "తదుపరి";
+"Nothing Recurring" = "పునరావృతం ఏదీ లేదు";
+"Rent, bills and subscriptions show here once they repeat." = "అద్దె, బిల్లులు, సభ్యత్వాలు పునరావృతమైనప్పుడు ఇక్కడ కనిపిస్తాయి.";
+"New Recurring Expense" = "కొత్త పునరావృత ఖర్చు";
+"Recurring Calendar" = "పునరావృత క్యాలెండర్";

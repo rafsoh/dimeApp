@@ -1790,3 +1790,11 @@
 "Transactions that repeat will stop." = "ستتوقف العمليات المتكررة.";
 "Transactions that repeat will keep going." = "ستستمر العمليات المتكررة.";
 "Some of these repeat. Past payments stay as they are." = "بعض هذه العمليات متكرر. تبقى الدفعات السابقة كما هي.";
+"paid" = "مدفوع";
+"Nothing due" = "لا شيء مستحق";
+"See what's due and when" = "اعرف ما المستحق ومتى";
+"Next Up" = "التالي";
+"Nothing Recurring" = "لا شيء متكرر";
+"Rent, bills and subscriptions show here once they repeat." = "يظهر الإيجار والفواتير والاشتراكات هنا عندما تتكرر.";
+"New Recurring Expense" = "مصروف متكرر جديد";
+"Recurring Calendar" = "تقويم المتكرر";

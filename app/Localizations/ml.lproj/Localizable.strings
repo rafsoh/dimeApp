@@ -1787,3 +1787,11 @@
 "Transactions that repeat will stop." = "ആവർത്തിക്കുന്ന ഇടപാടുകൾ നിലയ്ക്കും.";
 "Transactions that repeat will keep going." = "ആവർത്തിക്കുന്ന ഇടപാടുകൾ തുടരും.";
 "Some of these repeat. Past payments stay as they are." = "ഇവയിൽ ചിലത് ആവർത്തിക്കുന്നു. കഴിഞ്ഞ പേയ്‌മെന്റുകൾ അതേപടി തുടരും.";
+"paid" = "അടച്ചു";
+"Nothing due" = "അടയ്ക്കാൻ ഒന്നുമില്ല";
+"See what's due and when" = "എന്ത് എപ്പോൾ അടയ്ക്കണമെന്ന് കാണുക";
+"Next Up" = "അടുത്തത്";
+"Nothing Recurring" = "ആവർത്തിക്കുന്നതൊന്നുമില്ല";
+"Rent, bills and subscriptions show here once they repeat." = "വാടക, ബില്ലുകൾ, സബ്സ്ക്രിപ്ഷനുകൾ എന്നിവ ആവർത്തിക്കുമ്പോൾ ഇവിടെ കാണാം.";
+"New Recurring Expense" = "പുതിയ ആവർത്തന ചെലവ്";
+"Recurring Calendar" = "ആവർത്തന കലണ്ടർ";

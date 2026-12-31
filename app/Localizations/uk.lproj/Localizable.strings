@@ -1790,3 +1790,11 @@
 "Transactions that repeat will stop." = "Повторювані транзакції зупиняться.";
 "Transactions that repeat will keep going." = "Повторювані транзакції триватимуть.";
 "Some of these repeat. Past payments stay as they are." = "Деякі з них повторюються. Минулі платежі залишаться без змін.";
+"paid" = "сплачено";
+"Nothing due" = "Нічого сплачувати";
+"See what's due and when" = "Дивіться, що й коли сплачувати";
+"Next Up" = "Далі";
+"Nothing Recurring" = "Нічого регулярного";
+"Rent, bills and subscriptions show here once they repeat." = "Оренда, рахунки й підписки з’являться тут, коли почнуть повторюватися.";
+"New Recurring Expense" = "Нова регулярна витрата";
+"Recurring Calendar" = "Календар регулярних платежів";

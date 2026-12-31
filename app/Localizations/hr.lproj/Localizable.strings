@@ -1790,3 +1790,11 @@
 "Transactions that repeat will stop." = "Transakcije koje se ponavljaju će stati.";
 "Transactions that repeat will keep going." = "Transakcije koje se ponavljaju će se nastaviti.";
 "Some of these repeat. Past payments stay as they are." = "Neke od njih se ponavljaju. Prošle uplate ostaju kakve jesu.";
+"paid" = "plaćeno";
+"Nothing due" = "Ništa za platiti";
+"See what's due and when" = "Pogledajte što i kada dospijeva";
+"Next Up" = "Sljedeće";
+"Nothing Recurring" = "Ništa se ne ponavlja";
+"Rent, bills and subscriptions show here once they repeat." = "Najam, računi i pretplate prikazuju se ovdje kada se ponavljaju.";
+"New Recurring Expense" = "Novi ponavljajući trošak";
+"Recurring Calendar" = "Kalendar ponavljanja";

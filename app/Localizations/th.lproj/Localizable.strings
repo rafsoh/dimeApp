@@ -1790,3 +1790,11 @@
 "Transactions that repeat will stop." = "รายการที่เกิดซ้ำจะหยุด";
 "Transactions that repeat will keep going." = "รายการที่เกิดซ้ำจะดำเนินต่อไป";
 "Some of these repeat. Past payments stay as they are." = "บางรายการเกิดซ้ำ การชำระที่ผ่านมาจะคงเดิม";
+"paid" = "จ่ายแล้ว";
+"Nothing due" = "ไม่มีรายการที่ต้องจ่าย";
+"See what's due and when" = "ดูว่าต้องจ่ายอะไรและเมื่อไร";
+"Next Up" = "ถัดไป";
+"Nothing Recurring" = "ไม่มีรายการที่เกิดซ้ำ";
+"Rent, bills and subscriptions show here once they repeat." = "ค่าเช่า บิล และค่าสมาชิกจะแสดงที่นี่เมื่อเกิดซ้ำ";
+"New Recurring Expense" = "รายจ่ายที่เกิดซ้ำใหม่";
+"Recurring Calendar" = "ปฏิทินรายการที่เกิดซ้ำ";

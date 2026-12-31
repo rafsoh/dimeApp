@@ -1789,3 +1789,11 @@
 "Transactions that repeat will stop." = "आवर्ती व्यवहार थांबतील.";
 "Transactions that repeat will keep going." = "आवर्ती व्यवहार सुरू राहतील.";
 "Some of these repeat. Past payments stay as they are." = "यांपैकी काही आवर्ती आहेत. मागील पेमेंट आहेत तशीच राहतील.";
+"paid" = "भरले";
+"Nothing due" = "काहीही देय नाही";
+"See what's due and when" = "काय आणि कधी देय आहे ते पहा";
+"Next Up" = "पुढील";
+"Nothing Recurring" = "काहीही आवर्ती नाही";
+"Rent, bills and subscriptions show here once they repeat." = "भाडे, बिले आणि सदस्यता पुन्हा पुन्हा येऊ लागल्यावर येथे दिसतील.";
+"New Recurring Expense" = "नवीन आवर्ती खर्च";
+"Recurring Calendar" = "आवर्ती कॅलेंडर";

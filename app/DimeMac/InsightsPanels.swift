@@ -30,6 +30,7 @@ struct InsightsPanels: View {
         let patterns = content.patterns
         if patterns.pace.count > 1, !patterns.previousPace.isEmpty { PacePanel(content: content) }
         facts
+        if !content.calendar.upcoming.isEmpty { nextUp }
         if !patterns.weekdays.isEmpty { WeekdayPanel(weekdays: patterns.weekdays) }
         if !patterns.places.isEmpty { places }
     }
@@ -52,6 +53,16 @@ struct InsightsPanels: View {
                     Fact(title: "Recurring", note: (content.repeating / content.figures.spent).formatted(.percent.precision(.fractionLength(0))), value: money(content.repeating))
                 }
             }
+        }
+    }
+
+    /// The next charge of what repeats, soonest first, whatever period is shown.
+    private var nextUp: some View {
+        InsightsPanel(title: "Next Up") {
+            VStack(spacing: 0) {
+                ForEach(content.calendar.upcoming.prefix(5)) { RecurringLine(payment: $0, note: $0.shortDue) }
+            }
+            .padding(.horizontal, -DM.rowInset)
         }
     }
 

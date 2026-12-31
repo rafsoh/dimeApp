@@ -1789,3 +1789,11 @@
 "Transactions that repeat will stop." = "עסקאות חוזרות ייפסקו.";
 "Transactions that repeat will keep going." = "עסקאות חוזרות יימשכו.";
 "Some of these repeat. Past payments stay as they are." = "חלק מהעסקאות חוזרות. תשלומים קודמים יישארו כפי שהם.";
+"paid" = "שולם";
+"Nothing due" = "אין מה לשלם";
+"See what's due and when" = "מה צריך לשלם ומתי";
+"Next Up" = "הבא בתור";
+"Nothing Recurring" = "אין חיובים חוזרים";
+"Rent, bills and subscriptions show here once they repeat." = "שכר דירה, חשבונות ומינויים יופיעו כאן כשהם חוזרים.";
+"New Recurring Expense" = "הוצאה חוזרת חדשה";
+"Recurring Calendar" = "לוח חיובים חוזרים";

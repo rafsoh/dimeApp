@@ -1787,3 +1787,11 @@
 "Transactions that repeat will stop." = "Terugkerende transacties stoppen.";
 "Transactions that repeat will keep going." = "Terugkerende transacties gaan door.";
 "Some of these repeat. Past payments stay as they are." = "Sommige hiervan worden herhaald. Eerdere betalingen blijven zoals ze zijn.";
+"paid" = "betaald";
+"Nothing due" = "Niets te betalen";
+"See what's due and when" = "Zie wat je wanneer betaalt";
+"Next Up" = "Hierna";
+"Nothing Recurring" = "Niets terugkerends";
+"Rent, bills and subscriptions show here once they repeat." = "Huur, rekeningen en abonnementen verschijnen hier zodra ze terugkeren.";
+"New Recurring Expense" = "Nieuwe terugkerende uitgave";
+"Recurring Calendar" = "Terugkerende kalender";

@@ -314,6 +314,8 @@ enum ClickProbe {
             if let list = shown("suggestion").first?.window {
                 await click("suggestion", "Tag, a click adds it", list) { typed() == "#probetrip " && !shown("suggestion").contains { $0.window?.isVisible == true } }
             }
+            say("PROBE: after the click the field has \"\(typed() ?? "no keyboard")\", \(shown("suggestion").filter { $0.window?.isVisible == true }.count) suggestions in sight, key window is the sheet: \(NSApp.keyWindow === sheet)")
+            say("PROBE: macOS \(ProcessInfo.processInfo.operatingSystemVersionString), inline predictions \((sheet.firstResponder as? NSTextView).map { "\($0.inlinePredictionType.rawValue), corrects spelling \($0.isAutomaticSpellingCorrectionEnabled)" } ?? "unknown")")
             await wait(0.4)
             enter("Probe tagged", in: sheet)
             await expect("Tag, typing goes on after it") { typed() == "#probetrip Probe tagged" }
@@ -830,6 +832,34 @@ enum ClickProbe {
             window.setFrame(size, display: true)
         }
 
+        // What repeats, for every kind of period.
+        model.insights.showsRecurring = true
+        await go(to: .insights, model)
+        await shot("recurring-empty")
+        model.data.seedDemoRecurring()
+        try? model.context.save()
+        await wait(1)
+        await shot("recurring-month")
+        await click("recurringDay", "tour, a day's charges", window) { !shown("recurringLine").isEmpty }
+        if let day = shown("recurringLine").compactMap({ $0.window }).first(where: { $0 !== window }) { await shot("recurring-day", of: day) }
+        FloatingPanel.closeCurrent()
+        await click("recurringNext", "tour, next month's charges", window) { true }
+        await shot("recurring-next-month")
+        for (span, name) in [(Span.week, "week"), (.quarter, "quarter"), (.year, "year"), (.day, "today")] {
+            model.span = span
+            await wait(0.4)
+            await shot("recurring-\(name)")
+        }
+        let today = Calendar.current.startOfDay(for: .now)
+        for (days, name) in [(20, "custom-days"), (100, "custom-months"), (800, "custom-years")] {
+            model.show(DayRange(Calendar.current.date(byAdding: .day, value: -days, to: today) ?? today, today, calendar: model.calendar))
+            await wait(0.4)
+            await shot("recurring-\(name)")
+        }
+        model.span = .month
+        model.offset = 0
+        model.insights.showsRecurring = false
+
         await go(to: .plan, model)
         await point(at: "planRow", 0, window)
         await shot("plan-hover")
@@ -1245,6 +1275,19 @@ enum ClickProbe {
     }
 
     // MARK: Clicking
+
+    /// Says what a picked suggestion did to the field, and whether the text on screen followed.
+    static func notePick(from old: String, to new: String, now draft: @escaping () -> String) {
+        guard isRequested else { return }
+        say("PICK: \"\(old)\" to \"\(new)\"")
+        for delay in [0.05, 0.5] {
+            Task { @MainActor in
+                await wait(delay)
+                let editor = NSApp.keyWindow?.firstResponder as? NSTextView
+                say("PICK: after \(delay) s the form has \"\(draft())\", the field \"\(editor?.string ?? "no keyboard")\", cursor \(editor.map { "\($0.selectedRange())" } ?? "none")")
+            }
+        }
+    }
 
     /// Where a control is in its window.
     static func place(_ name: String) -> NSRect? { marker(name).map { $0.convert($0.bounds, to: nil) } }

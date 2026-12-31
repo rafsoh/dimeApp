@@ -32,7 +32,8 @@ private enum NameSuggestionRow: Identifiable, Equatable {
 
     var id: AnyHashable {
         switch self {
-        case let .tag(tag, _): return tag.label
+        // The same row while its name is typed, rather than a new one for every letter.
+        case let .tag(tag, isNew): return isNew ? "new" : tag.label
         case let .past(past): return past.id
         }
     }
@@ -70,6 +71,8 @@ private final class NameSuggestionList: ObservableObject {
     @Published var highlighted: AnyHashable?
     var onPick: (NameSuggestionRow) -> Void = { _ in }
     private var panel: FloatingPanel?
+    /// The row the mouse went down on.
+    private var pressed: AnyHashable?
 
     func show(_ rows: [NameSuggestionRow], under anchor: NSView) {
         guard !rows.isEmpty else { return close() }
@@ -79,6 +82,7 @@ private final class NameSuggestionList: ObservableObject {
         panel = FloatingPanel.show(NameSuggestionRows(list: self), from: anchor, takesFocus: false) { [weak self] in
             self?.panel = nil
             self?.highlighted = nil
+            self?.pressed = nil
         }
         panel?.passesClicksThrough = true
         panel?.handleEvent = { [weak self] event in self?.handle(event) ?? false }
@@ -87,7 +91,33 @@ private final class NameSuggestionList: ObservableObject {
     func close() { panel?.close() }
 
     private func handle(_ event: NSEvent) -> Bool {
-        guard event.type == .keyDown else { return false }
+        switch event.type {
+        case .keyDown: return handleKey(event)
+        case .leftMouseDown, .leftMouseUp: return handleClick(event)
+        default: return false
+        }
+    }
+
+    /// Clicks are taken here, as Dime's menus take theirs, not left to the rows' buttons: the list never has the
+    /// keyboard, and on some Macs a click on a button in it did nothing. The buttons are still what VoiceOver presses.
+    private func handleClick(_ event: NSEvent) -> Bool {
+        guard let panel, panel.owns(event) else {
+            pressed = nil
+            return false
+        }
+        let index = Int(((panel.frame.height - event.locationInWindow.y - DMFloating.inset) / DMFloating.rowHeight).rounded(.down))
+        let row = rows.indices.contains(index) ? rows[index] : nil
+        if event.type == .leftMouseDown {
+            pressed = row?.id
+        } else {
+            // As with a button, letting go somewhere else does nothing.
+            if let row, row.id == pressed { onPick(row) }
+            pressed = nil
+        }
+        return true
+    }
+
+    private func handleKey(_ event: NSEvent) -> Bool {
         // The arrows and Return belong to text being composed, in Japanese say.
         if (event.window?.firstResponder as? NSTextView)?.hasMarkedText() == true { return false }
         switch event.keyCode {
@@ -191,6 +221,9 @@ private struct NameSuggestionsModifier: ViewModifier {
         picked = name
         list.close()
         form.draft.name = name
+        #if DEBUG
+        ClickProbe.notePick(from: typed, to: name) { form.draft.name }
+        #endif
         FieldEditor.settle { isActive }
         guard case let .past(past) = row else { return }
         if form.draft.amountText.isEmpty {
@@ -211,11 +244,11 @@ private struct NameSuggestionRows: View {
                 Button { list.onPick(row) } label: {
                     HStack(spacing: 8) {
                         switch row {
-                        case let .tag(tag, isNew):
+                        // A new one looks like any other, as on the iPhone. Only VoiceOver says it's new.
+                        case let .tag(tag, _):
                             DimeIcon("number").foregroundStyle(DM.tagText)
                             Text(verbatim: tag.name).dmText(.body, .medium).foregroundStyle(DM.tagText).lineLimit(1)
                             Spacer(minLength: 12)
-                            if isNew { Text("New tag").dmText(.body).foregroundStyle(DM.secondary).fixedSize() }
                         case let .past(past):
                             if let emoji = past.emoji { EmojiGlyph(emoji: emoji) } else { DimeIcon("tag").foregroundStyle(DM.secondary) }
                             Text(verbatim: past.name).dmText(.body).foregroundStyle(DM.ink).lineLimit(1)
@@ -234,6 +267,7 @@ private struct NameSuggestionRows: View {
                 .onHover { inside in
                     if inside { hovered = row.id } else if hovered == row.id { hovered = nil }
                 }
+                .accessibilityLabel(Text(verbatim: row.spoken))
                 .accessibilityIdentifier(row.identifier)
                 .clickProbe("suggestion")
             }

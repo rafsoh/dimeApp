@@ -1787,3 +1787,11 @@
 "Transactions that repeat will stop." = "ପୁନରାବୃତ୍ତି ହେଉଥିବା କାରବାର ବନ୍ଦ ହେବ।";
 "Transactions that repeat will keep going." = "ପୁନରାବୃତ୍ତି ହେଉଥିବା କାରବାର ଜାରି ରହିବ।";
 "Some of these repeat. Past payments stay as they are." = "ଏଥିରୁ କିଛି ପୁନରାବୃତ୍ତି ହୁଏ। ପୂର୍ବ ପରିଶୋଧଗୁଡ଼ିକ ଯେମିତି ଅଛି ସେମିତି ରହିବ।";
+"paid" = "ଦିଆଯାଇଛି";
+"Nothing due" = "କିଛି ଦେୟ ନାହିଁ";
+"See what's due and when" = "କ’ଣ କେବେ ଦେବାକୁ ହେବ ଦେଖନ୍ତୁ";
+"Next Up" = "ପରବର୍ତ୍ତୀ";
+"Nothing Recurring" = "କିଛି ପୁନରାବୃତ୍ତ ନାହିଁ";
+"Rent, bills and subscriptions show here once they repeat." = "ଭଡ଼ା, ବିଲ୍ ଓ ସବସ୍କ୍ରିପସନ୍ ପୁନରାବୃତ୍ତ ହେଲେ ଏଠାରେ ଦେଖାଯିବ।";
+"New Recurring Expense" = "ନୂଆ ପୁନରାବୃତ୍ତ ଖର୍ଚ୍ଚ";
+"Recurring Calendar" = "ପୁନରାବୃତ୍ତ କ୍ୟାଲେଣ୍ଡର";

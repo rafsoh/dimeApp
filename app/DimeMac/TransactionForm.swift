@@ -75,6 +75,7 @@ final class TransactionForm: ObservableObject {
         if editingID == nil {
             start.date = model.dateForNew()
             start.kind = request.transfer ? .transfer : (request.income ? .income : .expense)
+            if request.repeats { start.repeatType = 3 }
             // In what the page is narrowed to, so it's there once it's saved.
             let choices = model.everydayChoices
             // The account last used, as on the iPhone.

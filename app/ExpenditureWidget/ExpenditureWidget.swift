@@ -13,6 +13,7 @@ struct DimeWidgets: WidgetBundle {
     var body: some Widget {
         RecentExpenditureWidget()
         InsightsWidget()
+        RecurringWidget()
         BudgetWidget()
         LockBudgetWidget()
         MainBudgetWidget()

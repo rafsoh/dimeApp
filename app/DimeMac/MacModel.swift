@@ -105,6 +105,8 @@ final class MacModel: ObservableObject {
     struct InsightsView: Equatable {
         var side = InsightsSide.spent
         var goesByAccount = false
+        /// The calendar of what repeats, in place of the table. Spending only.
+        var showsRecurring = false
         /// The open category or account.
         var opened: String?
         /// The categories picked to look at together.
@@ -1300,6 +1302,8 @@ struct EditorRequest: Identifiable {
     var transfer = false
     /// The payment after `editing`, picked in Upcoming.
     var upcoming = false
+    /// A new one that repeats every month to start with.
+    var repeats = false
 }
 
 /// Transactions as a CSV file, through the system share menu: an icon, or a chip with its name.

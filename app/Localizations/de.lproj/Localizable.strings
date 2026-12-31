@@ -1788,3 +1788,11 @@
 "Transactions that repeat will stop." = "Wiederkehrende Buchungen werden gestoppt.";
 "Transactions that repeat will keep going." = "Wiederkehrende Buchungen laufen weiter.";
 "Some of these repeat. Past payments stay as they are." = "Einige davon wiederholen sich. Frühere Zahlungen bleiben, wie sie sind.";
+"paid" = "bezahlt";
+"Nothing due" = "Nichts fällig";
+"See what's due and when" = "Sieh, was wann fällig ist";
+"Next Up" = "Als Nächstes";
+"Nothing Recurring" = "Nichts Wiederkehrendes";
+"Rent, bills and subscriptions show here once they repeat." = "Miete, Rechnungen und Abos erscheinen hier, sobald sie sich wiederholen.";
+"New Recurring Expense" = "Neue wiederkehrende Ausgabe";
+"Recurring Calendar" = "Kalender für Wiederkehrendes";

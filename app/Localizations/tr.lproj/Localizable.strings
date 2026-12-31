@@ -1788,3 +1788,11 @@
 "Transactions that repeat will stop." = "Yinelenen işlemler duracak.";
 "Transactions that repeat will keep going." = "Yinelenen işlemler devam edecek.";
 "Some of these repeat. Past payments stay as they are." = "Bunlardan bazıları yineleniyor. Geçmiş ödemeler olduğu gibi kalır.";
+"paid" = "ödendi";
+"Nothing due" = "Ödenecek bir şey yok";
+"See what's due and when" = "Neyin ne zaman ödeneceğini görün";
+"Next Up" = "Sıradaki";
+"Nothing Recurring" = "Yinelenen Yok";
+"Rent, bills and subscriptions show here once they repeat." = "Kira, faturalar ve abonelikler yinelendiğinde burada görünür.";
+"New Recurring Expense" = "Yeni Yinelenen Gider";
+"Recurring Calendar" = "Yinelenenler Takvimi";

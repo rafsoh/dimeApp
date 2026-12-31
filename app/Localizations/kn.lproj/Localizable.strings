@@ -1787,3 +1787,11 @@
 "Transactions that repeat will stop." = "ಪುನರಾವರ್ತಿತ ವಹಿವಾಟುಗಳು ನಿಲ್ಲುತ್ತವೆ.";
 "Transactions that repeat will keep going." = "ಪುನರಾವರ್ತಿತ ವಹಿವಾಟುಗಳು ಮುಂದುವರಿಯುತ್ತವೆ.";
 "Some of these repeat. Past payments stay as they are." = "ಇವುಗಳಲ್ಲಿ ಕೆಲವು ಪುನರಾವರ್ತಿಸುತ್ತವೆ. ಹಿಂದಿನ ಪಾವತಿಗಳು ಹಾಗೆಯೇ ಇರುತ್ತವೆ.";
+"paid" = "ಪಾವತಿಸಲಾಗಿದೆ";
+"Nothing due" = "ಪಾವತಿಸಲು ಏನೂ ಇಲ್ಲ";
+"See what's due and when" = "ಏನನ್ನು ಯಾವಾಗ ಪಾವತಿಸಬೇಕೆಂದು ನೋಡಿ";
+"Next Up" = "ಮುಂದಿನದು";
+"Nothing Recurring" = "ಮರುಕಳಿಸುವುದು ಏನೂ ಇಲ್ಲ";
+"Rent, bills and subscriptions show here once they repeat." = "ಬಾಡಿಗೆ, ಬಿಲ್‌ಗಳು ಮತ್ತು ಚಂದಾದಾರಿಕೆಗಳು ಮರುಕಳಿಸಿದಾಗ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.";
+"New Recurring Expense" = "ಹೊಸ ಮರುಕಳಿಸುವ ವೆಚ್ಚ";
+"Recurring Calendar" = "ಮರುಕಳಿಸುವ ಕ್ಯಾಲೆಂಡರ್";
