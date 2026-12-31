@@ -1012,7 +1012,11 @@ enum ClickProbe {
 
         await go(to: .accounts, model)
         await clickToOpen("newAccount", "\(name), Accounts New", window)
-        model.selectedAccountKey = ""
+        // One left open by an earlier check closes first, which can scroll the page back under the pointer.
+        if !model.selectedAccountKey.isEmpty {
+            model.selectedAccountKey = ""
+            await wait(0.6)
+        }
         await click("accountRow", "\(name), Accounts row", window) { !model.selectedAccountKey.isEmpty }
         model.selectedAccountKey = ""
         await click("goBack", "\(name), back", window) { model.page == .plan }
