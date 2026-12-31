@@ -1823,3 +1823,6 @@
 "Help & About" = "Aiuto e informazioni";
 "Automatic Decimal" = "Virgola automatica";
 "Manual Decimal" = "Virgola manuale";
+"%@ more than %@" = "%@ in più di %@";
+"%@ less than %@" = "%@ in meno di %@";
+"Most spent on" = "Dove spendi di più";

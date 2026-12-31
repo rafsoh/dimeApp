@@ -1823,3 +1823,6 @@
 "Help & About" = "도움말 및 정보";
 "Automatic Decimal" = "소수점 자동 입력";
 "Manual Decimal" = "소수점 직접 입력";
+"%@ more than %@" = "%@ 더 많음 (%@)";
+"%@ less than %@" = "%@ 더 적음 (%@)";
+"Most spent on" = "가장 많이 쓴 곳";

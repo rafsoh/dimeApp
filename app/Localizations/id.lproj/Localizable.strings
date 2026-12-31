@@ -1825,3 +1825,6 @@
 "Help & About" = "Bantuan & Tentang";
 "Automatic Decimal" = "Desimal Otomatis";
 "Manual Decimal" = "Desimal Manual";
+"%@ more than %@" = "%@ lebih banyak dari %@";
+"%@ less than %@" = "%@ lebih sedikit dari %@";
+"Most spent on" = "Pengeluaran Terbanyak";

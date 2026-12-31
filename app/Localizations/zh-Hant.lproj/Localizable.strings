@@ -1823,3 +1823,6 @@
 "Help & About" = "說明與關於";
 "Automatic Decimal" = "自動小數點";
 "Manual Decimal" = "手動小數點";
+"%@ more than %@" = "多 %@，相較於%@";
+"%@ less than %@" = "少 %@，相較於%@";
+"Most spent on" = "支出最多的項目";

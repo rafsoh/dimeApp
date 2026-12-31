@@ -1822,3 +1822,6 @@
 "Help & About" = "Hulp en info";
 "Automatic Decimal" = "Automatische komma";
 "Manual Decimal" = "Handmatige komma";
+"%@ more than %@" = "%@ meer dan %@";
+"%@ less than %@" = "%@ minder dan %@";
+"Most spent on" = "Meest uitgegeven aan";

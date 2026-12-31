@@ -1828,3 +1828,6 @@
 "Help & About" = "Aide et à propos";
 "Automatic Decimal" = "Virgule automatique";
 "Manual Decimal" = "Virgule manuelle";
+"%@ more than %@" = "%@ de plus que %@";
+"%@ less than %@" = "%@ de moins que %@";
+"Most spent on" = "Principales dépenses";

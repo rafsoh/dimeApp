@@ -1825,3 +1825,6 @@
 "Help & About" = "Pomoc a informácie";
 "Automatic Decimal" = "Automatická čiarka";
 "Manual Decimal" = "Ručná čiarka";
+"%@ more than %@" = "O %@ viac ako %@";
+"%@ less than %@" = "O %@ menej ako %@";
+"Most spent on" = "Najviac minuté na";

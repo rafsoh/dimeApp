@@ -1825,3 +1825,6 @@
 "Help & About" = "Pomoć i informacije";
 "Automatic Decimal" = "Automatski zarez";
 "Manual Decimal" = "Ručni zarez";
+"%@ more than %@" = "%@ više nego %@";
+"%@ less than %@" = "%@ manje nego %@";
+"Most spent on" = "Najviše potrošeno na";

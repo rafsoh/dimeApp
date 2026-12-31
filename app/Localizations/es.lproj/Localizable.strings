@@ -1823,3 +1823,6 @@
 "Help & About" = "Ayuda e información";
 "Automatic Decimal" = "Coma automática";
 "Manual Decimal" = "Coma manual";
+"%@ more than %@" = "%@ más que %@";
+"%@ less than %@" = "%@ menos que %@";
+"Most spent on" = "En qué gastas más";

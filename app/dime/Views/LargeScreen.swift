@@ -425,6 +425,8 @@ struct LogSplitView<Log: View>: View {
                 }
                 .background(LogFilterGap.color)
                 .offset(y: panelHeight + LogFilterGap.size + safeArea.bottom - raise)
+                // `raise` is already a step of the move. Animating to it as well would trail behind.
+                .animation(nil, value: raise)
                 .transition(.identity)
             }
         }

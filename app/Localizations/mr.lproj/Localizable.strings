@@ -1824,3 +1824,6 @@
 "Help & About" = "मदत आणि माहिती";
 "Automatic Decimal" = "आपोआप दशांश";
 "Manual Decimal" = "स्वतः दशांश";
+"%@ more than %@" = "%@ जास्त, तुलना: %@";
+"%@ less than %@" = "%@ कमी, तुलना: %@";
+"Most spent on" = "सर्वाधिक खर्च कशावर";

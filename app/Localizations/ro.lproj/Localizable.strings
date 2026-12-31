@@ -1825,3 +1825,6 @@
 "Help & About" = "Ajutor și informații";
 "Automatic Decimal" = "Virgulă automată";
 "Manual Decimal" = "Virgulă manuală";
+"%@ more than %@" = "Cu %@ mai mult decât %@";
+"%@ less than %@" = "Cu %@ mai puțin decât %@";
+"Most spent on" = "Cele mai mari cheltuieli";

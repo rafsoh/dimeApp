@@ -1824,3 +1824,6 @@
 "Help & About" = "עזרה ואודות";
 "Automatic Decimal" = "נקודה אוטומטית";
 "Manual Decimal" = "נקודה ידנית";
+"%@ more than %@" = "%@ יותר מ: %@";
+"%@ less than %@" = "%@ פחות מ: %@";
+"Most spent on" = "ההוצאות הגדולות";

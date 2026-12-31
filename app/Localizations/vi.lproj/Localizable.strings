@@ -1825,3 +1825,6 @@
 "Help & About" = "Trợ giúp & Giới thiệu";
 "Automatic Decimal" = "Dấu thập phân tự động";
 "Manual Decimal" = "Tự gõ dấu thập phân";
+"%@ more than %@" = "Nhiều hơn %@ so với %@";
+"%@ less than %@" = "Ít hơn %@ so với %@";
+"Most spent on" = "Chi nhiều nhất cho";

@@ -1822,3 +1822,6 @@
 "Help & About" = "Ajuda e sobre";
 "Automatic Decimal" = "Vírgula automática";
 "Manual Decimal" = "Vírgula manual";
+"%@ more than %@" = "%@ a mais que %@";
+"%@ less than %@" = "%@ a menos que %@";
+"Most spent on" = "Onde mais gastou";

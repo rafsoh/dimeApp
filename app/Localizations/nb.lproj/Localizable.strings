@@ -1825,3 +1825,6 @@
 "Help & About" = "Hjelp og om";
 "Automatic Decimal" = "Automatisk komma";
 "Manual Decimal" = "Manuelt komma";
+"%@ more than %@" = "%@ mer enn %@";
+"%@ less than %@" = "%@ mindre enn %@";
+"Most spent on" = "Mest brukt på";

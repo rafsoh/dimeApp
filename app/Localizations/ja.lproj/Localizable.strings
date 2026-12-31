@@ -1823,3 +1823,6 @@
 "Help & About" = "ヘルプと情報";
 "Automatic Decimal" = "小数点を自動入力";
 "Manual Decimal" = "小数点を手動入力";
+"%@ more than %@" = "%@増（%@）";
+"%@ less than %@" = "%@減（%@）";
+"Most spent on" = "支出の多い順";

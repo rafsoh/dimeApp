@@ -1826,3 +1826,6 @@
 "Help & About" = "Ajuda i informació";
 "Automatic Decimal" = "Coma automàtica";
 "Manual Decimal" = "Coma manual";
+"%@ more than %@" = "%@ més que %@";
+"%@ less than %@" = "%@ menys que %@";
+"Most spent on" = "On més has gastat";

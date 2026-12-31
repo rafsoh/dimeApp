@@ -1824,3 +1824,6 @@
 "Help & About" = "Pomoc i informacje";
 "Automatic Decimal" = "Automatyczny przecinek";
 "Manual Decimal" = "Ręczny przecinek";
+"%@ more than %@" = "O %@ więcej niż %@";
+"%@ less than %@" = "O %@ mniej niż %@";
+"Most spent on" = "Najwięcej wydano na";
