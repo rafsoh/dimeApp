@@ -86,7 +86,8 @@ struct BalanceLines: View {
         .contextMenu {
             ShownBalancesMenu(choices: choices)
         }
-        .padding(.horizontal, -previewInset)
+        // In line with the Log's rows, which sit 10 further in than the header.
+        .padding(.horizontal, 10 - previewInset)
     }
 
     private func line(for choice: AccountChoice) -> some View {
