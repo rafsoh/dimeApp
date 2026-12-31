@@ -177,6 +177,7 @@ struct AccountsPage: View {
             return ChartDetail(title: month.shortName, value: MoneyText.string(month.total, currencyCode: model.mainCurrency, sign: month.total < 0 ? .expense : .none),
                                lines: [(String(localized: "Net"), MoneyText.string(month.change, currencyCode: model.mainCurrency, sign: .signed))])
         }
+        .animation(DMMotion.chart, value: months.map(\.total))
         .clickProbe("netWorthChart")
     }
 
