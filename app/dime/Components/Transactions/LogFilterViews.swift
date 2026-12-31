@@ -243,21 +243,25 @@ struct LogPanelShape: Shape {
     var overrun: CGFloat = 0
     /// What the safe area takes off the sides.
     var sides = EdgeInsets()
-    /// Whether it's given each step of a move, rather than where the move ends. Animating from step to step as well
-    /// would leave it off the edge it outlines.
-    var isStepped = false
+    /// How far up from the bottom of the screen its lower edge is, when it's `isRaised`. The page keeps its size as that
+    /// moves: only its outline is drawn again at each step, which is far less work than laying the page out.
+    var raise: CGFloat = 0
+    var isRaised = false
 
-    var animatableData: AnimatablePair<CGFloat, CGFloat> {
-        get { AnimatablePair(radius, overrun) }
+    var animatableData: AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>> {
+        get { AnimatablePair(raise, AnimatablePair(radius, overrun)) }
         set {
-            guard !isStepped else { return }
-            radius = newValue.first
-            overrun = newValue.second
+            raise = newValue.first
+            radius = newValue.second.first
+            overrun = newValue.second.second
         }
     }
 
     func path(in rect: CGRect) -> Path {
-        let far: CGFloat = 200
+        let far: CGFloat = 600
+        let up = max(0, raise)
+        let radius = isRaised ? LogFilterGap.radius * min(1, up / 90) : radius
+        let overrun = isRaised ? sides.bottom - up : overrun
         let isVertical = facing == .top || facing == .bottom
         let facesRight = facing == .trailing
         let top = facing == .top ? overrun : far
@@ -277,6 +281,34 @@ struct LogPanelShape: Shape {
         let shown = isVertical ? frame : CGRect(x: frame.minX, y: rect.minY - sides.top, width: frame.width, height: rect.height + sides.top + sides.bottom)
         let size = max(0, radius)
         return Path(UIBezierPath(roundedRect: shown, byRoundingCorners: corners, cornerRadii: CGSize(width: size, height: size)).cgPath)
+    }
+}
+
+/// Moves the filters with the page's edge, by `raise` alone. `rest` is how far up they are where they're laid out.
+struct LogPanelRise: GeometryEffect {
+    var raise: CGFloat
+    let rest: CGFloat
+
+    var animatableData: CGFloat {
+        get { raise }
+        set { raise = newValue }
+    }
+
+    func effectValue(size _: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: 0, y: rest - max(0, raise)))
+    }
+}
+
+/// The filters below the page, left alone while they only move: dragging the gap would otherwise go through every
+/// filter again at each step.
+struct LogFilterPanelBelow: View, Equatable {
+    let model: LogFilterModel
+    let resize: AnyGesture<DragGesture.Value>
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool { lhs.model === rhs.model }
+
+    var body: some View {
+        LogFilterPanel(model: model, reader: model.reader, resize: resize)
     }
 }
 
