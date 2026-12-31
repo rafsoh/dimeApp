@@ -269,10 +269,10 @@ struct LogSplitView<Log: View>: View {
     /// Whether there's a transaction at all, without fetching them all.
     @FetchRequest private var anyTransaction: FetchedResults<Transaction>
 
-    init(paneWidth: CGFloat?, showsDetails: Bool = true, filters: @autoclosure @escaping () -> LogFilterModel = LogFilterModel(), @ViewBuilder log: () -> Log) {
+    init(paneWidth: CGFloat?, showsDetails: Bool = true, filters: LogFilterModel? = nil, @ViewBuilder log: () -> Log) {
         self.paneWidth = paneWidth
         self.showsDetails = showsDetails
-        _filters = StateObject(wrappedValue: filters())
+        _filters = StateObject(wrappedValue: filters ?? LogFilterModel())
         self.log = log()
 
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
