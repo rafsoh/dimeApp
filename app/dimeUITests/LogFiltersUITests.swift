@@ -87,3 +87,79 @@ final class LogFiltersUITests: XCTestCase {
         still("cleared")
     }
 }
+
+/// Balances in the Log: holds the lines to hide some, brings them back, and opens one account. Prints
+/// `UITEST still` lines, as above.
+final class LogBalancesUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        super.setUp()
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-demoData", "varied", "-demoTags", "-skipOnboarding", "-screenshotTab", "Log", "-demoBalances"]
+        app.launch()
+        Thread.sleep(forTimeInterval: 3)
+    }
+
+    override func tearDown() {
+        app?.terminate()
+        app = nil
+        super.tearDown()
+    }
+
+    private func still(_ name: String) {
+        Thread.sleep(forTimeInterval: 1.4)
+        print("UITEST still \(name) \(Date().timeIntervalSince1970)")
+        Thread.sleep(forTimeInterval: 0.6)
+    }
+
+    private func button(_ label: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    /// An account's line, which reads as its name and balance.
+    private func line(_ account: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(account), ")).firstMatch
+    }
+
+    private func closeMenu() {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).tap()
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    func testHidingBalances() {
+        XCTAssertTrue(line("Card").waitForExistence(timeout: 10))
+        still("balances")
+
+        line("Card").press(forDuration: 1.2)
+        XCTAssertTrue(button("Cash").waitForExistence(timeout: 5), "Holding the lines didn't list the accounts")
+        still("menu")
+        button("Cash").tap()
+        still("menu-hidden")
+        // It may have closed itself, on an iOS that can't keep it open.
+        if button("Cash").exists { closeMenu() }
+
+        XCTAssertTrue(line("Cash").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(line("Card").exists)
+        XCTAssertTrue(button("1 hidden").waitForExistence(timeout: 3))
+        still("hidden")
+
+        button("1 hidden").tap()
+        XCTAssertTrue(button("Cash").waitForExistence(timeout: 5))
+        button("Cash").tap()
+        if button("Cash").exists { closeMenu() }
+        XCTAssertTrue(line("Cash").waitForExistence(timeout: 5), "It didn't come back")
+        XCTAssertFalse(button("1 hidden").exists)
+    }
+
+    func testOpeningABalance() {
+        XCTAssertTrue(line("Card").waitForExistence(timeout: 10))
+        line("Card").tap()
+        XCTAssertTrue(button("Adjust Balance").waitForExistence(timeout: 5))
+        still("account")
+
+        button("Card").tap()
+        XCTAssertTrue(line("Cash").waitForExistence(timeout: 5), "Its name didn't go back to every balance")
+    }
+}

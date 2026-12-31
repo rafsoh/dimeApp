@@ -264,9 +264,6 @@ struct SettingsLogAndInsightsView: View {
   @AppStorage("swapTimeLabel", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
   private var swapTimeLabel = false
 
-  @AppStorage("logViewLineGraph", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
-  private var lineGraph = false
-
   @AppStorage("animated", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
   private var animated = true
 
@@ -287,10 +284,6 @@ struct SettingsLogAndInsightsView: View {
       .padding(.bottom, .settingsSectionSpacing)
 
       VStack(spacing: 0) {
-        SettingsToggle("Show Line Graph", isOn: $lineGraph)
-
-        Divider()
-
         SettingsToggle("Animated Charts", isOn: $animated)
       }
       .settingsSectionRows()

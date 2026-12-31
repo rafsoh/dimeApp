@@ -218,6 +218,26 @@
 			<string>%lld wykluczonej</string>
 		</dict>
 	</dict>
+	<key>%lld hidden</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld ukryte</string>
+			<key>few</key>
+			<string>%lld ukryte</string>
+			<key>many</key>
+			<string>%lld ukrytych</string>
+			<key>other</key>
+			<string>%lld ukrytego</string>
+		</dict>
+	</dict>
 	<key>%lld transactions have no exchange rate yet and are left out</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

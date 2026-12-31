@@ -218,6 +218,26 @@
 			<string>%lld vynechaných</string>
 		</dict>
 	</dict>
+	<key>%lld hidden</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld skrytý</string>
+			<key>few</key>
+			<string>%lld skryté</string>
+			<key>many</key>
+			<string>%lld skrytého</string>
+			<key>other</key>
+			<string>%lld skrytých</string>
+		</dict>
+	</dict>
 	<key>%lld transactions have no exchange rate yet and are left out</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

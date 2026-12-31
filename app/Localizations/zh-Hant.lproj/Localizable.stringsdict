@@ -158,6 +158,20 @@
 			<string>已排除 %lld 筆</string>
 		</dict>
 	</dict>
+	<key>%lld hidden</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>已隱藏 %lld 個</string>
+		</dict>
+	</dict>
 	<key>%lld transactions have no exchange rate yet and are left out</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

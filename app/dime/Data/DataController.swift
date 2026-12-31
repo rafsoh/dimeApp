@@ -3842,9 +3842,8 @@ class DataController: ObservableObject {
         return allTransactions.total(using: currencyConverter, signed: true)
     }
 
-    /// The log header's net, spent and earned totals from one fetch, and with `lineGraph` (the header's
-    /// display type) its line graph. Call on `context`'s queue.
-    func logInsightsSummary(type: Int, lineGraph displayType: Int?, in context: NSManagedObjectContext) -> LogInsightsSummary {
+    /// The log header's net, spent and earned totals from one fetch. Call on `context`'s queue.
+    func logInsightsSummary(type: Int, in context: NSManagedObjectContext) -> LogInsightsSummary {
         let transactions = results(for: fetchRequestForLogView(type: type, optionalIncome: nil), in: context)
         let converter = currencyConverter
         var summary = LogInsightsSummary()
@@ -3852,14 +3851,6 @@ class DataController: ObservableObject {
         summary.net = transactions.total(using: converter, signed: true)
         summary.spent = transactions.filter { !$0.income }.total(using: converter)
         summary.income = transactions.filter(\.income).total(using: converter)
-
-        if let displayType {
-            if displayType == 1 {
-                summary.lineGraph = lineGraphNet(type: type, in: context).points
-            } else {
-                summary.lineGraph = lineGraph(income: displayType == 2, type: type, in: context).points
-            }
-        }
 
         return summary
     }
@@ -3869,10 +3860,10 @@ class DataController: ObservableObject {
     /// The header used to fetch every transaction in its time frame several times over on each redraw, and
     /// the log redraws it on every change to the view context. While CloudKit merged an import into a store
     /// of 4,000 transactions, that held the main thread for 10 seconds (DIME-IOS-Q).
-    func loadLogInsightsSummary(type: Int, lineGraph displayType: Int?) async -> LogInsightsSummary {
+    func loadLogInsightsSummary(type: Int) async -> LogInsightsSummary {
         await withCheckedContinuation { continuation in
             container.performBackgroundTask { context in
-                continuation.resume(returning: self.logInsightsSummary(type: type, lineGraph: displayType, in: context))
+                continuation.resume(returning: self.logInsightsSummary(type: type, in: context))
             }
         }
     }
@@ -3995,329 +3986,6 @@ class DataController: ObservableObject {
         }
     }
 
-    func getLineGraphDataNet(type: Int) -> [LineGraphDataPoint] {
-        lineGraphNet(type: type).points
-    }
-
-    func lineGraphNet(type: Int, in context: NSManagedObjectContext? = nil) -> (points: [LineGraphDataPoint], report: ConversionReport) {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date.now)
-
-        let fetchRequest = fetchRequestForLineGraph(optionalIncome: nil)
-        let transactions = results(for: fetchRequest, in: context)
-        let converter = currencyConverter
-        var report = ConversionReport()
-
-        var holdingDataPoints = [LineGraphDataPoint]()
-        var totalForDay = 0.0
-
-        if type < 3 {
-            let lastWeek = Calendar.current.date(byAdding: .day, value: -7, to: today)!
-            var changingDate = Calendar.current.date(byAdding: .second, value: 86399, to: lastWeek)!
-
-            for transaction in transactions {
-                let amount = converter.amount(of: transaction.money, report: &report)
-
-                if transaction.wrappedDate < changingDate {
-                    if transaction.income {
-                        totalForDay += amount
-                    } else {
-                        totalForDay -= amount
-                    }
-                } else {
-                    let newData = LineGraphDataPoint(date: changingDate, amount: totalForDay)
-                    holdingDataPoints.append(newData)
-                    changingDate = Calendar.current.date(byAdding: .day, value: 1, to: changingDate)!
-
-                    while transaction.wrappedDate > changingDate {
-                        let anotherNewData = LineGraphDataPoint(date: changingDate, amount: totalForDay)
-                        holdingDataPoints.append(anotherNewData)
-                        changingDate = Calendar.current.date(byAdding: .day, value: 1, to: changingDate)!
-                    }
-
-                    if transaction.income {
-                        totalForDay += amount
-                    } else {
-                        totalForDay -= amount
-                    }
-                }
-            }
-
-            let newData = LineGraphDataPoint(date: changingDate, amount: totalForDay)
-            holdingDataPoints.append(newData)
-
-            if changingDate < today {
-                changingDate = Calendar.current.date(byAdding: .day, value: 1, to: changingDate)!
-
-                while changingDate < today {
-                    let anotherNewData = LineGraphDataPoint(date: changingDate, amount: totalForDay)
-                    holdingDataPoints.append(anotherNewData)
-                    changingDate = Calendar.current.date(byAdding: .day, value: 1, to: changingDate)!
-                }
-
-                let finalDate = LineGraphDataPoint(date: today, amount: totalForDay)
-                holdingDataPoints.append(finalDate)
-            }
-        } else if type == 3 {
-            let lastMonth = Calendar.current.date(byAdding: .month, value: -1, to: today)!
-            var changingDate = Calendar.current.date(byAdding: .second, value: 86399, to: lastMonth)!
-
-            for transaction in transactions {
-                let amount = converter.amount(of: transaction.money, report: &report)
-
-                if transaction.wrappedDate < changingDate {
-                    if transaction.income {
-                        totalForDay += amount
-                    } else {
-                        totalForDay -= amount
-                    }
-                } else {
-                    let newData = LineGraphDataPoint(date: changingDate, amount: totalForDay)
-                    holdingDataPoints.append(newData)
-                    changingDate = Calendar.current.date(byAdding: .day, value: 1, to: changingDate)!
-
-                    while transaction.wrappedDate > changingDate {
-                        let anotherNewData = LineGraphDataPoint(date: changingDate, amount: totalForDay)
-                        holdingDataPoints.append(anotherNewData)
-                        changingDate = Calendar.current.date(byAdding: .day, value: 1, to: changingDate)!
-                    }
-
-                    if transaction.income {
-                        totalForDay += amount
-                    } else {
-                        totalForDay -= amount
-                    }
-                }
-            }
-
-            let newData = LineGraphDataPoint(date: changingDate, amount: totalForDay)
-            holdingDataPoints.append(newData)
-
-            if changingDate < today {
-                changingDate = Calendar.current.date(byAdding: .day, value: 1, to: changingDate)!
-
-                while changingDate < today {
-                    let anotherNewData = LineGraphDataPoint(date: changingDate, amount: totalForDay)
-                    holdingDataPoints.append(anotherNewData)
-                    changingDate = Calendar.current.date(byAdding: .day, value: 1, to: changingDate)!
-                }
-
-                let finalDate = LineGraphDataPoint(date: today, amount: totalForDay)
-                holdingDataPoints.append(finalDate)
-            }
-        } else if type == 4 {
-            let dateComponents = calendar.dateComponents([.month, .year], from: Date.now)
-            let thisMonth = calendar.date(from: dateComponents)!
-            let nextMonth = calendar.date(byAdding: .month, value: 1, to: thisMonth)!
-            var changingDate = calendar.date(byAdding: .year, value: -1, to: nextMonth)!
-
-            for transaction in transactions {
-                let amount = converter.amount(of: transaction.money, report: &report)
-
-                if transaction.wrappedDate < changingDate {
-                    if transaction.income {
-                        totalForDay += amount
-                    } else {
-                        totalForDay -= amount
-                    }
-                } else {
-                    let dataDate = calendar.date(byAdding: .day, value: -1, to: changingDate)!
-                    let newData = LineGraphDataPoint(date: dataDate, amount: totalForDay)
-                    holdingDataPoints.append(newData)
-                    changingDate = Calendar.current.date(byAdding: .month, value: 1, to: changingDate)!
-
-                    while transaction.wrappedDate > changingDate {
-                        let newDataDate = calendar.date(byAdding: .day, value: -1, to: changingDate)!
-                        let anotherNewData = LineGraphDataPoint(date: newDataDate, amount: totalForDay)
-                        holdingDataPoints.append(anotherNewData)
-                        changingDate = Calendar.current.date(byAdding: .month, value: 1, to: changingDate)!
-                    }
-
-                    if transaction.income {
-                        totalForDay += amount
-                    } else {
-                        totalForDay -= amount
-                    }
-                }
-            }
-
-            let dataDate = calendar.date(byAdding: .day, value: -1, to: changingDate)!
-            let newData = LineGraphDataPoint(date: dataDate, amount: totalForDay)
-            holdingDataPoints.append(newData)
-
-            if changingDate < nextMonth {
-                changingDate = Calendar.current.date(byAdding: .month, value: 1, to: changingDate)!
-
-                while changingDate < nextMonth {
-                    let anotherDataDate = calendar.date(byAdding: .day, value: -1, to: changingDate)!
-                    let anotherNewData = LineGraphDataPoint(date: anotherDataDate, amount: totalForDay)
-                    holdingDataPoints.append(anotherNewData)
-                    changingDate = Calendar.current.date(byAdding: .month, value: 1, to: changingDate)!
-                }
-
-                let finalDate = LineGraphDataPoint(date: today, amount: totalForDay)
-                holdingDataPoints.append(finalDate)
-            }
-        }
-
-        return (holdingDataPoints, report)
-    }
-
-    func getLineGraphData(income: Bool, type: Int) -> [LineGraphDataPoint] {
-        lineGraph(income: income, type: type).points
-    }
-
-    func lineGraph(income: Bool, type: Int, in context: NSManagedObjectContext? = nil) -> (points: [LineGraphDataPoint], report: ConversionReport) {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date.now)
-
-        let fetchRequest = fetchRequestForLineGraph(optionalIncome: income)
-        let transactions = results(for: fetchRequest, in: context)
-        let converter = currencyConverter
-        var report = ConversionReport()
-
-        var holdingDataPoints = [LineGraphDataPoint]()
-        var totalForDay = 0.0
-
-        if type < 3 {
-            let lastWeek = Calendar.current.date(byAdding: .day, value: -7, to: today)!
-            var changingDate = Calendar.current.date(byAdding: .second, value: 86399, to: lastWeek)!
-
-            for transaction in transactions {
-                if transaction.wrappedDate > lastWeek {
-                    let amount = converter.amount(of: transaction.money, report: &report)
-
-                    if transaction.wrappedDate < changingDate {
-                        totalForDay += amount
-                    } else {
-                        let newData = LineGraphDataPoint(date: changingDate, amount: totalForDay)
-                        holdingDataPoints.append(newData)
-                        changingDate = Calendar.current.date(byAdding: .day, value: 1, to: changingDate)!
-                        totalForDay = 0
-
-                        while transaction.wrappedDate > changingDate {
-                            let anotherNewData = LineGraphDataPoint(date: changingDate, amount: 0)
-                            holdingDataPoints.append(anotherNewData)
-                            changingDate = Calendar.current.date(byAdding: .day, value: 1, to: changingDate)!
-                        }
-
-                        totalForDay += amount
-                    }
-                }
-            }
-
-            let newData = LineGraphDataPoint(date: changingDate, amount: totalForDay)
-            holdingDataPoints.append(newData)
-            totalForDay = 0
-
-            if changingDate < today {
-                changingDate = Calendar.current.date(byAdding: .day, value: 1, to: changingDate)!
-
-                while changingDate < today {
-                    let anotherNewData = LineGraphDataPoint(date: changingDate, amount: 0)
-                    holdingDataPoints.append(anotherNewData)
-                    changingDate = Calendar.current.date(byAdding: .day, value: 1, to: changingDate)!
-                }
-
-                let finalDate = LineGraphDataPoint(date: today, amount: totalForDay)
-                holdingDataPoints.append(finalDate)
-            }
-        } else if type == 3 {
-            let lastMonth = Calendar.current.date(byAdding: .month, value: -1, to: today)!
-            var changingDate = Calendar.current.date(byAdding: .second, value: 86399, to: lastMonth)!
-
-            for transaction in transactions {
-                if transaction.wrappedDate > lastMonth {
-                    let amount = converter.amount(of: transaction.money, report: &report)
-
-                    if transaction.wrappedDate < changingDate {
-                        totalForDay += amount
-                    } else {
-                        let newData = LineGraphDataPoint(date: changingDate, amount: totalForDay)
-                        holdingDataPoints.append(newData)
-                        changingDate = Calendar.current.date(byAdding: .day, value: 1, to: changingDate)!
-                        totalForDay = 0
-
-                        while transaction.wrappedDate > changingDate {
-                            let anotherNewData = LineGraphDataPoint(date: changingDate, amount: 0)
-                            holdingDataPoints.append(anotherNewData)
-                            changingDate = Calendar.current.date(byAdding: .day, value: 1, to: changingDate)!
-                        }
-
-                        totalForDay += amount
-                    }
-                }
-            }
-
-            let newData = LineGraphDataPoint(date: changingDate, amount: totalForDay)
-            holdingDataPoints.append(newData)
-
-            if changingDate < today {
-                changingDate = Calendar.current.date(byAdding: .day, value: 1, to: changingDate)!
-
-                while changingDate < today {
-                    let anotherNewData = LineGraphDataPoint(date: changingDate, amount: 0)
-                    holdingDataPoints.append(anotherNewData)
-                    changingDate = Calendar.current.date(byAdding: .day, value: 1, to: changingDate)!
-                }
-
-                let finalDate = LineGraphDataPoint(date: today, amount: 0)
-                holdingDataPoints.append(finalDate)
-            }
-        } else if type == 4 {
-            let dateComponents = calendar.dateComponents([.month, .year], from: Date.now)
-            let thisMonth = calendar.date(from: dateComponents)!
-            let thisMonthLastYear = calendar.date(byAdding: .year, value: -1, to: thisMonth)!
-            let nextMonth = calendar.date(byAdding: .month, value: 1, to: thisMonth)!
-            var changingDate = calendar.date(byAdding: .year, value: -1, to: nextMonth)!
-
-            for transaction in transactions {
-                if transaction.wrappedDate > thisMonthLastYear {
-                    let amount = converter.amount(of: transaction.money, report: &report)
-
-                    if transaction.wrappedDate < changingDate {
-                        totalForDay += amount
-                    } else {
-                        let dataDate = calendar.date(byAdding: .day, value: -1, to: changingDate)!
-                        let newData = LineGraphDataPoint(date: dataDate, amount: totalForDay)
-                        holdingDataPoints.append(newData)
-                        changingDate = Calendar.current.date(byAdding: .month, value: 1, to: changingDate)!
-                        totalForDay = 0
-
-                        while transaction.wrappedDate > changingDate {
-                            let newDataDate = calendar.date(byAdding: .day, value: -1, to: changingDate)!
-                            let anotherNewData = LineGraphDataPoint(date: newDataDate, amount: 0)
-                            holdingDataPoints.append(anotherNewData)
-                            changingDate = Calendar.current.date(byAdding: .month, value: 1, to: changingDate)!
-                        }
-
-                        totalForDay += amount
-                    }
-                }
-            }
-
-            let dataDate = calendar.date(byAdding: .day, value: -1, to: changingDate)!
-            let newData = LineGraphDataPoint(date: dataDate, amount: totalForDay)
-            holdingDataPoints.append(newData)
-
-            if changingDate < nextMonth {
-                changingDate = Calendar.current.date(byAdding: .month, value: 1, to: changingDate)!
-
-                while changingDate < nextMonth {
-                    let anotherDataDate = calendar.date(byAdding: .day, value: -1, to: changingDate)!
-                    let anotherNewData = LineGraphDataPoint(date: anotherDataDate, amount: 0)
-                    holdingDataPoints.append(anotherNewData)
-                    changingDate = Calendar.current.date(byAdding: .month, value: 1, to: changingDate)!
-                }
-
-                let finalDate = LineGraphDataPoint(date: today, amount: 0)
-                holdingDataPoints.append(finalDate)
-            }
-        }
-
-        return (holdingDataPoints, report)
-    }
-
     func getBudgetLeftover(budget: Budget? = nil, overallBudget: MainBudget? = nil) -> Double {
         budgetLeftover(budget: budget, overallBudget: overallBudget).value
     }
@@ -4391,25 +4059,6 @@ class DataController: ObservableObject {
         itemRequest.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
 
         return itemRequest
-    }
-
-    /// Transfers are neither spending nor income.
-    func fetchRequestForLineGraph(optionalIncome: Bool?) -> NSFetchRequest<Transaction> {
-        let request = fetchRequestForLineGraphIncludingTransfers(optionalIncome: optionalIncome)
-        request.predicate = TransferPredicate.excluding(request.predicate)
-        return request
-    }
-
-    private func fetchRequestForLineGraphIncludingTransfers(optionalIncome: Bool?) -> NSFetchRequest<Transaction> {
-        let itemRequest: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-        itemRequest.sortDescriptors = [NSSortDescriptor(keyPath: \Transaction.date, ascending: true)]
-
-        if let income = optionalIncome {
-            itemRequest.predicate = NSPredicate(format: "income = %d", income)
-            return itemRequest
-        } else {
-            return itemRequest
-        }
     }
 
     func fetchRequestForLogViewCategoryFilter(income: Bool) -> NSFetchRequest<Transaction> {
@@ -5222,7 +4871,6 @@ struct LogInsightsSummary: Equatable {
     var net = MoneyTotal()
     var spent = MoneyTotal()
     var income = MoneyTotal()
-    var lineGraph: [LineGraphDataPoint] = []
 }
 
 /// What the log header shows in Balances mode. Accounts are keyed by `AccountChoice.key`; an account with
@@ -5254,27 +4902,6 @@ struct AccountBalancesSummary: Equatable {
     /// was deleted, is in Main.
     static func key(for transaction: Transaction) -> String {
         AccountChoice(transaction.account).key
-    }
-}
-
-struct LineGraphDataPoint: Equatable {
-    let date: Date
-    let amount: Double
-
-    var dateString: String {
-        CachedFormatter.date(template: "dMMM").string(from: date)
-    }
-
-    var monthString: String {
-        CachedFormatter.date(format: "MMM yy").string(from: date)
-    }
-
-    var amountString: String {
-        if abs(amount) < 1000 {
-            return String(format: "%.2f", amount)
-        } else {
-            return String(format: "%.0f", amount)
-        }
     }
 }
 
@@ -6334,8 +5961,9 @@ extension DataController {
         let demoArguments = ProcessInfo.processInfo.arguments
         let scheme = demoArguments.firstIndex(of: "-demoColourScheme").flatMap { $0 + 1 < demoArguments.count ? Int(demoArguments[$0 + 1]) : nil } ?? 0
         UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(scheme, forKey: "colourScheme")
-        // `-demoBalances` opens the log header in Balances mode (4), with a card for each account. Without it, Net Total (1).
+        // `-demoBalances` opens the log header in Balances mode (4), with a line for each account, none hidden. Without it, Net Total (1).
         UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(demoArguments.contains("-demoBalances") ? 4 : 1, forKey: "logInsightsType")
+        UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.removeObject(forKey: HiddenBalances.storageKey)
 
         if let currencyCode = DemoLocale.currencyCode {
             UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(currencyCode, forKey: "currency")

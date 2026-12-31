@@ -125,6 +125,7 @@ struct LogView: View {
                         .equatable()
                         .environment(\.showsAccountNames, !accounts.isEmpty)
                         .environment(\.filterLogToAccount, filterLog(to:))
+                        .environment(\.clearLogFilters, clearFilters)
                         // Not while they're still being picked.
                         .environment(\.seeInInsights, filterModel.isOpen ? nil : seeInInsights)
                         .pullToSearch(pullToSearch, onTrigger: startSearch)
@@ -291,6 +292,12 @@ struct LogView: View {
         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
             filterModel.clear()
             filterModel.filters.base.accounts = [account.key]
+        }
+    }
+
+    private func clearFilters() {
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
+            filterModel.clear()
         }
     }
 
@@ -500,12 +507,14 @@ struct NumberView: AnimatableModifier {
     let hasCents: Bool
     /// Off for a balance, which shows a minus sign when it's negative but no plus sign.
     var showsPlusSign = true
+    /// The amount's currency, or nil for the main currency.
+    var currencyCode: String?
 
     @AppStorage("showCents", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showCents: Bool = true
 
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
     var layout: CurrencyLayout {
-        CurrencyLayout.of(currency)
+        CurrencyLayout.of(currencyCode ?? currency)
     }
 
     var sign: String {
@@ -619,8 +628,6 @@ struct LogInsightsView: View {
         return incomeTracking ? insightsType : 3
     }
 
-    @AppStorage("logViewLineGraph", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var lineGraph: Bool = false
-
     // Balances mode
     @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)]) private var accounts: FetchedResults<Account>
     @AppStorage(MainAccount.nameKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainAccountName = ""
@@ -628,6 +635,8 @@ struct LogInsightsView: View {
     @State private var balances = AccountBalancesSummary()
     /// `insightsType` for Balances mode, after Net Total (1), Total Income (2) and Total Spent (3).
     static let balancesType = 4
+    /// From the top of the Log to the title over its total, as it sits centred in the header.
+    static let titleInset: CGFloat = 43
 
     var showsBalances: Bool {
         insightsType == Self.balancesType
@@ -637,37 +646,13 @@ struct LogInsightsView: View {
         [.main] + accounts.map(AccountChoice.account)
     }
 
-    /// Cards for each account show only when there's more than Main.
-    var showsAccountCards: Bool {
+    /// A line for each account shows only when there's more than Main.
+    var showsAccountLines: Bool {
         showsBalances && !accounts.isEmpty
     }
 
     var shownBalance: MoneyTotal {
         balances.total
-    }
-
-    /// Under the net worth once there's a goal or a debt: what's in Main and the everyday accounts. Money put into
-    /// a goal or paid towards a debt comes out of this, while the net worth, which counts them too, stays the same.
-    var showsCashBalance: Bool {
-        showsBalances && balances.hasGoalsOrDebts
-    }
-
-    var cashBalance: some View {
-        let cash = balances.cash.value
-        let isNegative = cash <= -0.005
-        let amount = (isNegative ? "-" : "") + MoneyFormatter.string(abs(cash), currencyCode: dataController.currencyConverter.mainCurrency, showCents: showCents)
-
-        return HStack(spacing: 5) {
-            Text("Cash balance")
-                .foregroundColor(Color.SubtitleText)
-
-            Text(amount)
-                .foregroundColor(isNegative ? Color.AlertRed : Color.PrimaryText)
-        }
-        .font(.app(.subheadline, weight: .medium))
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-        .accessibilityElement(children: .combine)
     }
 
     var netTotal: (value: Double, positive: Bool) {
@@ -678,7 +663,6 @@ struct LogInsightsView: View {
     struct SummaryKey: Equatable {
         let balances: Bool
         let timeframe: Int
-        let lineGraph: Int?
         let dataVersion: Int
         let refreshCount: Int
         let currency: String
@@ -687,33 +671,7 @@ struct LogInsightsView: View {
     }
 
     var summaryKey: SummaryKey {
-        SummaryKey(balances: showsBalances, timeframe: timeframe, lineGraph: lineGraph && !showsBalances ? displayType : nil, dataVersion: dataVersion, refreshCount: refreshCount, currency: currency, firstWeekday: firstWeekday, firstDayOfMonth: firstDayOfMonth)
-    }
-
-    var range: Int {
-        var calendar = Calendar(identifier: .gregorian)
-
-        calendar.firstWeekday = UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.integer(forKey: "firstWeekday") ?? 0
-        calendar.minimumDaysInFirstWeek = 4
-
-        if timeframe == 3 {
-            // The user's month, as the total is, which may start on another day than the 1st.
-            let thisMonth = getStartOfMonth(startDay: monthStartDaySetting())
-            let numberOfDays = calendar.dateComponents([.day], from: thisMonth, to: Date.now)
-
-            return (numberOfDays.day ?? 0) + 1
-        } else if timeframe == 4 {
-            // The user's months so far this year, as the Insights year chart counts them.
-            let starts = yearMonthBarStarts(year: Date.now)
-
-            return (yearMonthBarIndex(of: Date.now, in: starts) ?? 11) + 1
-        } else {
-            let dateComponents = calendar.dateComponents([.weekOfYear, .yearForWeekOfYear], from: Date.now)
-            let thisWeek = calendar.date(from: dateComponents) ?? Date.now
-            let numberOfDays = calendar.dateComponents([.day], from: thisWeek, to: Date.now)
-
-            return (numberOfDays.day ?? 0) + 1
-        }
+        SummaryKey(balances: showsBalances, timeframe: timeframe, dataVersion: dataVersion, refreshCount: refreshCount, currency: currency, firstWeekday: firstWeekday, firstDayOfMonth: firstDayOfMonth)
     }
 
     var totalSpent: Double {
@@ -722,20 +680,6 @@ struct LogInsightsView: View {
 
     var totalIncome: Double {
         summary.income.value
-    }
-
-    var lineGraphData: [LineGraphDataPoint] {
-        summary.lineGraph
-    }
-
-    var lineGraphGreen: Bool {
-        if displayType == 1 {
-            return (lineGraphData.first?.amount ?? 0.0) < (lineGraphData.last?.amount ?? 0.0)
-        } else if displayType == 2 {
-            return true
-        } else {
-            return false
-        }
     }
 
     var amount: Double {
@@ -812,11 +756,6 @@ struct LogInsightsView: View {
                     // Hidden rather than showing zero until the first totals arrive, and until a new mode's do.
                     .opacity(loadedKey?.balances == showsBalances ? 1 : 0)
 
-                if showsCashBalance {
-                    cashBalance
-                        .opacity(loadedKey?.balances == true ? 1 : 0)
-                }
-
                 ConversionNote(report: displayedReport)
             }
             .padding(7)
@@ -833,14 +772,18 @@ struct LogInsightsView: View {
                 Divider()
 
                 menuOption("Balances", type: Self.balancesType)
+
+                if showsAccountLines {
+                    Menu("Accounts") {
+                        ShownBalancesMenu(choices: accountChoices)
+                    }
+                }
             }
 
-            if showsAccountCards {
-                AccountBalanceCards(choices: accountChoices, balances: balances, currencyCode: dataController.currencyConverter.mainCurrency, showCents: showCents)
+            if showsAccountLines {
+                BalanceLines(choices: accountChoices, balances: balances, currencyCode: dataController.currencyConverter.mainCurrency, showCents: showCents)
                     .opacity(loadedKey?.balances == true ? 1 : 0)
                     .padding(.top, 14)
-                    // Edge to edge, so the cards scroll from under the screen's edges.
-                    .padding(.horizontal, -20)
             }
 
             if totalSpent != 0 && totalIncome != 0 && displayType == 1 {
@@ -890,17 +833,12 @@ struct LogInsightsView: View {
                 }
                 .padding(.bottom, 13)
             }
-
-            if lineGraph && !showsBalances {
-                LineGraph(data: lineGraphData, green: lineGraphGreen, type: timeframe, range: range)
-                    .frame(height: 25)
-                    .padding(.horizontal, 60)
-                    .padding(.top, 16)
-            }
         }
         .padding([.bottom, .horizontal], 20)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .frame(height: widgetHeight)
+        // The lines take the height they need, under a title that stays where it is in every other mode.
+        .padding(.top, showsAccountLines ? Self.titleInset - 7 : 0)
+        .frame(height: showsAccountLines ? nil : 225)
         .task(id: summaryKey) {
             await loadSummary()
         }
@@ -918,9 +856,9 @@ struct LogInsightsView: View {
         let key = summaryKey
 
         // A CloudKit import changes the view context many times a second. Waiting a moment lets a burst of
-        // changes cancel this load and be counted once. The first load, and a time frame or graph someone
-        // just picked, don't wait.
-        if let loadedKey, loadedKey.balances == key.balances, loadedKey.timeframe == key.timeframe, loadedKey.lineGraph == key.lineGraph {
+        // changes cancel this load and be counted once. The first load, and a time frame someone just
+        // picked, don't wait.
+        if let loadedKey, loadedKey.balances == key.balances, loadedKey.timeframe == key.timeframe {
             try? await Task.sleep(nanoseconds: 250_000_000)
         }
 
@@ -933,7 +871,7 @@ struct LogInsightsView: View {
 
             balances = loaded
         } else {
-            let loaded = await dataController.loadLogInsightsSummary(type: key.timeframe, lineGraph: key.lineGraph)
+            let loaded = await dataController.loadLogInsightsSummary(type: key.timeframe)
 
             guard !Task.isCancelled else { return }
 
@@ -941,13 +879,6 @@ struct LogInsightsView: View {
         }
 
         loadedKey = key
-    }
-
-    var widgetHeight: CGFloat {
-        if showsBalances {
-            return (showsAccountCards ? 290 : 225) + (showsCashBalance ? 22 : 0)
-        }
-        return lineGraph ? 295 : 225
     }
 
     /// A widget menu option, with no icon and a checkmark when it's the one showing. A toggle, so the system draws
@@ -970,140 +901,12 @@ struct LogInsightsView: View {
     }
 }
 
-/// The log header's account cards in Balances mode, one for each account, showing its balance.
-/// The cards sit centred when they all fit, and
-/// scroll when they don't.
-private struct AccountBalanceCards: View {
-    let choices: [AccountChoice]
-    let balances: AccountBalancesSummary
-    let currencyCode: String
-    let showCents: Bool
-
-    /// Keep card dimensions independent of the account icon and the fitted amount text.
-    @ScaledMetric(relativeTo: .subheadline) private var cardWidth: CGFloat = 132
-    @ScaledMetric(relativeTo: .title3) private var cardContentHeight: CGFloat = 44
-    private let spacing: CGFloat = 8
-    private let margin: CGFloat = 16
-
-    @Environment(\.filterLogToAccount) private var filterLogToAccount
-    @State private var adjusting: AccountChoice?
-    @State private var editing: AccountEditorSheet.Target?
-
-    var body: some View {
-        Group {
-            if #available(iOS 16.0, *) {
-                // The first that fits: all the cards side by side, centred, or else a row to scroll.
-                ViewThatFits(in: .horizontal) {
-                    cards
-                        .padding(.horizontal, margin)
-
-                    scrollingCards
-                }
-            } else {
-                scrollingCards
-            }
-        }
-        .diagnosedSheet("balanceCardAdjust", item: $adjusting) { choice in
-            BalanceAdjustmentView(account: choice)
-        }
-        .diagnosedSheet("balanceCardEditAccount", item: $editing) { target in
-            AccountEditorSheet(target: target)
-                .environmentObject(DataController.shared)
-        }
-    }
-
-    private var cards: some View {
-        HStack(spacing: spacing) {
-            ForEach(choices) { choice in
-                cardMenu(for: choice)
-            }
-        }
-    }
-
-    /// Tapping a card offers to adjust its balance first, then to show only its logs or edit it. Goals and debts
-    /// keep their own starting amounts and editor, so theirs only filters.
-    private func cardMenu(for choice: AccountChoice) -> some View {
-        Menu {
-            if choice.adjustsBalance {
-                Button {
-                    adjusting = choice
-                } label: {
-                    Label("Adjust Balance", systemImage: BalanceAdjustmentView.symbol)
-                }
-            }
-
-            if let filterLogToAccount {
-                Button {
-                    filterLogToAccount(choice)
-                } label: {
-                    Label("Filter Log", systemImage: AccountSymbol.outline)
-                }
-            }
-
-            if choice.adjustsBalance {
-                Button {
-                    editing = .edit(choice)
-                } label: {
-                    Label("Edit Account", systemImage: "pencil")
-                }
-            }
-        } label: {
-            card(for: choice)
-        }
-        .tint(Color.PrimaryText)
-    }
-
-    private var scrollingCards: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                cards
-                    .padding(.horizontal, margin)
-            }
-            #if DEBUG
-            .onAppear {
-                // `-demoBalances` leaves the row scrolled part way, for screenshots.
-                if ProcessInfo.processInfo.arguments.contains("-demoBalances"), choices.count > 4 {
-                    DispatchQueue.main.async {
-                        proxy.scrollTo(choices[4].id, anchor: .center)
-                    }
-                }
-            }
-            #endif
-        }
-    }
-
-    private func card(for choice: AccountChoice) -> some View {
-        let balance = balances.balance(of: choice).value
-        let isNegative = balance <= -0.005
-        // In the account's own currency; the net worth above is in the main currency.
-        let accountCurrency = balances.currencies.foreignCurrency(of: choice.key) ?? currencyCode
-        let amount = (isNegative ? "-" : "") + MoneyFormatter.string(abs(balance), currencyCode: accountCurrency, showCents: showCents)
-        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 5) {
-                AccountIconView(symbol: choice.symbol)
-                    .font(.app(.caption, weight: .semibold))
-
-                Text(choice.name)
-                    .font(.app(.footnote, weight: .semibold))
-                    .lineLimit(1)
-            }
-            .foregroundColor(Color.SubtitleText)
-
-            Text(amount)
-                .font(.app(.title3, weight: .semibold))
-                .foregroundColor(isNegative ? Color.AlertRed : Color.PrimaryText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-        }
-        .frame(height: cardContentHeight)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .frame(width: cardWidth, alignment: .leading)
-        .background(shape.fill(Color.SecondaryBackground))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(choice.name), \(amount)"))
+struct DottedLine: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.width / 2, y: 0))
+        path.addLine(to: CGPoint(x: rect.width / 2, y: rect.height))
+        return path
     }
 }
 
@@ -2341,6 +2144,10 @@ private struct FilterLogToAccountKey: EnvironmentKey {
     static let defaultValue: ((AccountChoice) -> Void)? = nil
 }
 
+private struct ClearLogFiltersKey: EnvironmentKey {
+    static let defaultValue: (() -> Void)? = nil
+}
+
 extension EnvironmentValues {
     /// The account a list is showing, or nil for a list that spans every account.
     var logAccount: AccountChoice? {
@@ -2354,10 +2161,16 @@ extension EnvironmentValues {
         set { self[ShowsAccountNamesKey.self] = newValue }
     }
 
-    /// Filters the log to one account, from its balance card. Nil outside the log.
+    /// Filters the log to one account, from its balance. Nil outside the log.
     var filterLogToAccount: ((AccountChoice) -> Void)? {
         get { self[FilterLogToAccountKey.self] }
         set { self[FilterLogToAccountKey.self] = newValue }
+    }
+
+    /// Goes back to the whole log. Nil outside it.
+    var clearLogFilters: (() -> Void)? {
+        get { self[ClearLogFiltersKey.self] }
+        set { self[ClearLogFiltersKey.self] = newValue }
     }
 }
 

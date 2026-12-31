@@ -278,7 +278,7 @@
 		536715ED28E1E9A3008461F2 /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 536715EC28E1E9A3008461F2 /* StoreKit.framework */; };
 		536A2A152A59C47400D81E02 /* Wiggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536A2A142A59C47400D81E02 /* Wiggle.swift */; };
 		536A2A172A5A7C5D00D81E02 /* OffsetHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536A2A162A5A7C5D00D81E02 /* OffsetHelper.swift */; };
-		536CC386293106180081E401 /* LineGraph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536CC385293106180081E401 /* LineGraph.swift */; };
+		536CC386293106180081E401 /* BalanceLines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536CC385293106180081E401 /* BalanceLines.swift */; };
 		536FA6BF2A7DFDEB00C52490 /* ShortcutsProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536FA6BE2A7DFDEB00C52490 /* ShortcutsProvider.swift */; };
 		536FA6C12A7E05C600C52490 /* GetInsightsIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536FA6C02A7E05C600C52490 /* GetInsightsIntent.swift */; };
 		536FA6C32A7F941B00C52490 /* BudgetInsightsIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536FA6C22A7F941B00C52490 /* BudgetInsightsIntent.swift */; };
@@ -825,7 +825,7 @@
 		536715EC28E1E9A3008461F2 /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
 		536A2A142A59C47400D81E02 /* Wiggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Wiggle.swift; sourceTree = "<group>"; };
 		536A2A162A5A7C5D00D81E02 /* OffsetHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OffsetHelper.swift; sourceTree = "<group>"; };
-		536CC385293106180081E401 /* LineGraph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineGraph.swift; sourceTree = "<group>"; };
+		536CC385293106180081E401 /* BalanceLines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BalanceLines.swift; sourceTree = "<group>"; };
 		536FA6BE2A7DFDEB00C52490 /* ShortcutsProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsProvider.swift; sourceTree = "<group>"; };
 		536FA6C02A7E05C600C52490 /* GetInsightsIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GetInsightsIntent.swift; sourceTree = "<group>"; };
 		536FA6C22A7F941B00C52490 /* BudgetInsightsIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetInsightsIntent.swift; sourceTree = "<group>"; };
@@ -1439,7 +1439,7 @@
 				A00F5445C225F65E48A38A87 /* ReceiptCameraView.swift */,
 				5327D2D1287C6B5E00F76ADF /* TestView.swift */,
 				5327D2D2287C6B5E00F76ADF /* LogView.swift */,
-				536CC385293106180081E401 /* LineGraph.swift */,
+				536CC385293106180081E401 /* BalanceLines.swift */,
 				5327D2D4287C6B5E00F76ADF /* InsightsView.swift */,
 				1A51F1E70002000000000002 /* InsightsLookViews.swift */,
 				D7A1B2C32E9F001000A1B2C3 /* InsightsStyle.swift */,
@@ -2568,7 +2568,7 @@
 				AEADEF712AE94DA8006EB614 /* BackButton.swift in Sources */,
 				53D6BDC52AF6B32C00F5728E /* StepperButtons.swift in Sources */,
 				534973D628CB5A75000201F9 /* URLExtension.swift in Sources */,
-				536CC386293106180081E401 /* LineGraph.swift in Sources */,
+				536CC386293106180081E401 /* BalanceLines.swift in Sources */,
 				53326B2C2ADC3C8D0027C693 /* TestDragToAdd.swift in Sources */,
 				5311A22A29F04EF300A5BE20 /* WidgetConfiguration.intentdefinition in Sources */,
 				536FA6BF2A7DFDEB00C52490 /* ShortcutsProvider.swift in Sources */,

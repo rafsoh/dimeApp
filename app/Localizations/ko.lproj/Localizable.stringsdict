@@ -158,6 +158,20 @@
 			<string>%lld건 제외</string>
 		</dict>
 	</dict>
+	<key>%lld hidden</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@VARIABLE@</string>
+		<key>VARIABLE</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld개 숨김</string>
+		</dict>
+	</dict>
 	<key>%lld transactions have no exchange rate yet and are left out</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
