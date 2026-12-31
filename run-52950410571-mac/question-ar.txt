@@ -1,0 +1,1 @@
+DEMO AGENTS: ["edit 1 undone false can undo true", "add 1 undone false can undo false", "setBudget 1 undone false can undo true", "setGoal 1 undone true can undo false", "add 1 undone false can undo false", "edit 42 undone false can undo true", "add 128 undone false can undo true"]
