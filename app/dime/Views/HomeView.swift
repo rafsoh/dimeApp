@@ -30,8 +30,13 @@ class OverallTransactionManager: ObservableObject {
     @Published var toDelete: Transaction?
     @Published var showPopup: Bool = false
     @Published var future: Bool = false
+    /// The popup is for Stop Recurring, not for deleting.
+    @Published var stopsOnly = false
     /// The transaction on the side page beside the log, on iPad and the unfolded Duo.
     @Published var selected: Transaction?
+    /// Whether `toEdit`, or `selected`, was picked in Upcoming, where a row is the next payment of one logged already.
+    @Published var editsUpcoming = false
+    @Published var selectedIsUpcoming = false
 }
 
 struct HomeView: View {
@@ -320,7 +325,7 @@ struct HomeView: View {
         .diagnosedSheet("editTransaction", item: $transactionManager.toEdit.unlessDeleted, onDismiss: {
             transactionManager.toEdit = nil
         }) { transaction in
-            EntryEditor(transaction: transaction)
+            EntryEditor(transaction: transaction, editsUpcoming: transactionManager.editsUpcoming)
         }
         .confettiCannon(counter: $counter, num: 50, openingAngle: Angle(degrees: 0), closingAngle: Angle(degrees: 360), radius: 200)
         .onAppear {

@@ -1,5 +1,6 @@
 package com.rafaelsoh.dime.ui.home
 
+import com.rafaelsoh.dime.ui.transaction.TransactionStart
 import android.net.Uri
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.AnimatedContent
@@ -59,6 +60,8 @@ fun HomeScreen(
     var currentTab by rememberSaveable { mutableStateOf(Tab.Log) }
     var addTransaction by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    // The payment after it, which is still to come.
+    var editingNext by rememberSaveable { mutableStateOf(false) }
     // A page Settings pushes over the whole screen, tab bar included, as on iOS.
     var pushed by rememberSaveable { mutableStateOf<Pushed?>(null) }
 
@@ -69,6 +72,7 @@ fun HomeScreen(
         if (route?.scheme != "dimeapp") return@LaunchedEffect
         pushed = null
         editing = null
+        editingNext = false
         addTransaction = false
         searching = false
         planId = null
@@ -104,7 +108,7 @@ fun HomeScreen(
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     // Tabs switch instantly, without animation, as on iOS.
                     when (currentTab) {
-                        Tab.Log -> LogScreen(onEdit = { editing = it }, startsSearching = searching)
+                        Tab.Log -> LogScreen(onEdit = { editing = it }, onEditNext = { editing = it; editingNext = true }, startsSearching = searching)
                         Tab.Insights -> InsightsScreen(onEdit = { editing = it })
                         Tab.Budget -> if (section == PlanSection.Budgets) {
                             BudgetScreen({ editing = it }, { section = it }, planId, { planId = null })
@@ -149,12 +153,12 @@ fun HomeScreen(
         section = PlanSection.Goals
     }
     if (addTransaction) TransactionScreen(editingId = null, onDismiss = { addTransaction = false })
-    editing?.let { id -> EntryEditor(id) { editing = null } }
+    editing?.let { id -> EntryEditor(id, editingNext) { editing = null; editingNext = false } }
 }
 
 /** An entry's editor: a balance adjustment has its own, since it's one side of no transfer. */
 @Composable
-private fun EntryEditor(id: String, onDismiss: () -> Unit) {
+private fun EntryEditor(id: String, nextPayment: Boolean, onDismiss: () -> Unit) {
     val dao = dimeApp().dao
     val adjustment by produceState<Result<Pair<Account, Transaction>?>?>(null, id) {
         val transaction = dao.transaction(id)?.takeIf { it.isBalanceAdjustment }
@@ -164,5 +168,5 @@ private fun EntryEditor(id: String, onDismiss: () -> Unit) {
     val found = adjustment ?: return
     val pair = found.getOrNull()
     if (pair != null) BalanceAdjustmentSheet(pair.first, onDismiss, editing = pair.second)
-    else TransactionScreen(editingId = id, onDismiss = onDismiss)
+    else TransactionScreen(editingId = id, onDismiss = onDismiss, start = TransactionStart(nextPayment = nextPayment))
 }

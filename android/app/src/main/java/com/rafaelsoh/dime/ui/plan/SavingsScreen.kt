@@ -1,5 +1,8 @@
 package com.rafaelsoh.dime.ui.plan
 
+import com.rafaelsoh.dime.ui.components.DeleteTransactionSheet
+import com.rafaelsoh.dime.domain.RepeatNote
+import com.rafaelsoh.dime.domain.repeatRole
 import com.rafaelsoh.dime.ui.rememberTick
 import com.rafaelsoh.dime.domain.currency
 import com.rafaelsoh.dime.ui.saving
@@ -275,10 +278,12 @@ fun SavingsScreen(
         val amount = BudgetMoney(account.currency(converter.mainCurrency), cents).money(start.abs())
         ConfirmationSheet(
             t("Delete '%@'?", account.name),
-            if (account.kind == AccountKind.Debt && start.signum() < 0) t("Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted.", main, amount)
+            (if (account.kind == AccountKind.Debt && start.signum() < 0) t("Both sides of all transfers and their linked interest are deleted. Other charges move to %@. The %@ already owed on it is no longer counted.", main, amount)
             else if (account.kind == AccountKind.Debt) t("Both sides of all transfers and their linked interest are deleted. Other charges move to %@.", main)
             else if (start.signum() > 0) t("Money you put in goes back to where it came from, and spending from it moves to %@. The %@ that was already in it is no longer counted.", main, amount)
-            else t("Money you put in goes back to where it came from, and spending from it moves to %@.", main),
+            else t("Money you put in goes back to where it came from, and spending from it moves to %@.", main)) +
+                // Payments into it can repeat, and stop with it.
+                if (entries[account.id].orEmpty().any { it.isTransfer && it.repeat != null }) " " + RepeatNote.repeatsStop else "",
             onDismiss = { deleting = null },
             onConfirm = {
                 deleting = null
@@ -291,10 +296,14 @@ fun SavingsScreen(
         )
     }
     deletingEntry?.let { transaction ->
-        ConfirmationSheet(t("delete transaction").replaceFirstChar { it.uppercaseChar() }, t("This action cannot be undone."),
-            onDismiss = { deletingEntry = null }, onConfirm = {
+        DeleteTransactionSheet(
+            t("delete transaction").replaceFirstChar { it.uppercaseChar() },
+            role = transaction.repeatRole(transactions.filter { it.repeat != null }, now, zone),
+            transfer = transaction.isTransfer,
+            onDismiss = { deletingEntry = null },
+            onAction = { action ->
                 deletingEntry = null
-                scope.saving { dao.delete(transaction) }
+                scope.saving { dao.delete(transaction, action, upcoming = false, zone) }
             },
         )
     }

@@ -1,5 +1,12 @@
 package com.rafaelsoh.dime.ui.transaction
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import java.time.LocalDate
+import com.rafaelsoh.dime.domain.RepeatNote
+import com.rafaelsoh.dime.domain.Recurrence
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -58,6 +65,9 @@ private fun RepeatUnit.plural(count: Int) = when (this) {
 /** iOS's `localizedCapitalized`, for the menu's lower-case keys. */
 private fun String.capitalized() = replaceFirstChar { it.titlecase(Locale.getDefault()) }
 
+/** A monthly one stays on the day of the month it's meant for. */
+private fun Repeat.keepingMonthDay(previous: Repeat?) = if (unit == RepeatUnit.Month) copy(monthDay = previous?.monthDay) else this
+
 /** iOS `RecurringMenu`: the repeat button, green while repeating, and its menu of presets and Custom. */
 @Composable
 internal fun RepeatMenu(repeat: Repeat?, onRepeatChange: (Repeat?) -> Unit, onCustom: () -> Unit) {
@@ -87,13 +97,14 @@ internal fun RepeatMenu(repeat: Repeat?, onRepeatChange: (Repeat?) -> Unit, onCu
         if (open) {
             GlassPopoverMenu(onDismiss = { open = false }, alignment = Alignment.End) {
                 presets.forEach { (title, preset) ->
-                    GlassPopoverRow(title.capitalized(), selected = repeat == preset, onClick = {
-                        onRepeatChange(preset)
+                    GlassPopoverRow(title.capitalized(), selected = repeat?.copy(monthDay = null) == preset, onClick = {
+                        onRepeatChange(preset?.keepingMonthDay(repeat))
                         open = false
                     })
                 }
-                val custom = repeat?.takeIf { it.every > 1 }
-                GlassPopoverRow(t("custom").capitalized(), selected = custom != null, detail = custom?.let { "${it.every} ${it.unit.plural(it.every)}" }, onClick = {
+                val custom = repeat?.takeIf { it.every > 1 || it.until != null }
+                val detail = custom?.let { listOfNotNull("${it.every} ${it.unit.plural(it.every)}", it.until?.let(RepeatNote::day)).joinToString(" · ") }
+                GlassPopoverRow(t("custom").capitalized(), selected = custom != null, detail = detail, onClick = {
                     open = false
                     onCustom()
                 })
@@ -102,20 +113,22 @@ internal fun RepeatMenu(repeat: Repeat?, onRepeatChange: (Repeat?) -> Unit, onCu
     }
 }
 
-/** iOS `CustomRecurringView`: every 2 to 30 days, weeks or months. */
+/** iOS `CustomRecurringView`: every 1 to 30 days, weeks or months, and when it ends. [start] is the first payment's day. */
 @Composable
-internal fun CustomRepeatSheet(repeat: Repeat?, onSave: (Repeat) -> Unit, onDismiss: () -> Unit) {
+internal fun CustomRepeatSheet(repeat: Repeat?, start: LocalDate, today: LocalDate, firstWeekday: Int, onSave: (Repeat) -> Unit, onDismiss: () -> Unit) {
     val colors = Dime.colors
-    val current = repeat?.takeIf { it.every > 1 }
-    var every by rememberSaveable { mutableIntStateOf(current?.every ?: 2) }
-    var unit by rememberSaveable { mutableStateOf(current?.unit ?: RepeatUnit.Week) }
+    var every by rememberSaveable { mutableIntStateOf(repeat?.every ?: 2) }
+    var unit by rememberSaveable { mutableStateOf(repeat?.unit ?: RepeatUnit.Week) }
+    var until by rememberSaveable { mutableStateOf(repeat?.until) }
+    var pickingEnd by rememberSaveable { mutableStateOf(false) }
+    // Twelve payments, to start picking from.
+    val suggested = { Recurrence.after(start, Repeat(unit, every)).elementAt(10) }
 
     DimeSheet(onDismiss) { dismiss ->
-        // iOS gives this sheet a fixed 210 pt.
-        Column(Modifier.height(210.dp).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp)) {
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp)) {
             SheetHeader(t("Custom Interval"), dismiss) {
                 SheetConfirmButton(t("Save")) {
-                    onSave(Repeat(unit, every))
+                    onSave(Repeat(unit, every, until?.let { maxOf(it, start) }).keepingMonthDay(repeat))
                     dismiss()
                 }
             }
@@ -127,7 +140,7 @@ internal fun CustomRepeatSheet(repeat: Repeat?, onSave: (Repeat) -> Unit, onDism
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Stepper(
-                    R.drawable.ic_sf_minus, "Decrease interval", every > 2, { every-- },
+                    R.drawable.ic_sf_minus, "Decrease interval", every > 1, { every-- },
                     R.drawable.ic_plus_bold, "Increase interval", every < 30, { every++ },
                 ) {
                     Text("$every", style = appFont(22, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum"), color = colors.primaryText)
@@ -140,9 +153,61 @@ internal fun CustomRepeatSheet(repeat: Repeat?, onSave: (Repeat) -> Unit, onDism
                     Text(unit.plural(every), style = appFont(20, FontWeight.SemiBold), color = colors.primaryText, maxLines = 1)
                 }
             }
+            Text(
+                t("Ends"),
+                style = appFont(17, FontWeight.Medium),
+                color = colors.subtitleText,
+                modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 10.dp),
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().height(50.dp).field().padding(horizontal = 3.dp),
+            ) {
+                val end = until
+                // As wide as the button on the other side, so the date stays in the middle.
+                if (end != null) Spacer(Modifier.width(44.dp))
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.weight(1f).height(44.dp).clip(CircleShape)
+                        .clickable(role = Role.Button) {
+                            if (until == null) until = suggested()
+                            pickingEnd = true
+                        }
+                        .semantics(mergeDescendants = true) { contentDescription = t("Ends") },
+                ) { Text(end?.let(RepeatNote::day) ?: t("repeat-ends-never"), style = appFont(20, FontWeight.SemiBold), color = colors.primaryText, maxLines = 1) }
+                if (end != null) StepButton(R.drawable.ic_sf_xmark, t("repeat-ends-never"), true, { until = null })
+            }
+            // The room is kept, so the sheet doesn't jump.
+            val summary = until?.let { end ->
+                val days = Recurrence.after(start, Repeat(unit, every, maxOf(end, start))).toList()
+                t("%lld payments", days.size + 1) + " · " + t("Last payment") + " " + RepeatNote.day(days.lastOrNull() ?: start)
+            }
+            Text(
+                summary.orEmpty(), style = appFont(15, FontWeight.Medium), color = colors.subtitleText, maxLines = 1, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+            )
         }
     }
+
+    if (pickingEnd) DateTimePickerSheet(
+        date = maxOf(until ?: start, start).atStartOfDay(),
+        today = today,
+        firstWeekday = firstWeekday,
+        onDateChange = { until = it.toLocalDate() },
+        haptic = {},
+        onDismiss = { pickingEnd = false },
+        days = start..start.plusYears(35),
+        title = t("Ends"),
+        showsTime = false,
+    )
 }
+
+/** iOS `glassField`. */
+@Composable
+private fun Modifier.field() = this
+    .background(Dime.colors.primaryText.copy(alpha = 0.06f), CircleShape)
+    .background(Dime.colors.glassTint, CircleShape)
+    .border(1.dp, Dime.colors.primaryText.copy(alpha = 0.1f), CircleShape)
 
 /** iOS `CustomRecurringStepper`: a value between two buttons, on a glass field capsule. */
 @Composable
@@ -158,16 +223,12 @@ private fun RowScope.Stepper(
     mirrorDecrement: Boolean = false,
     value: @Composable () -> Unit,
 ) {
-    val colors = Dime.colors
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .weight(1f)
             .height(50.dp)
-            // iOS `glassField`.
-            .background(colors.primaryText.copy(alpha = 0.06f), CircleShape)
-            .background(colors.glassTint, CircleShape)
-            .border(1.dp, colors.primaryText.copy(alpha = 0.1f), CircleShape)
+            .field()
             .padding(horizontal = 3.dp),
     ) {
         StepButton(decrementIcon, decrementLabel, canDecrement, decrement, Modifier.scale(if (mirrorDecrement) -1f else 1f, 1f))

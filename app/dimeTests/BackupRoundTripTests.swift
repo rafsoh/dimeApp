@@ -258,7 +258,7 @@ final class BackupRoundTripTests: XCTestCase {
 
     func testBackupFromANewerFormatIsNotRestored() throws {
         let json = """
-        {"version": 6, "createdAt": 700000000, "categories": [], "transactions": [{"amount": 1, "income": false, "onceRecurring": false, "recurringType": 0, "recurringCoefficient": 1}], "budgets": [], "mainBudgets": [], "templates": []}
+        {"version": 7, "createdAt": 700000000, "categories": [], "transactions": [{"amount": 1, "income": false, "onceRecurring": false, "recurringType": 0, "recurringCoefficient": 1}], "budgets": [], "mainBudgets": [], "templates": []}
         """
         let url = directory.appendingPathComponent("backup-700000000-1.json")
         try Data(json.utf8).write(to: url)

@@ -112,8 +112,7 @@ class LogScreenshotTest {
             state = logState(transactions, Samples.categories, Samples.accounts, options, rates = null, now = Samples.NOW, zone = Samples.ZONE, query = query, filter = filter),
             startsSearching = searching,
             onEdit = {},
-            onDelete = {},
-            onStopRepeating = {},
+            onDelete = { _, _, _ -> },
             onTimeFrame = {},
             onTotal = {},
             onFilter = onFilter,
@@ -161,7 +160,7 @@ class LogScreenshotTest {
         val card = Account(id = "CARD", name = "Credit card", kind = AccountKind.Debt, startingBalance = BigDecimal(-1500), targetAmount = BigDecimal(2000))
         LogContent(
             state = logState(Samples.transactions + Samples.transfer + adjustment, Samples.categories, Samples.accounts + goal + card, LogOptions(total = LogTotal.Balances), rates = null, now = Samples.NOW, zone = Samples.ZONE),
-            onEdit = {}, onDelete = {}, onStopRepeating = {}, onTimeFrame = {}, onTotal = {},
+            onEdit = {}, onDelete = { _, _, _ -> }, onTimeFrame = {}, onTotal = {},
         )
     }
 

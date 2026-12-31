@@ -102,7 +102,19 @@ def sign():
         with tempfile.TemporaryFile() as file:
             subprocess.run(["security", "cms", "-D", "-i", os.environ["AGENTS_PROFILE"]], stdout=file, check=True)
             file.seek(0)
-            allowed = plistlib.load(file)["Entitlements"]
+            profile = plistlib.load(file)
+        allowed = profile["Entitlements"]
+        # macOS stops an app at launch if its profile is for other devices or another certificate, as a development or App Store
+        # profile is. A Developer ID one is for every Mac.
+        valid = subprocess.run(["security", "find-identity", "-v", "-p", "codesigning"], capture_output=True, text=True).stdout.lower()
+        chosen = [line for line in valid.splitlines() if os.environ["AGENTS_IDENTITY"].lower() in line]
+        certificates = [hashlib.sha1(certificate).hexdigest() for certificate in profile.get("DeveloperCertificates", [])]
+        usable = [check("the profile is for every Mac", profile.get("ProvisionsAllDevices") is True, "it isn't, so it's not a Developer ID profile"),
+                  check("the profile hasn't expired", profile["ExpirationDate"].timestamp() > time.time(), "it has"),
+                  check("exactly one identity matches", len(chosen) == 1, len(chosen)),
+                  check("the profile is for that identity", any(c in line for c in certificates for line in chosen), "it's for another certificate")]
+        if not all(usable):
+            raise SystemExit("AGENTS STOPPED before signing: use the profile inside a Dime that was signed with Developer ID and opens")
         # Only whether it's there: the report is public.
         check("the profile covers the app group", GROUP in allowed.get("com.apple.security.application-groups", []), "it doesn't")
         for name in ("com.apple.application-identifier", "com.apple.developer.team-identifier"):

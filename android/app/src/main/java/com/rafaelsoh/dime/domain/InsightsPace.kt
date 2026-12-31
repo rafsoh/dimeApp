@@ -191,7 +191,7 @@ private fun schedule(entries: List<PaceEntry>, converter: CurrencyConverter, now
         val charge = recurringCharge(entry.transaction, converter, now, zone)
         val amount = charge.amount
         if (amount != null && amount > HALF_A_CENT && charge.monthly > HALF_A_CENT) {
-            return Schedule(charge.next, amount, charge.monthly) { Recurrence.next(it, entry.transaction.repeat!!) }
+            return Schedule(charge.next, amount, charge.monthly) { Recurrence.next(it, entry.transaction.repeat!!) ?: LocalDate.MAX }
         }
     }
 

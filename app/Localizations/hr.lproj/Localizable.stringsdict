@@ -559,5 +559,41 @@
 			<string>Njegovi troškovi (%lld) postaju potrošnja iz cilja: i dalje se računaju u Uvidima, ali više ne u budžete. Ništa se ne briše.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld uplata</string>
+			<key>few</key>
+			<string>%lld uplate</string>
+			<key>other</key>
+			<string>%lld uplata</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>još %lld</string>
+			<key>few</key>
+			<string>još %lld</string>
+			<key>other</key>
+			<string>još %lld</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

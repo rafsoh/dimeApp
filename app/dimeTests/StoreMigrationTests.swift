@@ -255,6 +255,10 @@ final class StoreMigrationTests: XCTestCase {
         earlierModels.first { $0.entitiesByName["Account"]?.attributesByName["currencyCode"] != nil && $0.entitiesByName["CategoryGroup"] == nil }
     }
 
+    private var modelTen: NSManagedObjectModel? {
+        earlierModels.first { $0.entitiesByName["CategoryGroup"] != nil }
+    }
+
     func testModelThreeOnlyAddsAnOptionalCurrencyToTransactions() throws {
         try assertOnlyAddsOptionalCurrency(from: XCTUnwrap(modelTwo), to: XCTUnwrap(modelThree), on: "Transaction")
     }
@@ -407,16 +411,35 @@ final class StoreMigrationTests: XCTestCase {
     /// syncing what they know. Every new field is optional, as CloudKit needs.
     func testModelTenOnlyAddsCategoryGroups() throws {
         let previous = try XCTUnwrap(modelNine)
-        XCTAssertEqual(Set(currentModel.entitiesByName.keys), Set(previous.entitiesByName.keys).union(["CategoryGroup", "GroupBudget", "GroupMembership"]))
+        let model = try XCTUnwrap(modelTen)
+        XCTAssertEqual(Set(model.entitiesByName.keys), Set(previous.entitiesByName.keys).union(["CategoryGroup", "GroupBudget", "GroupMembership"]))
         for (name, entity) in previous.entitiesByName {
-            XCTAssertEqual(currentModel.entitiesByName[name]?.versionHash, entity.versionHash, "\(name) changed")
+            XCTAssertEqual(model.entitiesByName[name]?.versionHash, entity.versionHash, "\(name) changed")
         }
         for name in ["CategoryGroup", "GroupBudget", "GroupMembership"] {
-            let entity = try XCTUnwrap(currentModel.entitiesByName[name])
+            let entity = try XCTUnwrap(model.entitiesByName[name])
             for (property, description) in entity.propertiesByName {
                 XCTAssertTrue(description.isOptional, "\(name).\(property) must be optional")
             }
         }
+    }
+
+    /// Model 11 only gives transactions when their repeat ends and the day of the month it falls on, both optional.
+    func testModelElevenOnlyAddsWhenARepeatEnds() throws {
+        let previous = try XCTUnwrap(modelTen)
+        XCTAssertEqual(Set(currentModel.entitiesByName.keys), Set(previous.entitiesByName.keys))
+        for (name, entity) in currentModel.entitiesByName where name != "Transaction" {
+            XCTAssertEqual(entity.versionHash, previous.entitiesByName[name]?.versionHash, "\(name) changed")
+        }
+
+        let transaction = try XCTUnwrap(currentModel.entitiesByName["Transaction"])
+        let previousTransaction = try XCTUnwrap(previous.entitiesByName["Transaction"])
+        XCTAssertEqual(Set(transaction.propertiesByName.keys), Set(previousTransaction.propertiesByName.keys).union(["recurrenceEnd", "recurrenceDay"]))
+        for (name, property) in previousTransaction.propertiesByName {
+            XCTAssertEqual(transaction.propertiesByName[name]?.versionHash, property.versionHash, "Transaction.\(name) changed")
+        }
+        XCTAssertTrue(try XCTUnwrap(transaction.attributesByName["recurrenceEnd"]).isOptional)
+        XCTAssertTrue(try XCTUnwrap(transaction.attributesByName["recurrenceDay"]).isOptional)
     }
 
     /// A model 8 store's accounts come through with no currency, so they stay in the main currency, and keep the

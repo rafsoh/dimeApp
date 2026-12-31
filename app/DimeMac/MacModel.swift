@@ -885,9 +885,10 @@ final class MacModel: ObservableObject {
 
     /// Undo for an edit puts the transaction's values from `before` back and removes repeats the edit logged
     /// (`inserted`); Redo applies the edit again.
-    func edited(_ transaction: Transaction, before: ObjectSnapshot, inserted: [Transaction], undoManager: UndoManager?) {
+    /// `actionName` names the step when it isn't an edit.
+    func edited(_ transaction: Transaction, before: ObjectSnapshot, inserted: [Transaction], undoManager: UndoManager?, actionName: String? = nil) {
         guard let undoManager else { return }
-        let name = String(localized: "Edit “\(title(transaction))”")
+        let name = actionName ?? String(localized: "Edit “\(title(transaction))”")
         let after = ObjectSnapshot(transaction)
         let added = inserted.map(ObjectSnapshot.init)
         undoManager.registerUndo(withTarget: self) { model in
@@ -902,7 +903,7 @@ final class MacModel: ObservableObject {
                 let again = added.compactMap { $0.restore(in: model.context) as? Transaction }
                 model.data.save()
                 model.show(transaction)
-                model.edited(transaction, before: before, inserted: again, undoManager: undoManager)
+                model.edited(transaction, before: before, inserted: again, undoManager: undoManager, actionName: name)
             }
             undoManager.setActionName(name)
         }
@@ -921,12 +922,17 @@ final class MacModel: ObservableObject {
     /// Deletes them (and each transfer's other leg and interest) as one step, with Undo in the Edit menu to bring
     /// them all back, then the row below the deleted ones selected, so pressing Delete again carries on down the list.
     /// `actionName` names the step in the Edit menu when it isn't a delete the person asked for, such as undoing a
-    /// new transaction.
+    /// new transaction. Those of a repeat ask first; `keepsRepeats` is the answer, for Redo.
     func delete(_ transactions: [Transaction], undoManager: UndoManager?, selectingAfter next: NSManagedObjectID? = nil,
-                actionName: String? = nil) {
+                actionName: String? = nil, keepsRepeats: Bool? = nil) {
         closeOpenRow?()
         let transactions = transactions.filter { !$0.isGone }
         guard !transactions.isEmpty else { return }
+        var keeps = keepsRepeats ?? false
+        if actionName == nil, keepsRepeats == nil {
+            guard let answer = asksToDelete(transactions) else { return }
+            keeps = answer
+        }
         var objects: [NSManagedObject] = []
         var seen = Set<NSManagedObjectID>()
         func add(_ object: NSManagedObject) {
@@ -953,13 +959,20 @@ final class MacModel: ObservableObject {
             var selection = logSelection
             if selection.keep(only: Array(self.selection.subtracting(picked))) { logSelection = selection }
         }
+        // The payments added to carry on the repeats of the deleted ones, which Undo takes away.
+        var added: [Transaction] = []
         for transaction in transactions where !transaction.isGone {
-            data.deleteTransaction(transaction)
+            if keeps, data.canSplitRecurrence(of: transaction) {
+                if let next = data.deleteKeepingRecurrence(transaction) { added.append(next) }
+            } else {
+                data.deleteTransaction(transaction)
+            }
         }
         data.save()
 
         undoManager?.registerUndo(withTarget: self) { model in
             var shown: [Transaction] = []
+            for payment in added where !payment.isGone { model.data.deleteTransaction(payment) }
             for (snapshot, wasPicked) in snapshots {
                 let object = snapshot.restore(in: model.context)
                 if wasPicked, let transaction = object as? Transaction { shown.append(transaction) }
@@ -968,7 +981,7 @@ final class MacModel: ObservableObject {
             if let first = shown.first { model.show(first) }
             if shown.count > 1 { model.logSelection.selected = Set(shown.map(\.objectID)) }
             // Redo deletes them again.
-            undoManager?.registerUndo(withTarget: model) { $0.delete(shown, undoManager: undoManager, actionName: actionName) }
+            undoManager?.registerUndo(withTarget: model) { $0.delete(shown, undoManager: undoManager, actionName: actionName, keepsRepeats: keeps) }
             undoManager?.setActionName(name)
         }
         undoManager?.setActionName(name)
@@ -976,21 +989,43 @@ final class MacModel: ObservableObject {
 
     /// Stops a transaction logging itself again, with both sides of a transfer. What's logged already stays, and Undo
     /// starts it again.
-    func stopRecurring(_ transaction: Transaction, undoManager: UndoManager?) {
+    func stopRecurring(_ transaction: Transaction, undoManager: UndoManager?, isAsked: Bool = true) {
         closeOpenRow?()
         guard !transaction.isGone, transaction.recurringType > 0 else { return }
-        let previous = [transaction, transaction.transferCounterpart].compactMap { $0 }.filter { !$0.isGone }.map { ($0, $0.recurringType) }
+        if isAsked {
+            guard ask(String(localized: "Stop Recurring?"), RepeatNote.laterPaymentsStop,
+                      [String(localized: "Stop Recurring")], isDestructive: true) == 0 else { return }
+        }
+        let previous = [transaction, transaction.transferCounterpart].compactMap { $0 }.filter { !$0.isGone }.map { ($0, ObjectSnapshot($0)) }
         data.stopRecurring(transaction)
         undoManager?.registerUndo(withTarget: self) { model in
-            for (transaction, type) in previous where !transaction.isGone { transaction.recurringType = type }
+            for (transaction, snapshot) in previous where !transaction.isGone { snapshot.apply(to: transaction, in: model.context) }
             model.data.save()
             model.show(transaction)
             undoManager?.registerUndo(withTarget: model) { model in
-                model.stopRecurring(transaction, undoManager: undoManager)
+                model.stopRecurring(transaction, undoManager: undoManager, isAsked: false)
             }
             undoManager?.setActionName(String(localized: "Stop Recurring"))
         }
         undoManager?.setActionName(String(localized: "Stop Recurring"))
+    }
+
+    /// Deletes the payment after this one, from Upcoming, or stops the repeat. This one is logged already and stays.
+    func deleteNextPayment(of transaction: Transaction, undoManager: UndoManager?) {
+        closeOpenRow?()
+        guard !transaction.isGone, transaction.recurringType > 0 else { return }
+        let canKeep = data.canSplitRecurrence(of: transaction) && transaction.repeatRole(upcoming: true).hasLaterPayments
+        let name = String(localized: "Delete “\(title(transaction))”")
+        let buttons = (canKeep ? [String(localized: "Delete and Keep Recurring")] : []) + [String(localized: "Stop Recurring")]
+        guard let answer = ask(name, canKeep ? RepeatNote.asks : RepeatNote.laterPaymentsStop, buttons, isDestructive: true) else { return }
+        guard canKeep, answer == 0 else {
+            stopRecurring(transaction, undoManager: undoManager, isAsked: false)
+            return
+        }
+        let before = ObjectSnapshot(transaction)
+        let added = data.skipNextPayment(of: transaction)
+        data.save()
+        edited(transaction, before: before, inserted: [added].compactMap { $0 }, undoManager: undoManager, actionName: name)
     }
 
     func setCategory(_ category: Category, of transaction: Transaction, undoManager: UndoManager? = nil) {
@@ -998,26 +1033,91 @@ final class MacModel: ObservableObject {
     }
 
     /// Gives them all this category as one step. Undo puts each one's own category back, and Redo applies it again.
-    func setCategory(_ category: Category, of transactions: [Transaction], undoManager: UndoManager? = nil) {
-        closeOpenRow?()
-        let transactions = transactions.filter { !$0.isGone && !$0.isTransfer }
-        guard !transactions.isEmpty else { return }
-        let previous = transactions.map { ($0, $0.category) }
-        for transaction in transactions { transaction.category = category }
-        data.save()
-        undoManager?.registerUndo(withTarget: self) { model in
-            for (transaction, old) in previous where !transaction.isGone {
-                transaction.category = old.flatMap { $0.isGone ? nil : $0 }
-            }
-            model.data.save()
-            model.show(previous.map { $0.0 })
-            undoManager?.registerUndo(withTarget: model) { model in
-                guard !category.isGone else { return }
-                model.setCategory(category, of: previous.map { $0.0 }, undoManager: undoManager)
-            }
-            undoManager?.setActionName(String(localized: "Change Category"))
+    func setCategory(_ category: Category, of transactions: [Transaction], upcoming: Bool = false, undoManager: UndoManager? = nil) {
+        changeAsking(transactions.filter { !$0.isTransfer && $0.category != category }, upcoming: upcoming,
+                     actionName: String(localized: "Change Category"), undoManager: undoManager) { transaction, _ in
+            guard !category.isGone else { return }
+            transaction.category = category
         }
-        undoManager?.setActionName(String(localized: "Change Category"))
+    }
+}
+
+// MARK: - Payments of a repeat
+
+extension MacModel {
+    /// A question with these answers and Cancel. Returns which was picked, or nil for Cancel.
+    fileprivate func ask(_ title: String, _ message: String, _ answers: [String], isDestructive: Bool = false, canCancel: Bool = true) -> Int? {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        for answer in answers {
+            let button = alert.addButton(withTitle: answer)
+            button.hasDestructiveAction = isDestructive
+        }
+        if canCancel {
+            // Named here, so Esc works in every language.
+            alert.addButton(withTitle: String(localized: "Cancel")).keyEquivalent = "\u{1b}"
+        }
+        let picked = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
+        return answers.indices.contains(picked) ? picked : nil
+    }
+
+    /// Whether a change is for the payments after these too. There's no Cancel: the change has been made already, and
+    /// Undo takes it back.
+    func asksToChangeLater(_ transactions: [Transaction]) -> Bool {
+        askToChangeLater(transactions, canCancel: false) ?? true
+    }
+
+    private func askToChangeLater(_ transactions: [Transaction], canCancel: Bool) -> Bool? {
+        ask(String(localized: "Change Later Payments Too?"), transactions.count == 1 ? RepeatNote.asks : RepeatNote.someRepeat,
+            [String(localized: "Change Later Payments"), String(localized: "Keep Later Payments")], canCancel: canCancel).map { $0 == 0 }
+    }
+
+    /// Before deleting payments of a repeat: whether the repeats go on. Nil to delete nothing.
+    fileprivate func asksToDelete(_ transactions: [Transaction]) -> Bool? {
+        let repeating = transactions.filter { $0.recurringType > 0 }
+        let stop = String(localized: "Delete and Stop Recurring")
+        let keep = String(localized: "Delete and Keep Recurring")
+
+        guard transactions.count == 1, let transaction = transactions.first else {
+            guard !repeating.isEmpty else { return false }
+            // A transfer can't be deleted on its own, so with one among them they all stop.
+            let canKeep = repeating.allSatisfy { data.canSplitRecurrence(of: $0) }
+            let title = String(localized: "Delete \(transactions.count) Transactions")
+            guard let answer = ask(title, RepeatNote.someRepeat, canKeep ? [keep, stop] : [stop], isDestructive: true) else { return nil }
+            return canKeep && answer == 0
+        }
+
+        let role = transaction.repeatRole()
+        guard role.isPartOfRepeat else { return false }
+        let canKeep = role.hasLaterPayments && data.canSplitRecurrence(of: transaction)
+        let answers = canKeep ? [keep, stop] : [role.hasLaterPayments ? stop : String(localized: "Delete")]
+        guard let answer = ask(String(localized: "Delete “\(title(transaction))”"), RepeatNote.deleting(role, isTransfer: transaction.isTransfer),
+                               answers, isDestructive: true) else { return nil }
+        return canKeep && answer == 0
+    }
+
+    /// `change`, first asking whether the later payments of those that repeat change too. In Upcoming it's the payment
+    /// after each that changes, and the logged one stays.
+    fileprivate func changeAsking(_ transactions: [Transaction], upcoming: Bool = false, actionName: String, undoManager: UndoManager?,
+                                  _ apply: @escaping (Transaction, inout [Transaction]) -> Void) {
+        closeOpenRow?()
+        let repeating = transactions.filter { data.canSplitRecurrence(of: $0) && $0.repeatRole(upcoming: upcoming).hasLaterPayments }
+        var changesLater = true
+        if !repeating.isEmpty {
+            guard let answer = askToChangeLater(transactions, canCancel: true) else { return }
+            changesLater = answer
+        }
+        change(transactions, actionName: actionName, undoManager: undoManager) { [data] transaction, inserted in
+            var target = transaction
+            if upcoming {
+                guard let next = data.splitRecurrence(of: transaction) else { return }
+                inserted.append(next)
+                target = next
+            }
+            if !changesLater, let next = data.splitRecurrence(of: target) { inserted.append(next) }
+            apply(target, &inserted)
+        }
     }
 }
 
@@ -1033,8 +1133,8 @@ extension MacModel {
     }
 
     /// Moves them all to this account, as one step.
-    func setAccount(_ account: AccountChoice, of transactions: [Transaction], undoManager: UndoManager?) {
-        change(transactions.filter { !$0.isTransfer && $0.accountChoice.key != account.key }, actionName: String(localized: "Change Account"), undoManager: undoManager) { transaction, _ in
+    func setAccount(_ account: AccountChoice, of transactions: [Transaction], upcoming: Bool = false, undoManager: UndoManager?) {
+        changeAsking(transactions.filter { !$0.isTransfer && $0.accountChoice.key != account.key }, upcoming: upcoming, actionName: String(localized: "Change Account"), undoManager: undoManager) { transaction, _ in
             transaction.account = account.account
         }
     }
@@ -1044,7 +1144,7 @@ extension MacModel {
         let calendar = calendar
         let legs = transactions.filter(\.isTransfer).compactMap(\.transferCounterpart).filter { !transactions.contains($0) }
         let moved = (transactions + legs).filter { !calendar.isDate($0.wrappedDate, inSameDayAs: day) }
-        change(moved, actionName: String(localized: "Change Date"), undoManager: undoManager) { [data] transaction, inserted in
+        changeAsking(moved, actionName: String(localized: "Change Date"), undoManager: undoManager) { [data] transaction, inserted in
             data.setDate(MonthGrid.date(on: day, at: transaction.wrappedDate, calendar: calendar), on: transaction)
             // As when editing one: a repeating one moved back logs what's come due since.
             if transaction.recurringType > 0 { data.updateRecurringTransaction(transaction: transaction) { inserted.append($0) } }
@@ -1053,7 +1153,7 @@ extension MacModel {
 
     /// Changes several at once, as one step in the Edit menu. Undo puts each one's own values back and takes away the
     /// repeats the change logged; Redo makes the change again.
-    private func change(_ transactions: [Transaction], actionName: String, undoManager: UndoManager?,
+    fileprivate func change(_ transactions: [Transaction], actionName: String, undoManager: UndoManager?,
                         _ apply: @escaping (Transaction, inout [Transaction]) -> Void) {
         closeOpenRow?()
         let transactions = transactions.filter { !$0.isGone }
@@ -1183,6 +1283,8 @@ struct EditorRequest: Identifiable {
     var editing: NSManagedObjectID?
     var income = false
     var transfer = false
+    /// The payment after `editing`, picked in Upcoming.
+    var upcoming = false
 }
 
 /// Transactions as a CSV file, through the system share menu: an icon, or a chip with its name.

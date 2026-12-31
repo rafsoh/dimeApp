@@ -26,7 +26,10 @@ const val BACKUP_CURRENT_VERSION = 4
  * 5 added iOS category groups and their budgets. Android has no groups yet, so it reads a version 5 backup for
  * everything else it holds and leaves the groups out. It still writes version 4.
  */
-const val BACKUP_READABLE_VERSION = 5
+const val BACKUP_READABLE_VERSION = 6
+
+/** 6 added when repeats end. It's only written when one does, so other backups still open in older versions. */
+const val BACKUP_REPEAT_ENDS_VERSION = 6
 
 /** Apple's reference date, 2001-01-01T00:00:00Z, in Unix seconds. */
 private const val APPLE_REFERENCE_EPOCH_SECONDS = 978_307_200L
@@ -116,6 +119,10 @@ data class TransactionRecord(
     val accountRef: String? = null,
     @SerialName("transferID") val transferId: String? = null,
     @SerialName("splitID") val splitId: String? = null,
+    /** The last moment of the repeat's last day. */
+    val recurrenceEnd: AppleDate? = null,
+    /** The day of the month a monthly repeat is meant for, once a short month has cut it. */
+    val recurrenceDay: Int? = null,
 )
 
 @Serializable

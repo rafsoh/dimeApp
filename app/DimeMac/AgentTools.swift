@@ -722,6 +722,7 @@ final class AgentTools {
                     row["account"] = transaction.accountName
                 }
                 if let category = transaction.category { row["category"] = category.wrappedName }
+                if let end = transaction.recurrenceEnd { row["ends"] = day(end) }
                 return (next, row)
             }
             .sorted { $0.next < $1.next }

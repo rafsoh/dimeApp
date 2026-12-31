@@ -723,5 +723,53 @@
 			<string>تصبح مصروفاته (%lld) إنفاقًا من الهدف: تظل تُحسب في التحليلات، لكن ليس ضمن ميزانياتك. لن يُحذف شيء.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>لا دفعات</string>
+			<key>one</key>
+			<string>%lld دفعة</string>
+			<key>two</key>
+			<string>دفعتان</string>
+			<key>few</key>
+			<string>%lld دفعات</string>
+			<key>many</key>
+			<string>%lld دفعة</string>
+			<key>other</key>
+			<string>%lld دفعة</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>لم يتبقَّ شيء</string>
+			<key>one</key>
+			<string>متبقٍ %lld</string>
+			<key>two</key>
+			<string>متبقٍ اثنان</string>
+			<key>few</key>
+			<string>متبقٍ %lld</string>
+			<key>many</key>
+			<string>متبقٍ %lld</string>
+			<key>other</key>
+			<string>متبقٍ %lld</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

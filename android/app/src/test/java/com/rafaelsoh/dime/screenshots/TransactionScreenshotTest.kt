@@ -1,5 +1,11 @@
 package com.rafaelsoh.dime.screenshots
 
+import java.time.LocalDate
+import com.rafaelsoh.dime.ui.transaction.CustomRepeatSheet
+import com.rafaelsoh.dime.ui.components.DeleteTransactionSheet
+import com.rafaelsoh.dime.domain.RepeatRole
+import com.rafaelsoh.dime.data.db.Transaction
+import androidx.compose.runtime.Composable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -134,4 +140,59 @@ class TransactionScreenshotTest {
             TransactionState(TransactionDraft.of(original, decimalPoint = true), original, Samples.categories),
         )
     }
+
+    // A loan paid on the 5th of each month, until December.
+    private val loan = Samples.transactions.first { !it.income }.copy(
+        note = "Car loan", categoryId = Samples.transport.id, repeat = Repeat(RepeatUnit.Month, 1, until = LocalDate.of(2025, 12, 5)),
+        date = LocalDate.of(2025, 2, 5).atTime(9, 0).atZone(Samples.ZONE).toInstant(),
+    )
+
+    private fun editing(role: RepeatRole, original: Transaction = loan) =
+        TransactionState(TransactionDraft.of(original, decimalPoint = true), original, Samples.categories, role = role)
+
+    private fun page(name: String, content: @Composable () -> Unit, action: () -> Unit = {}) {
+        val scheme = mutableStateOf(ColourScheme.Light)
+        compose.setContent {
+            CompositionLocalProvider(LocalGlassBlurEnabled provides false) {
+                DimeTheme(scheme.value) {
+                    Box(Modifier.fillMaxSize().background(Dime.colors.primaryBackground))
+                    content()
+                }
+            }
+        }
+        action()
+        for (colourScheme in listOf(ColourScheme.Light, ColourScheme.Dark)) {
+            scheme.value = colourScheme
+            compose.waitForIdle()
+            captureScreenRoboImage("build/screenshots/$name-${colourScheme.name.lowercase()}.png")
+        }
+    }
+
+    private val customSheet = @Composable { repeat: Repeat? ->
+        CustomRepeatSheet(repeat, start = LocalDate.of(2025, 2, 5), today = Samples.TODAY, firstWeekday = 1, onSave = {}, onDismiss = {})
+    }
+
+    @Test fun customRepeat() = page("repeat-custom", { customSheet(null) })
+
+    @Test fun customRepeatWithAnEnd() = page("repeat-custom-ends", { customSheet(loan.repeat) })
+
+    @Test fun customRepeatEndPicker() =
+        page("repeat-custom-end-picker", { customSheet(loan.repeat) }) { compose.onNodeWithContentDescription("Ends").performClick() }
+
+    @Test fun editRepeating() = screenshot("repeat-edit", editing(RepeatRole.Repeating))
+
+    @Test fun editRepeatingAsks() = screenshot("repeat-edit-asks", editing(RepeatRole.Repeating).copy(asksScope = true))
+
+    @Test fun editPastPayment() = screenshot(
+        "repeat-edit-past", editing(RepeatRole.Past(LocalDate.of(2025, 3, 5)), loan.copy(repeat = null, fromRepeat = true)),
+    )
+
+    private fun deletion(name: String, role: RepeatRole, upcoming: Boolean = false) =
+        page(name, { DeleteTransactionSheet("Delete 'Car loan'?", role, transfer = false, onAction = {}, onDismiss = {}, upcoming = upcoming) })
+
+    @Test fun deleteRepeating() = deletion("repeat-delete", RepeatRole.Repeating)
+
+    @Test fun deleteUpcoming() = deletion("repeat-delete-upcoming", RepeatRole.Repeating, upcoming = true)
+
+    @Test fun deletePastPayment() = deletion("repeat-delete-past", RepeatRole.Past(LocalDate.of(2025, 3, 5)))
 }

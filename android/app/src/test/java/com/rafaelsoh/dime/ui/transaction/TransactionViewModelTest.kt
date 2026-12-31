@@ -1,5 +1,9 @@
 package com.rafaelsoh.dime.ui.transaction
 
+import com.rafaelsoh.dime.domain.DeleteAction
+import java.time.LocalDate
+import com.rafaelsoh.dime.data.db.RepeatUnit
+import com.rafaelsoh.dime.data.db.Repeat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelsoh.dime.data.db.Account
@@ -180,9 +184,53 @@ class TransactionViewModelTest {
         val viewModel = TransactionViewModel(dao, settings, editingId = expenseLeg.id)
         viewModel.loaded()
 
-        viewModel.delete()
+        viewModel.delete(DeleteAction.Delete)
         viewModel.closed()
 
         assertTrue(dao.transactions().first().isEmpty())
+    }
+
+    private val loan = Transaction(
+        id = "LOAN", amount = BigDecimal("50"), currency = "SGD", income = false, note = "Loan",
+        date = Instant.now().minusSeconds(86_400), repeat = Repeat(RepeatUnit.Month, 1),
+    )
+
+    @Test fun changingAPaymentOthersFollowAsksWhichItsFor() = runTest {
+        dao.save(loan)
+        val viewModel = TransactionViewModel(dao, settings, editingId = loan.id)
+        viewModel.loaded()
+        viewModel.edit { it.withNote("Car loan") }
+        viewModel.save()
+        assertTrue(viewModel.state.filterNotNull().first { it.asksScope }.splits)
+        assertEquals("Loan", dao.transactions().first().single().note)
+
+        viewModel.saveFor(onlyThis = true)
+        viewModel.closed()
+        val (last, next) = dao.transactions().first().sortedBy { it.date }
+        assertEquals("Car loan" to null, last.note to last.repeat)
+        assertEquals("Loan" to RepeatUnit.Month, next.note to next.repeat?.unit)
+    }
+
+    @Test fun endingARepeatDoesntAsk() = runTest {
+        dao.save(loan)
+        val viewModel = TransactionViewModel(dao, settings, editingId = loan.id)
+        viewModel.loaded()
+        val end = LocalDate.now().plusYears(1)
+        viewModel.edit { it.copy(repeat = it.repeat?.copy(until = end)) }
+        viewModel.save()
+        viewModel.closed()
+        assertEquals(end, dao.transactions().first().single().repeat?.until)
+    }
+
+    @Test fun editingTheNextPaymentLeavesTheLoggedOne() = runTest {
+        dao.save(loan)
+        val viewModel = TransactionViewModel(dao, settings, editingId = loan.id, start = TransactionStart(nextPayment = true))
+        assertTrue(viewModel.loaded().editsNextPayment)
+        viewModel.edit { it.withNote("Car loan") }
+        viewModel.save()
+        viewModel.saveFor(onlyThis = false)
+        viewModel.closed()
+        assertEquals("Loan", dao.transaction(loan.id)!!.note)
+        assertEquals(listOf("Car loan"), dao.transactions().first().filter { it.repeat != null }.map { it.note })
     }
 }

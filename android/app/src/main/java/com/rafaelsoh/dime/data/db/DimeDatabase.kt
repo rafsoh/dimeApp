@@ -19,15 +19,16 @@ abstract class DimeDatabase : RoomDatabase() {
     abstract fun dao(): DimeDao
 
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
         const val FILE_NAME = "dime.db"
 
         /** Schema changes need a Migration and a new exported schema in app/schemas; never destructive. */
-        fun build(context: Context, rescue: DatabaseRescue = DatabaseRescue(context, FILE_NAME)): DimeDatabase {
+        fun build(context: Context, rescue: DatabaseRescue? = null, name: String = FILE_NAME): DimeDatabase {
+            val rescue = rescue ?: DatabaseRescue(context, name)
             rescue.copyBeforeUpgrade(VERSION)
-            return Room.databaseBuilder(context, DimeDatabase::class.java, FILE_NAME)
+            return Room.databaseBuilder(context, DimeDatabase::class.java, name)
                 .openHelperFactory(rescue)
-                .addMigrations(AddSavings, AddAccountCurrency)
+                .addMigrations(AddSavings, AddAccountCurrency, AddRepeatEnds)
                 .addCallback(EnsureMain)
                 .build()
         }
@@ -57,6 +58,16 @@ abstract class DimeDatabase : RoomDatabase() {
     private object AddAccountCurrency : Migration(2, 3) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("ALTER TABLE accounts ADD COLUMN currencyCode TEXT")
+        }
+    }
+
+    /** iOS model 11: when a repeat ends, and the day of the month it's meant for. Existing ones go on without an end. */
+    private object AddRepeatEnds : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            for (table in listOf("transactions", "quick_adds")) {
+                db.execSQL("ALTER TABLE $table ADD COLUMN repeat_until INTEGER")
+                db.execSQL("ALTER TABLE $table ADD COLUMN repeat_monthDay INTEGER")
+            }
         }
     }
 
