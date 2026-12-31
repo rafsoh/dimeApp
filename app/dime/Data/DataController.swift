@@ -3402,7 +3402,13 @@ class DataController: ObservableObject {
         var suggestions: [Transaction] = []
 
         for transaction in transactions {
-            guard seenNotes.insert(transaction.wrappedNote).inserted else {
+            // Its tags are for that time, such as a trip, so they're neither searched nor suggested.
+            let note = transaction.noteWithoutTags
+            guard !note.isEmpty, seenNotes.insert(note).inserted else {
+                continue
+            }
+            if NoteTags.mayHaveTags(transaction.wrappedNote),
+               note.range(of: searchQuery, options: [.caseInsensitive, .diacriticInsensitive]) == nil {
                 continue
             }
 
@@ -6483,6 +6489,18 @@ extension DataController {
             // without changing what it has spent.
             if let budget = groceries.budget, let card = accounts().first(where: { $0.wrappedName == DemoLocale.text("Card") }) {
                 budget.countedAccounts = AccountScope([.account(card)])
+            }
+
+            // `-demoTags` tags some of the spending, for screenshots of tags.
+            if ProcessInfo.processInfo.arguments.contains("-demoTags") {
+                let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+                request.predicate = NSPredicate(format: "income == NO AND transferID == nil AND date <= %@", now as CVarArg)
+                // Some share a time, so the amount settles which comes first: every launch then tags the same ones.
+                request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false), NSSortDescriptor(key: "amount", ascending: false)]
+                for (index, transaction) in results(for: request).prefix(40).enumerated() {
+                    let tags = (index % 3 == 1 ? " #japan" : "") + (index % 7 == 4 ? " #gifts" : "") + (index % 11 == 2 ? " #work" : "")
+                    transaction.note = transaction.wrappedNote + tags
+                }
             }
 
             // `-demoAdjustment` corrects Main's balance a few minutes ago, for screenshots of balance adjustments.

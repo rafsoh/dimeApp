@@ -1738,6 +1738,16 @@
 "This view has lost its filters" = "આ વ્યૂનાં ફિલ્ટર હવે નથી";
 "The accounts or categories it showed were deleted." = "તે બતાવતો હતો તે ખાતાં અથવા કેટેગરી કાઢી નાખવામાં આવી છે.";
 "Keep the Log or Insights with the filters and dates you use often" = "તમે વારંવાર વાપરો છો તે ફિલ્ટર અને તારીખો સાથે લૉગ અથવા વિશ્લેષણ સાચવી રાખો";
+"by tag" = "ટૅગ મુજબ";
+"filter-tag-tag" = "ટૅગ મુજબ";
+"Tag" = "ટૅગ";
+"New tag" = "નવો ટૅગ";
+"Add a tag" = "ટૅગ ઉમેરો";
+"or search past transactions" = "અથવા પાછલા વ્યવહારો શોધો";
+"No logs with this tag" = "આ ટૅગ સાથે કોઈ નોંધ નથી";
+"No tags yet. Type # in a note to add one." = "હજી કોઈ ટૅગ નથી. ઉમેરવા માટે નોંધમાં # લખો.";
+"Previous Tag" = "પાછલો ટૅગ";
+"Next Tag" = "આગલો ટૅગ";
 "Ends" = "સમાપ્તિ";
 "repeat-ends-never" = "ક્યારેય નહીં";
 "Last payment" = "છેલ્લી ચુકવણી";

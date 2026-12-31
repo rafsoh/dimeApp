@@ -13,6 +13,7 @@ enum FilterType: String, CaseIterable {
     case date = "by date"
     case category = "by category"
     case account = "by account"
+    case tag = "by tag"
     case recurring
     case upcoming
 
@@ -22,6 +23,7 @@ enum FilterType: String, CaseIterable {
         .date: "calendar",
         .category: "circle.grid.2x2.fill",
         .account: AccountSymbol.filled,
+        .tag: "number",
         .recurring: "repeat.circle.fill",
         .upcoming: "sun.min.fill"
     ]

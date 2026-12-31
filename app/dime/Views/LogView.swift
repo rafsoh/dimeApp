@@ -42,7 +42,7 @@ struct LogView: View {
     }
 
     var hasSupplementalRow: Bool {
-        filter != .all && filter != .recurring && filter != .upcoming
+        filter != .all && filter != .recurring && filter != .upcoming && (filter != .tag || tagFilter != nil)
     }
 
     @AppStorage("incomeTracking", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var incomeTracking: Bool = true
@@ -67,6 +67,9 @@ struct LogView: View {
     // filters
     @State var categoryFilter: CategorySlice?
     @State var accountFilter: AccountChoice = .main
+    @State private var tagFilter: NoteTag?
+    /// Every tag and its total, kept only while the tag filter or search shows them.
+    @State private var tagSummaries: [NoteTags.Summary] = []
     @State private var showDateMenu = false
     @State private var dateFrame = ChartTimeFrame.day
     @State private var dateStart: Date?
@@ -139,13 +142,14 @@ struct LogView: View {
         } else {
             ZStack {
                 ScrollView(showsIndicators: false) {
-                    LogListContent(filter: filter, category: categoryFilter, account: accountFilter, dateFilter: dateFilter, entryKind: entryKind, showCents: showCents, dataVersion: dataVersion)
+                    LogListContent(filter: filter, category: categoryFilter, account: accountFilter, tag: tagFilter, dateFilter: dateFilter, entryKind: entryKind, showCents: showCents, dataVersion: dataVersion)
                         .equatable()
                         .environment(\.showsAccountNames, !accounts.isEmpty)
                         .environment(\.filterLogToAccount, filterLog(to:))
                         .onChange(of: filter) { newValue in
                             // Coming back to the category filter starts from the first category again.
                             if newValue != .category { categoryFilter = nil }
+                            refreshTags()
                         }
                         .pullToSearch(pullToSearch, onTrigger: startSearch)
                 }
@@ -165,9 +169,18 @@ struct LogView: View {
                                     .padding(.horizontal, 20)
                                     .padding(.bottom, 8)
                             }
-                            FilteredSearchView(query: searchResults)
-                                .environment(\.showsAccountNames, !accounts.isEmpty)
-                                .padding(.horizontal, 20)
+                            let tags = tagSuggestions(for: searchResults.text)
+                            ForEach(tags) { summary in
+                                TagSearchSuggestion(summary: summary, currency: currency, showCents: showCents) { filterLog(to: summary.tag) }
+                                    .padding(.horizontal, 20)
+                                    .padding(.bottom, 8)
+                            }
+                            // A # on its own lists the tags. Every tagged log under them would only be in the way.
+                            if tags.isEmpty || searchResults.text.count > 1 {
+                                FilteredSearchView(query: searchResults)
+                                    .environment(\.showsAccountNames, !accounts.isEmpty)
+                                    .padding(.horizontal, 20)
+                            }
                         } else {
                             EmptyStateView(systemImage: "magnifyingglass", title: "Search by note, category, amount or date")
                                 .fillsScrollViewport()
@@ -215,6 +228,7 @@ struct LogView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextObjectsDidChange, object: moc)) { _ in
                 dataVersion &+= 1
+                refreshTags()
             }
             .onChange(of: launchSearch) { requested in
                 if requested {
@@ -235,6 +249,14 @@ struct LogView: View {
                    let account = accounts.first(where: { $0.wrappedName == arguments[index + 1] }) {
                     accountFilter = .account(account)
                     filter = .account
+                }
+                // `-logTag <name>` opens the log filtered to that tag, and `-logSearch <text>` searches it.
+                if let index = arguments.firstIndex(of: "-logTag"), index + 1 < arguments.count {
+                    filterLog(to: NoteTag(arguments[index + 1]))
+                }
+                if let index = arguments.firstIndex(of: "-logSearch"), index + 1 < arguments.count {
+                    startSearch()
+                    searchQuery = arguments[index + 1]
                 }
                 // `-adjustBalance main|<name>` opens the balance adjustment sheet for Main or that account, for screenshots.
                 if let index = arguments.firstIndex(of: "-adjustBalance"), index + 1 < arguments.count {
@@ -284,6 +306,35 @@ struct LogView: View {
         }
     }
 
+    func filterLog(to tag: NoteTag) {
+        if searchMode { endSearch() }
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
+            tagFilter = tag
+            filter = .tag
+        }
+    }
+
+    /// Tags starting with the search, with or without its #.
+    private func tagSuggestions(for query: String) -> [NoteTags.Summary] {
+        let isTag = NoteTags.startsTag(query)
+        let key = NoteTag(isTag ? String(query.dropFirst()) : query).key
+        guard isTag || !key.isEmpty else { return [] }
+        return tagSummaries.filter { $0.tag.key.hasPrefix(key) }
+    }
+
+    /// Reads the tags again while they're showing, and moves the filter on if its tag is gone.
+    private func refreshTags() {
+        guard filter == .tag || searchMode else {
+            tagFilter = nil
+            tagSummaries = []
+            return
+        }
+        tagSummaries = NoteTags.summaries(in: moc, converter: CurrencyConverter(mainCurrency: currency, rates: ExchangeRateStore.shared))
+        guard filter == .tag else { return }
+        // Spelled as it was last logged, not as it was picked.
+        tagFilter = (tagSummaries.first { $0.tag == tagFilter } ?? tagSummaries.first)?.tag
+    }
+
     /// Shows only `account`'s logs, as picking it in the account filter does.
     func filterLog(to account: AccountChoice) {
         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
@@ -312,6 +363,8 @@ struct LogView: View {
                         filterTagView(text: "filter-tag-category")
                     case .account:
                         filterTagView(text: "filter-tag-account")
+                    case .tag:
+                        filterTagView(text: "filter-tag-tag")
                     case .date:
                         filterTagView(text: "by date")
                     case .recurring:
@@ -434,6 +487,8 @@ struct LogView: View {
                     }
                 }
             }
+        case .tag:
+            TagFilterBar(selection: $tagFilter, summaries: tagSummaries, currency: currency, showCents: showCents)
         case .date:
             Group {
                 if let type = dateFrame.periodType {
@@ -482,6 +537,7 @@ struct LogView: View {
         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
             searchMode = true
         }
+        refreshTags()
         withAnimation(.easeOut(duration: 0.2).delay(0.12)) {
             searchFieldVisible = true
         }
@@ -614,6 +670,7 @@ struct LogListContent: View, Equatable {
     let filter: FilterType
     let category: CategorySlice?
     let account: AccountChoice
+    let tag: NoteTag?
     let dateFilter: LogDateFilter?
     let entryKind: EntryKind
     let showCents: Bool
@@ -627,7 +684,7 @@ struct LogListContent: View, Equatable {
                 LogInsightsView(showCents: showCents, dataVersion: dataVersion)
             }
 
-            TransactionsList(filter: filter, category: category, account: account, dateFilter: dateFilter, entryKind: entryKind)
+            TransactionsList(filter: filter, category: category, account: account, tag: tag, dateFilter: dateFilter, entryKind: entryKind)
                 .zIndex(0)
                 .padding(.horizontal, 20)
 
@@ -1477,6 +1534,7 @@ struct TransactionsList: View {
     var filter: FilterType
     var category: CategorySlice?
     var account: AccountChoice
+    var tag: NoteTag?
     var dateFilter: LogDateFilter?
     var entryKind: EntryKind
 
@@ -1505,6 +1563,13 @@ struct TransactionsList: View {
                 FilteredCategoryView(category: category)
             case .account:
                 FilteredAccountView(account: account)
+            case .tag:
+                if let tag {
+                    FilteredTagView(tag: tag)
+                } else {
+                    EmptyStateView(systemImage: "number", title: "No tags yet. Type # in a note to add one.")
+                        .fillsScrollViewport()
+                }
             case .date:
                 switch dateFilter {
                 case let .day(date):
@@ -1859,8 +1924,20 @@ struct SingleTransactionView: View {
     @EnvironmentObject var transactionManager: OverallTransactionManager
 
     @Environment(\.logAccount) private var logAccount
+    @Environment(\.logTag) private var logTag
     @Environment(\.showsAccountNames) private var showsAccountNames
     @Environment(\.selectsLogRows) private var selectsLogRows
+
+    /// The note's tags, which the title leaves out. In a tag's own list, only its others.
+    private var shownTags: [NoteTag] {
+        transaction.tags.filter { $0 != logTag }
+    }
+
+    private func tagText(_ tags: [NoteTag]) -> Text {
+        guard !tags.isEmpty else { return Text(verbatim: "") }
+        return Text(verbatim: " · ")
+            + Text(verbatim: tags.map(\.label).joined(separator: " ")).foregroundColor(Color.NoteTag.opacity(future ? 0.6 : 1))
+    }
 
     /// Shown on the side page beside the log, on a wide screen.
     var isSelected: Bool {
@@ -2005,7 +2082,7 @@ struct SingleTransactionView: View {
                         .foregroundColor(future ? Color.SubtitleText : Color.PrimaryText)
                         .lineLimit(1)
 
-                    Text(getSubtitle())
+                    (Text(getSubtitle()) + tagText(shownTags))
                         .font(.app(.subheadline, weight: .medium))
                         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                         .foregroundColor(future ? Color.EvenLighterText : Color.SubtitleText)
@@ -2114,7 +2191,7 @@ struct SingleTransactionView: View {
             }
             .offset(x: offset)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("\(transaction.displayTitle), \(accessibilityAmount), Transaction Category: \(transaction.wrappedCategoryName), Transaction made at \(timeConverterAccessibilityLabel(date: transaction.wrappedDate))"))
+            .accessibilityLabel(Text("\(transaction.displayTitle), \(accessibilityAmount), Transaction Category: \(transaction.wrappedCategoryName), Transaction made at \(timeConverterAccessibilityLabel(date: transaction.wrappedDate))") + Text(verbatim: shownTags.map { ", " + $0.label }.joined()))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
             .accessibilityValue(isCategorising ? Text("Choosing a category") : Text(verbatim: ""))
         }
@@ -2269,7 +2346,7 @@ struct SingleTransactionView: View {
     var accountSuffix: String {
         if transaction.isBalanceAdjustment {
             // Titled "Balance adjustment" unless it has a note, which then comes first.
-            let hasNote = !transaction.wrappedNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            let hasNote = !transaction.noteWithoutTags.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             var suffix = hasNote && !swapTimeLabel ? " · " + String(localized: "Balance adjustment") : ""
             if showsAccountNames, logAccount == nil {
                 suffix += " · " + transaction.accountName
@@ -2279,7 +2356,7 @@ struct SingleTransactionView: View {
 
         if transaction.isTransfer {
             // A transfer without a note is already titled with its accounts.
-            let hasNote = !transaction.wrappedNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            let hasNote = !transaction.noteWithoutTags.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             guard hasNote, let title = transaction.transferTitle else { return "" }
             return " · " + title
         }

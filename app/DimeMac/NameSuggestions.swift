@@ -120,7 +120,7 @@ private struct NameSuggestionsModifier: ViewModifier {
         let rows = data.getSuggestedNotes(searchQuery: query, category: category, income: form.draft.kind == .income)
             .prefix(NameSuggestions.limit)
             .map { transaction in
-                NameSuggestion(id: transaction.objectID, name: transaction.wrappedNote, amount: transaction.wrappedAmount,
+                NameSuggestion(id: transaction.objectID, name: transaction.noteWithoutTags, amount: transaction.wrappedAmount,
                                currency: (transaction.currencyCode ?? CurrencyConverter.currentMainCurrency()).uppercased(),
                                categoryID: transaction.category?.objectID, emoji: transaction.category?.wrappedEmoji)
             }

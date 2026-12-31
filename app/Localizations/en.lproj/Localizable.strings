@@ -1741,6 +1741,16 @@
 "This view has lost its filters" = "This view has lost its filters";
 "The accounts or categories it showed were deleted." = "The accounts or categories it showed were deleted.";
 "Keep the Log or Insights with the filters and dates you use often" = "Keep the Log or Insights with the filters and dates you use often";
+"by tag" = "by tag";
+"filter-tag-tag" = "by tag";
+"Tag" = "Tag";
+"New tag" = "New tag";
+"Add a tag" = "Add a tag";
+"or search past transactions" = "or search past transactions";
+"No logs with this tag" = "No logs with this tag";
+"No tags yet. Type # in a note to add one." = "No tags yet. Type # in a note to add one.";
+"Previous Tag" = "Previous Tag";
+"Next Tag" = "Next Tag";
 "Ends" = "Ends";
 "repeat-ends-never" = "Never";
 "Last payment" = "Last payment";
