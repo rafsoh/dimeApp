@@ -112,6 +112,12 @@ final class TransactionForm: ObservableObject {
         draft = start
     }
 
+    /// Types the # that starts a tag, unless there's one waiting for its name.
+    func startTag() {
+        guard !NoteTags.startsTag(NoteTags.lastWord(of: draft.name)) else { return }
+        draft.name += (draft.name.isEmpty || draft.name.last?.isWhitespace == true ? "" : " ") + "#"
+    }
+
     /// Drops every change, for Esc on a row edited in place.
     func discard() { draft = original }
 
@@ -259,7 +265,7 @@ final class TransactionForm: ObservableObject {
         let before = TransferState(editing, data: data)
         var inserted: [Transaction] = []
         data.saveTransfer(editing: editing, from: model.choice(forKey: draft.accountKey), to: to, amount: amount, currencyCode: currency,
-                          date: draft.date, note: draft.name, repeatType: draft.repeatType, repeatCoefficient: draft.repeatEvery, repeatEnd: draft.repeatEnd) { inserted.append($0) }
+                          date: draft.date, note: draft.name.trimmingCharacters(in: .whitespacesAndNewlines), repeatType: draft.repeatType, repeatCoefficient: draft.repeatEvery, repeatEnd: draft.repeatEnd) { inserted.append($0) }
         model.editedTransfer(editing, before: before, inserted: inserted, undoManager: undoManager)
         model.refreshRatesIfForeign(currency)
         return true
@@ -320,11 +326,13 @@ final class TransactionForm: ObservableObject {
     private func saveNew(amount: Double, model: MacModel, data: DataController, undoManager: UndoManager?) {
         let currency = currency
         let account = model.choice(forKey: draft.accountKey)
+        // Picking a tag leaves a space after it.
+        let name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         // Repeats already due, logged along with a backdated one. Undo takes them away too.
         var repeats: [Transaction] = []
         if draft.kind == .transfer {
             let legs = data.saveTransfer(from: account, to: model.choice(forKey: draft.toAccountKey), amount: amount,
-                                         currencyCode: currency, date: draft.date, note: draft.name,
+                                         currencyCode: currency, date: draft.date, note: name,
                                          repeatType: draft.repeatType, repeatCoefficient: draft.repeatEvery, repeatEnd: draft.repeatEnd) { repeats.append($0) }
             data.save()
             model.show(legs.outgoing)
@@ -332,7 +340,7 @@ final class TransactionForm: ObservableObject {
             model.added([legs.outgoing] + repeats.filter { !$0.income }, undoManager: undoManager, actionName: String(localized: "New Transfer"))
         } else {
             let isIncome = draft.kind == .income
-            let transaction = data.newTransaction(note: draft.name, category: category, income: isIncome, amount: amount,
+            let transaction = data.newTransaction(note: name, category: category, income: isIncome, amount: amount,
                                                   currencyCode: currency, account: account.account, date: draft.date,
                                                   repeatType: draft.repeatType, repeatCoefficient: draft.repeatEvery, repeatEnd: draft.repeatEnd, delay: false) { repeats.append($0) }
             AccountPreferences.record(account)

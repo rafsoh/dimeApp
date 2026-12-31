@@ -2,8 +2,8 @@
 //  Filters.swift
 //  DimeMac
 //
-//  What the Log or Insights is narrowed to: any number of accounts and categories, an amount range and days of the
-//  week. A transaction has to pass every kind that's set, and any one choice within a kind. The period isn't one of
+//  What the Log or Insights is narrowed to: any number of accounts, categories and tags, an amount range and days
+//  of the week. A transaction has to pass every kind that's set, and any one choice within a kind. The period isn't one of
 //  them. Kept free of SwiftUI and the model, so the tests can check it.
 //
 
@@ -20,11 +20,13 @@ enum CategoryFilter: Hashable {
 }
 
 struct Filters: Equatable {
-    enum Kind: CaseIterable { case accounts, categories, amount, weekdays }
+    enum Kind: CaseIterable { case accounts, categories, tags, amount, weekdays }
 
     /// AccountChoice keys.
     var accounts: Set<String> = []
     var categories: Set<CategoryFilter> = []
+    /// NoteTag keys: "japan" for #Japan.
+    var tags: Set<String> = []
     /// In the main currency, whichever way the money went.
     var minimum: Double?
     var maximum: Double?
@@ -37,6 +39,7 @@ struct Filters: Equatable {
         switch kind {
         case .accounts: return !accounts.isEmpty
         case .categories: return !categories.isEmpty
+        case .tags: return !tags.isEmpty
         case .amount: return minimum != nil || maximum != nil
         case .weekdays: return !weekdays.isEmpty
         }
@@ -46,6 +49,7 @@ struct Filters: Equatable {
         switch kind {
         case .accounts: accounts = []
         case .categories: categories = []
+        case .tags: tags = []
         case .amount: (minimum, maximum) = (nil, nil)
         case .weekdays: weekdays = []
         }
@@ -76,6 +80,10 @@ struct Filters: Equatable {
 
     mutating func toggle(account key: String) {
         if accounts.remove(key) == nil { accounts.insert(key) }
+    }
+
+    mutating func toggle(tag key: String) {
+        if tags.remove(key) == nil { tags.insert(key) }
     }
 
     mutating func toggle(weekday: Int) {

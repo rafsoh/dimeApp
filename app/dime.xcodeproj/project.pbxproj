@@ -103,6 +103,9 @@
 		C4B1D2E3F4A5061728394A02 /* BudgetDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394A01 /* BudgetDraft.swift */; };
 		C4B1D2E3F4A5061728394B02 /* CategoryManagement.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394B01 /* CategoryManagement.swift */; };
 		C4B1D2E3F4A5061728394A03 /* BudgetDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394A01 /* BudgetDraft.swift */; };
+		C4B1D2E3F4A5061728395D34 /* LocalOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D33 /* LocalOrder.swift */; };
+		C4B1D2E3F4A5061728395D35 /* LocalOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D33 /* LocalOrder.swift */; };
+		C4B1D2E3F4A5061728395D37 /* ReorderableRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D36 /* ReorderableRows.swift */; };
 		C4B1D2E3F4A5061728394B03 /* CategoryManagement.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394B01 /* CategoryManagement.swift */; };
 		C4B1D2E3F4A5061728394A05 /* BudgetSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394A04 /* BudgetSheet.swift */; };
 		C4B1D2E3F4A5061728394B07 /* CategoriesSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728394B06 /* CategoriesSettings.swift */; };
@@ -624,6 +627,8 @@
 		A1B2C3D4E5F60718293A4B01 /* AmountInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmountInput.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B04 /* AmountInputTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmountInputTests.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394A01 /* BudgetDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetDraft.swift; sourceTree = "<group>"; };
+		C4B1D2E3F4A5061728395D33 /* LocalOrder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalOrder.swift; sourceTree = "<group>"; };
+		C4B1D2E3F4A5061728395D36 /* ReorderableRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReorderableRows.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394B01 /* CategoryManagement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryManagement.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394A04 /* BudgetSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetSheet.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728394B06 /* CategoriesSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoriesSettings.swift; sourceTree = "<group>"; };
@@ -1344,6 +1349,7 @@
 				C4B1D2E3F4A5061728395C11 /* NotificationScheduler.swift */,
 				C4B1D2E3F4A5061728395D01 /* ExportCSV.swift */,
 				C4B1D2E3F4A5061728394A01 /* BudgetDraft.swift */,
+				C4B1D2E3F4A5061728395D33 /* LocalOrder.swift */,
 				C4B1D2E3F4A5061728394B01 /* CategoryManagement.swift */,
 				823A3BD58AB1C6E3436CF9FC /* Accounts.swift */,
 				C4B1D2E3F4A5061728397035 /* PeriodStarts.swift */,
@@ -1725,6 +1731,7 @@
 				B7C1D2E3F4A50617283A5B30 /* TransactionForm.swift */,
 				4BA3C58F1E9BB0DFBD7446CB /* InsightsPage.swift */,
 				E4AC14F9028387B0A9E84CDB /* PlanPage.swift */,
+				C4B1D2E3F4A5061728395D36 /* ReorderableRows.swift */,
 				EBDEE881D544A5C56A7BCD43 /* AccountsPage.swift */,
 				BAD385B44E05B5BB54923F03 /* SettingsView.swift */,
 				9884C8F3361FAE6697906527 /* QuickAddView.swift */,
@@ -2407,6 +2414,7 @@
 				A1B2C3D4E5F60718293A4B02 /* AmountInput.swift in Sources */,
 				B7C1D2E3F4A50617283A5B21 /* CalendarInput.swift in Sources */,
 				C4B1D2E3F4A5061728394A02 /* BudgetDraft.swift in Sources */,
+				C4B1D2E3F4A5061728395D34 /* LocalOrder.swift in Sources */,
 				C4B1D2E3F4A5061728394B02 /* CategoryManagement.swift in Sources */,
 				FE601A583AA09DF87A1AB05E /* AutoCategoryQueue.swift in Sources */,
 				7563F4F2D3E6E6F64F82694D /* AutoCategoryGlimmer.swift in Sources */,
@@ -2709,6 +2717,8 @@
 				A1B2C3D4E5F60718293A4B03 /* AmountInput.swift in Sources */,
 				B7C1D2E3F4A50617283A5B22 /* CalendarInput.swift in Sources */,
 				C4B1D2E3F4A5061728394A03 /* BudgetDraft.swift in Sources */,
+				C4B1D2E3F4A5061728395D35 /* LocalOrder.swift in Sources */,
+				C4B1D2E3F4A5061728395D37 /* ReorderableRows.swift in Sources */,
 				C4B1D2E3F4A5061728394B03 /* CategoryManagement.swift in Sources */,
 				0FB29E14770FAB88A686BD6E /* WidgetConfiguration.intentdefinition in Sources */,
 				4DB12D708F945B1A7479BEF9 /* DimeMacApp.swift in Sources */,

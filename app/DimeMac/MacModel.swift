@@ -138,6 +138,17 @@ final class MacModel: ObservableObject {
     /// What each view adds up to, until something changes.
     var viewAmounts: (revision: Int, views: [SavedView], amounts: [UUID: ViewAmount])?
 
+    /// Every tag in use, until something changes.
+    private var knownTags: (revision: Int, tags: [NoteTag])?
+
+    /// Every tag in use, the one logged last first.
+    var tags: [NoteTag] {
+        if let knownTags, knownTags.revision == revision { return knownTags.tags }
+        let tags = NoteTags.all(in: context)
+        knownTags = (revision, tags)
+        return tags
+    }
+
     // MARK: Back and forward
 
     /// A page and everything that decides what it shows.
@@ -648,34 +659,36 @@ final class MacModel: ObservableObject {
     struct BudgetFigures {
         let total: Double
         let spent: Double
+        /// What rolled over, in `total` already. Nil when it doesn't roll over.
+        var carry: Double?
         var left: Double { total - spent }
         var isOver: Bool { spent > total }
     }
 
     func figures(for budget: Budget) -> BudgetFigures {
-        let carry = data.rolloverCarryIn(for: budget, category: budget.category, at: budget.startDate ?? .now) ?? 0
-        let total = budget.amount + carry
+        let carry = data.rolloverCarryIn(for: budget, category: budget.category, at: budget.startDate ?? .now)
+        let total = budget.amount + (carry ?? 0)
         // The leftover already counts the carry.
-        return BudgetFigures(total: total, spent: total - data.budgetLeftover(budget: budget).value)
+        return BudgetFigures(total: total, spent: total - data.budgetLeftover(budget: budget).value, carry: carry)
     }
 
     /// A group's budget this period, and what each of its categories spent, largest first.
     func figures(for budget: GroupBudget, members: [Category]) -> (figures: BudgetFigures, split: [(category: Category, spent: Double)]) {
-        let carry = data.rolloverCarryIn(for: budget, scope: .members(members), at: budget.startDate ?? .now) ?? 0
-        let total = budget.amount + carry
+        let carry = data.rolloverCarryIn(for: budget, scope: .members(members), at: budget.startDate ?? .now)
+        let total = budget.amount + (carry ?? 0)
         var spent: [NSManagedObjectID: Double] = [:]
         let transactions = data.results(for: data.fetchRequestForGroupBudgetTransactions(budget: budget, members: members))
         for transaction in transactions {
             if let category = transaction.category { spent[category.objectID, default: 0] += value(transaction) }
         }
         let split = members.map { (category: $0, spent: spent[$0.objectID] ?? 0) }.sorted { $0.spent > $1.spent }
-        return (BudgetFigures(total: total, spent: transactions.total(using: data.currencyConverter).value), split)
+        return (BudgetFigures(total: total, spent: transactions.total(using: data.currencyConverter).value, carry: carry), split)
     }
 
     func figures(for budget: MainBudget) -> BudgetFigures {
-        let carry = data.rolloverCarryIn(for: budget, category: nil, at: budget.startDate ?? .now) ?? 0
-        let total = budget.amount + carry
-        return BudgetFigures(total: total, spent: total - data.budgetLeftover(overallBudget: budget).value)
+        let carry = data.rolloverCarryIn(for: budget, category: nil, at: budget.startDate ?? .now)
+        let total = budget.amount + (carry ?? 0)
+        return BudgetFigures(total: total, spent: total - data.budgetLeftover(overallBudget: budget).value, carry: carry)
     }
 
     // MARK: Accounts
@@ -732,7 +745,7 @@ final class MacModel: ObservableObject {
     }
 
     func title(_ transaction: Transaction) -> String {
-        if transaction.isTransfer, let title = transaction.transferTitle, transaction.wrappedNote.isEmpty {
+        if transaction.isTransfer, let title = transaction.transferTitle, transaction.noteWithoutTags.isEmpty {
             return title
         }
         return transaction.displayTitle
@@ -781,6 +794,8 @@ final class MacModel: ObservableObject {
         return { [self] in
             ($0.category.map { grouped.contains($0.objectID) } ?? false)
                 || title($0).localizedCaseInsensitiveContains(query)
+                // Its tags too, which the title leaves out.
+                || $0.wrappedNote.localizedCaseInsensitiveContains(query)
                 || $0.wrappedCategoryName.localizedCaseInsensitiveContains(query)
                 || accountLabel($0).localizedCaseInsensitiveContains(query)
         }

@@ -64,6 +64,37 @@ struct CurrencySymbolButton: View {
     }
 }
 
+/// A currency as a field in a sheet: its name and code, opening the same list.
+struct CurrencyField: View {
+    @Binding var code: String
+    let suggested: [String]
+    @State private var showsList = false
+
+    var body: some View {
+        let name = Locale.current.localizedString(forCurrencyCode: code) ?? code
+        Button { showsList.toggle() } label: {
+            FieldBox(isFocused: showsList) {
+                Text(verbatim: "\(name) (\(code))").foregroundStyle(DM.ink).lineLimit(1)
+                Spacer(minLength: 4)
+                DimeIcon("chevron.down", size: 12).foregroundStyle(DM.secondary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Currency, \(name)"))
+        .accessibilityIdentifier("currencyField")
+        .clickProbe("currencyField")
+        .floatingPanel(isPresented: $showsList) {
+            CurrencyList(selection: code, suggested: suggested) { picked in
+                showsList = false
+                code = picked.uppercased()
+            } onCancel: {
+                showsList = false
+            }
+        }
+    }
+}
+
 struct CurrencyList: View {
     let selection: String
     let suggested: [String]
@@ -193,6 +224,7 @@ struct CurrencyList: View {
         .buttonStyle(.plain)
         .onHover { if $0 { highlighted = row.code } }
         .accessibilityIdentifier("currency-\(row.code)")
+        .clickProbe("currency-\(row.code)")
         .accessibilityAddTraits(row.code == selection ? .isSelected : [])
     }
 }

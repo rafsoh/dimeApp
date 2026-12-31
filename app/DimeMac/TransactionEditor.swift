@@ -65,6 +65,20 @@ struct TransactionEditor: View {
                 .focused($focus, equals: .name)
                 .nameSuggestions(for: form, isActive: focus == .name)
                 .accessibilityIdentifier("name")
+                // Beside the field: with the chips below it, they'd need a second line.
+                .padding(.trailing, DM.controlHeight)
+                .overlay(alignment: .trailing) {
+                    IconButton(symbol: "number", help: String(localized: "Add a tag")) {
+                        form.startTag()
+                        focus = .name
+                        // The field selects all its text when it gets the keyboard, and the next key would replace it.
+                        FieldEditor.settle { focus == .name }
+                    }
+                    .accessibilityIdentifier("addTag")
+                    .clickProbe("addTag")
+                    // Its icon, not its hover fill, ends where the buttons below do.
+                    .padding(.trailing, -(DM.controlHeight - 16) / 2)
+                }
                 .padding(.top, 4)
 
             ViewThatFits(in: .horizontal) {
@@ -128,9 +142,9 @@ struct TransactionEditor: View {
                 CategorySheet(fixedIncome: form.draft.kind == .income, onSave: { form.draft.categoryID = $0.objectID })
                     .environmentObject(data)
             case .account:
-                NewAccountSheet(onAdd: { form.draft.accountKey = $0.key }).environmentObject(data).environmentObject(model)
+                AccountSheet(onAdd: { form.draft.accountKey = $0.key }).environmentObject(data).environmentObject(model)
             case .toAccount:
-                NewAccountSheet(onAdd: { form.draft.toAccountKey = $0.key }).environmentObject(data).environmentObject(model)
+                AccountSheet(onAdd: { form.draft.toAccountKey = $0.key }).environmentObject(data).environmentObject(model)
             }
         }
     }
@@ -173,7 +187,7 @@ struct TransactionEditor: View {
         if form.draft.kind == .transfer {
             AccountChip(label: String(localized: "From"), accounts: form.accounts, key: $form.draft.accountKey) { creating = .account }
                 .accessibilityIdentifier("editorAccount")
-            Image(systemName: "arrow.forward").font(.system(size: 11, weight: .semibold)).foregroundStyle(DM.secondary).accessibilityHidden(true)
+            SwapAccountsButton(draft: $form.draft)
             AccountChip(label: String(localized: "To"), accounts: form.accounts, key: $form.draft.toAccountKey) { creating = .toAccount }
                 .accessibilityIdentifier("editorToAccount")
         } else {

@@ -83,7 +83,7 @@ struct QuickAddView: View {
             case .category:
                 CategorySheet(fixedIncome: income, close: { creating = nil }, onSave: { categoryID = $0.objectID })
             case .account:
-                NewAccountSheet(close: { creating = nil }, onAdd: { pickedAccount = $0.key })
+                AccountSheet(close: { creating = nil }, onAdd: { pickedAccount = $0.key })
             case nil:
                 form
             }

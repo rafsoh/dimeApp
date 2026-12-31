@@ -103,7 +103,7 @@ struct AccountsPage: View {
             }
         }
         .onAppear { DispatchQueue.main.async { tableFocused = true } }
-        .sheet(isPresented: $showsNewAccount) { NewAccountSheet().environmentObject(data).environmentObject(model) }
+        .sheet(isPresented: $showsNewAccount) { AccountSheet().environmentObject(data).environmentObject(model) }
         .sheet(item: $newGoal) { request in
             SavingsSheet(isDebt: request.isDebt).environmentObject(data).environmentObject(model)
         }
@@ -111,7 +111,7 @@ struct AccountsPage: View {
             if case let .account(account) = choice, account.isGoal || account.isDebt {
                 SavingsSheet(editing: account).environmentObject(data).environmentObject(model)
             } else {
-                EditAccountSheet(choice: choice).environmentObject(data).environmentObject(model)
+                AccountSheet(editing: choice).environmentObject(data).environmentObject(model)
             }
         }
         .sheet(item: $deleting) { account in
@@ -591,7 +591,7 @@ private struct AccountTableRow: View {
             if !isShort {
                 Button("Show in Log") { model.showInLog(account: line.id) }.buttonStyle(SecondaryButtonStyle())
             }
-            Button("Edit", action: onEdit).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("editAccount")
+            Button("Edit", action: onEdit).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("editAccount").clickProbe("editAccount")
             if let onAdjust {
                 Button("Adjust Balance", action: onAdjust).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("adjustBalance")
             }
@@ -643,7 +643,10 @@ private struct AccountTableRow: View {
     }
 }
 
-struct NewAccountSheet: View {
+/// Adds an account, or changes one's name, icon and currency, as the iPhone's account editor does.
+struct AccountSheet: View {
+    /// The account being changed, or nil for a new one.
+    var editing: AccountChoice?
     /// Closes it where it isn't a sheet, as in the menu bar.
     var close: (() -> Void)?
     /// Called with the new account instead of selecting it on the Accounts page, such as by the transaction editor.
@@ -652,31 +655,102 @@ struct NewAccountSheet: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
+    /// Picked here. Until one is, a new account's icon suits its name, as on the iPhone.
+    @State private var pickedSymbol: String?
+    /// Picked here, or the account's own when it opened.
+    @State private var pickedCurrency: String?
+    @State private var asksToConvert = false
+    @State private var isGone = false
+
+    private var symbol: String { pickedSymbol ?? AccountIcons.guess(for: name) }
+    private var currency: String { pickedCurrency ?? model.mainCurrency.uppercased() }
+    private var isMain: Bool { editing == .main }
+
+    /// Main can go back to having no name of its own.
+    private var canSave: Bool {
+        if isMain, name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
+        return data.accountNameCheck(name, editing: editing) == .none
+    }
+
+    private var problem: String? {
+        if isGone { return String(localized: "This was deleted on another device.") }
+        return data.accountNameCheck(name, editing: editing) == .duplicateName ? String(localized: "You already have an account with this name.") : nil
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("New Account").dmText(.heading)
-            BoxedTextField(placeholder: String(localized: "Name, such as Savings or Card"), text: $name, startsFocused: true)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(editing.map { String(localized: "Edit \($0.name)") } ?? String(localized: "New Account")).dmText(.heading)
+            BoxedTextField(placeholder: isMain ? MainAccount.defaultName : String(localized: "Name, such as Savings or Card"), text: $name, startsFocused: true)
+                .accessibilityIdentifier("accountName")
+                .padding(.top, 16)
             // Its line is always kept, so the sheet doesn't jump when it appears.
-            Text("You already have an account with this name.").dmText(.detail).foregroundStyle(DM.over)
-                .opacity(data.accountNameCheck(name) == .duplicateName ? 1 : 0)
-                .accessibilityHidden(data.accountNameCheck(name) != .duplicateName)
-            HStack {
+            Text(problem ?? " ").dmText(.detail).foregroundStyle(DM.over)
+                .padding(.top, 4)
+                .accessibilityHidden(problem == nil)
+            AccountIconGrid(selection: symbol) { pickedSymbol = $0 }
+                .padding(.top, 8)
+            // Main is always in the main currency.
+            if !isMain {
+                HStack(spacing: 12) {
+                    Text("Currency").dmText(.body).foregroundStyle(DM.secondary)
+                    CurrencyField(code: Binding(get: { currency }, set: { pickedCurrency = $0 }), suggested: [model.mainCurrency])
+                }
+                .padding(.top, 16)
+            }
+            HStack(spacing: 8) {
                 Spacer()
                 Button("Cancel", action: finish).buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
-                Button("Add Account") {
-                    let account = data.addAccount(named: name.trimmingCharacters(in: .whitespaces))
-                    MacCurrency.stamp(account, with: model.mainCurrency)
-                    data.save()
-                    if let onAdd { onAdd(account) } else { model.selectedAccountKey = account.key }
-                    finish()
+                Button(editing == nil ? "Add Account" : "Save") {
+                    if canConvert { asksToConvert = true } else { save(converting: false) }
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 .keyboardShortcut(.defaultAction)
-                .disabled(data.accountNameCheck(name) != .none)
+                .disabled(!canSave)
+                .accessibilityIdentifier("saveAccount")
             }
+            .padding(.top, 20)
         }
-        .dmSheet(width: 360)
+        .dmSheet(width: 380)
+        .confirmationDialog(Text("Currency"), isPresented: $asksToConvert, titleVisibility: .visible) {
+            Button("Convert to \(currency)") { save(converting: true) }
+            Button("Keep the Same Amounts") { save(converting: false) }
+            Button("Cancel", role: .cancel) {}
+        }
+        .onAppear {
+            guard let editing, pickedCurrency == nil else { return }
+            name = editing.name
+            pickedSymbol = editing.symbol
+            pickedCurrency = model.currency(of: editing).uppercased()
+        }
+    }
+
+    /// Whether a new currency could convert what Dime keeps for the account itself, as on the iPhone. Its
+    /// transactions keep their own currencies. With no rate there's nothing to convert with.
+    private var canConvert: Bool {
+        guard let account = editing?.account, !account.isGone else { return false }
+        let previous = account.currency(mainCurrency: model.mainCurrency)
+        guard previous.uppercased() != currency,
+              account.startingBalance != 0 || account.targetAmount != 0 || account.paymentAmount != 0 else { return false }
+        return model.converter.rate(from: previous, to: currency, on: .now) != nil
+    }
+
+    private func save(converting: Bool) {
+        guard canSave else { return }
+        if let editing {
+            guard editing.account?.isGone != true else {
+                isGone = true
+                return
+            }
+            data.renameAccount(editing, to: name, symbol: symbol)
+            data.setCurrency(currency, of: editing, convertingStoredAmounts: converting)
+        } else {
+            let account = data.addAccount(named: name, symbol: symbol)
+            data.setCurrency(currency, of: .account(account))
+            MacCurrency.stamp(account, with: model.mainCurrency)
+            data.save()
+            if let onAdd { onAdd(account) } else { model.selectedAccountKey = account.key }
+        }
+        finish()
     }
 
     private func finish() {
@@ -684,55 +758,45 @@ struct NewAccountSheet: View {
     }
 }
 
-/// Renames an account and picks its icon, the same two things the iPhone's account editor changes.
-struct EditAccountSheet: View {
-    let choice: AccountChoice
-    @EnvironmentObject private var data: DataController
-    @Environment(\.dismiss) private var dismiss
-    @State private var name = ""
-    @State private var symbol = ""
-
-    static let symbols = ["wallet.bifold", "creditcard", "banknote", "building.columns", "airplane", "house",
-                          "car", "cart", "gift", "briefcase", "graduationcap", "heart"]
+/// Every account icon, as on the iPhone, with one it doesn't list, such as an emoji, first.
+struct AccountIconGrid: View {
+    let selection: String
+    let onPick: (String) -> Void
+    /// The one it opened with stays listed after another is picked.
+    @State private var original: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Edit \(choice.name)").dmText(.heading)
-            BoxedTextField(placeholder: String(localized: "Name"), text: $name, startsFocused: true)
-            if data.accountNameCheck(name, editing: choice) == .duplicateName {
-                Text("You already have an account with this name.").dmText(.detail).foregroundStyle(DM.over)
-            }
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(36), spacing: 8), count: 6), alignment: .leading, spacing: 8) {
-                ForEach(Self.symbols, id: \.self) { item in
-                    Button {
-                        symbol = item
-                    } label: {
-                        DimeIcon(item, size: 16)
-                            .foregroundStyle(symbol == item ? DM.inkReversed : DM.secondary)
-                            .frame(width: 36, height: 32)
-                            .background(symbol == item ? DM.ink : DM.fillOnCard, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        let extra = [original ?? selection].filter { !AccountIcons.all.contains($0) }
+        let items = extra + AccountIcons.all
+        // Three rows either way, so nothing below moves.
+        let columns = extra.isEmpty ? 8 : 9
+        // Not a lazy grid: inside a sheet's grid of fields that takes one row's height and draws over its neighbours.
+        VStack(spacing: 6) {
+            ForEach(Array(stride(from: 0, to: items.count, by: columns)), id: \.self) { start in
+                HStack(spacing: 6) {
+                    ForEach(start ..< start + columns, id: \.self) { index in
+                        if index < items.count { button(items[index]) } else { Color.clear.frame(maxWidth: .infinity).frame(height: 32) }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(item)
                 }
             }
-            HStack {
-                Spacer()
-                Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
-                Button("Save") {
-                    data.renameAccount(choice, to: name, symbol: symbol.isEmpty ? nil : symbol)
-                    dismiss()
-                }
-                .buttonStyle(PrimaryButtonStyle())
-                .keyboardShortcut(.defaultAction)
-                .disabled(data.accountNameCheck(name, editing: choice) != .none)
-            }
         }
-        .dmSheet(width: 360)
-        .onAppear {
-            name = choice.name
-            symbol = choice.symbol
+        .onAppear { if original == nil { original = selection } }
+    }
+
+    private func button(_ item: String) -> some View {
+        let isOn = selection == item
+        return Button { onPick(item) } label: {
+            AccountSymbol(symbol: item)
+                .foregroundStyle(isOn ? DM.inkReversed : DM.secondary)
+                .frame(maxWidth: .infinity)
+                .frame(height: 32)
+                .background(isOn ? DM.ink : DM.fillOnCard, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(item)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .clickProbe("accountIcon-\(item)")
     }
 }
 
