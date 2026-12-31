@@ -88,6 +88,13 @@ struct HomeView: View {
     @State private var tabBarTop: CGFloat?
 
     @State private var addTransaction = false
+
+    /// Whether the + button shows on iPad and the Duo: Settings and its pages have nothing to log, and buttons of
+    /// their own at the bottom.
+    private var showsLargeAddButton: Bool {
+        currentTab != "Settings"
+    }
+
     @State private var usesVerticalBar = false
 
     // iPad and the unfolded Duo.
@@ -179,7 +186,7 @@ struct HomeView: View {
                 Tab("Settings", image: "Settings", value: "Settings") { tabContent { SettingsView() } }
 
                 // The prominent role sets the add button apart from the tabs in the Duo's vertical bar.
-                if usesVerticalBar {
+                if usesVerticalBar && showsLargeAddButton {
                     Tab("Add New Transaction", systemImage: "plus", value: Self.addTab, role: .prominent) {
                         Color.PrimaryBackground
                     }
@@ -276,6 +283,10 @@ struct HomeView: View {
             if largeScreen.sidebar != nil && !showsReceiptCamera {
                 FloatingAddButton(action: startNewTransaction)
                     .id(appFont)
+                    // Out of sight rather than removed, so ⌘N still works in Settings.
+                    .opacity(showsLargeAddButton ? 1 : 0)
+                    .allowsHitTesting(showsLargeAddButton)
+                    .accessibilityHidden(!showsLargeAddButton)
                     // Up and in from the corner, clear of iPadOS's window resize handle there.
                     .padding(.trailing, FloatingAddButton.trailingInset)
                     .padding(.bottom, 48)

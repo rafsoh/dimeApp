@@ -110,7 +110,7 @@ struct PlanHeader: View {
 
     @State private var showSectionMenu = false
 
-    /// Beside the iPad sidebar, a round + floats over every page for a new transaction, so this one says what it makes.
+    /// Beside the iPad sidebar, a round + floats over the page for a new transaction, so this one says what it makes.
     @Environment(\.largeScreen) private var largeScreen
 
     private var labelsNew: Bool {
