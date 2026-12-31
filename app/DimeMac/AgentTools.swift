@@ -75,7 +75,7 @@ final class AgentTools {
         let account: [String: Any] = ["type": "string", "description": "An existing account's name."]
         let id: [String: Any] = ["type": "string", "description": "From search_transactions."]
         let version: [String: Any] = ["type": "string", "description": "From the same search. It guards against changing something the user has edited since."]
-        let asks = " Dime asks the user first."
+        let asks = " Dime asks the user first, unless they gave this agent full access."
         func annotations(_ title: String, destructive: Bool, readOnly: Bool = false) -> [String: Any] {
             ["title": title, "readOnlyHint": readOnly, "destructiveHint": destructive, "idempotentHint": false, "openWorldHint": false]
         }
@@ -193,6 +193,10 @@ final class AgentTools {
             return try Self.result(of: request, .answered(AgentChanges.shared.answerInDemo(request, from: agent)))
         }
         #if DEBUG
+        if Self.isUndoCheck(name), let text = arguments["text"] as? String {
+            // How connecting edits an agent's settings file.
+            return ["text": (try? arguments["toml"] as? Bool == true ? AgentSetupFile.toml(text, key: "k") : AgentSetupFile.json(text, key: "k")) ?? "refused"]
+        }
         if Self.isUndoCheck(name), let entry = AgentChanges.shared.history.first(where: { !$0.isUndone }) {
             AgentChanges.shared.undo(entry)
             return ["undone": AgentChanges.shared.history.first { $0.id == entry.id }?.isUndone == true]
@@ -221,7 +225,7 @@ final class AgentTools {
     /// For the check of Undo, which otherwise needs a click in Settings. Not listed, only over made-up data, and never in a release.
     static func isUndoCheck(_ name: String) -> Bool {
         #if DEBUG
-        return name == "undo_newest" && MacDemo.isRequested
+        return ["undo_newest", "edit_setup"].contains(name) && MacDemo.isRequested
         #else
         return false
         #endif
@@ -245,7 +249,7 @@ final class AgentTools {
     static func request(_ name: String, _ arguments: [String: Any], from agent: ConnectedAgent) throws -> AgentRequest {
         guard let (action, list, known) = changes[name] else { throw AgentToolError("Unknown tool.") }
         guard agent.canWrite == true else {
-            throw AgentToolError("The user lets this agent read Dime, not change it. They can change that in Dime, in Settings, then Agents.")
+            throw AgentToolError("The user lets this agent read Dime, not change it. They can change that in Dime, on the Agents page.")
         }
         var rows = [arguments]
         if let list {

@@ -11,7 +11,12 @@ import CoreData
 import SwiftUI
 
 enum MacPage: String, CaseIterable, Identifiable {
-    case log, insights, plan, accounts
+    case log, insights, plan, accounts, agents
+
+    /// Agents is there once one is connected, or has changed something.
+    @MainActor static var shown: [MacPage] {
+        allCases.filter { $0 != .agents || !AgentList.shared.agents.isEmpty || !AgentChanges.shared.history.isEmpty }
+    }
 
     var id: String { rawValue }
 
@@ -21,6 +26,7 @@ enum MacPage: String, CaseIterable, Identifiable {
         case .insights: return String(localized: "Insights")
         case .plan: return String(localized: "Plan")
         case .accounts: return String(localized: "Accounts")
+        case .agents: return String(localized: "Agents")
         }
     }
 
@@ -30,6 +36,7 @@ enum MacPage: String, CaseIterable, Identifiable {
         case .insights: return "chart.bar.xaxis"
         case .plan: return "clock"
         case .accounts: return "creditcard"
+        case .agents: return "bolt"
         }
     }
 
@@ -39,6 +46,7 @@ enum MacPage: String, CaseIterable, Identifiable {
         case .insights: return "chart.bar.xaxis"
         case .plan: return "clock.fill"
         case .accounts: return "creditcard.fill"
+        case .agents: return "bolt.fill"
         }
     }
 
@@ -48,6 +56,8 @@ enum MacPage: String, CaseIterable, Identifiable {
         case .insights: return "2"
         case .plan: return "3"
         case .accounts: return "4"
+        // ⌘5 to ⌘9 are the saved views.
+        case .agents: return "0"
         }
     }
 }
@@ -781,7 +791,7 @@ final class MacModel: ObservableObject {
         switch page {
         case .log: return selectedTransactions
         case .insights: return transaction(with: insightsOpenID).map { [$0] } ?? []
-        case .plan, .accounts: return []
+        case .plan, .accounts, .agents: return []
         }
     }
 

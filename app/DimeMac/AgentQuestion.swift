@@ -102,7 +102,7 @@ private final class FirstClickHostingView: NSHostingView<AnyView> {
 }
 
 private struct AgentQuestionView: View {
-    static let width: CGFloat = 440
+    static let width: CGFloat = 480
 
     let onResize: (CGSize) -> Void
     @ObservedObject private var changes = AgentChanges.shared
@@ -136,27 +136,45 @@ private struct AgentQuestionContent: View {
     @State private var isReady = false
 
     var body: some View {
+        let looks = question.rows.map(\.look)
         VStack(alignment: .leading, spacing: 0) {
-            Text(question.title).dmText(.heading)
-            Text("Asked by \(question.agent.name). You can undo it in Settings, under Agents.")
-                .dmText(.detail).foregroundStyle(DM.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 4)
+            HStack(spacing: 12) {
+                AgentPicture(name: question.agent.name)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(question.title).dmText(.heading)
+                    Text("\(question.agent.name) is asking. You can undo it later.")
+                        .dmText(.detail).foregroundStyle(DM.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             if question.rows.count > 1 {
-                Text("\(question.rows.count) transactions").dmText(.detail).foregroundStyle(DM.secondary)
+                // How much it is comes first: no one reads 200 lines.
+                Text(verbatim: ([String(localized: "\(question.rows.count) transactions")] + AgentLook.summary(of: looks)).joined(separator: " · "))
+                    .dmText(.body, .medium).foregroundStyle(DM.ink).padding(.top, 16)
             }
             Group {
-                if question.rows.count > 6 {
-                    ScrollView(.vertical) { rows.padding(.trailing, 12) }.frame(height: 300)
+                if question.rows.count > 7 {
+                    ScrollView(.vertical) { rows.padding(.trailing, 12) }.frame(height: 290)
+                        .overlay(alignment: .bottom) { Rectangle().fill(DM.line).frame(height: 1) }
+                        .padding(.trailing, -12)
                 } else {
                     rows
                 }
             }
-            .padding(.vertical, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 16)
             HStack(spacing: 8) {
-                Spacer()
+                Button("Always Allow \(question.agent.name)") { AgentChanges.shared.alwaysAllow(question) }
+                    .buttonStyle(.plain)
+                    .dmText(.body, .medium)
+                    .foregroundStyle(DM.secondary)
+                    .lineLimit(1)
+                    .help(AgentLevel.full.explanation)
+                    .accessibilityIdentifier("agentAlwaysAllow")
+                Spacer(minLength: 8)
                 Button("Don’t Allow") { AgentChanges.shared.answer(question, isAllowed: false) }
                     .buttonStyle(SecondaryButtonStyle())
+                    .fixedSize()
                     .accessibilityIdentifier("agentDontAllow")
                 Group {
                     if question.isDestructive {
@@ -165,9 +183,9 @@ private struct AgentQuestionContent: View {
                         Button(question.allow, action: allow).buttonStyle(PrimaryButtonStyle())
                     }
                 }
+                .fixedSize()
                 .accessibilityIdentifier("agentAllow")
             }
-            .fixedSize(horizontal: false, vertical: true)
             .disabled(!isReady)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -185,15 +203,26 @@ private struct AgentQuestionContent: View {
     private func allow() { AgentChanges.shared.answer(question, isAllowed: true) }
 
     private var rows: some View {
-        LazyVStack(alignment: .leading, spacing: 10) {
+        LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(Array(question.rows.enumerated()), id: \.offset) { _, row in
-                VStack(alignment: .leading, spacing: 0) {
-                    // As written, never as formatting: an agent may have chosen these words.
-                    Text(verbatim: row.title.isolated).dmText(.body).lineLimit(2)
-                    Text(verbatim: row.detail).dmText(.detail).foregroundStyle(DM.secondary)
-                    if let note = row.note { Text(verbatim: note).dmText(.detail).foregroundStyle(DM.over) }
+                HStack(spacing: 12) {
+                    AgentTile(look: row.look)
+                    VStack(alignment: .leading, spacing: 0) {
+                        // As written, never as formatting: an agent may have chosen these words.
+                        Text(verbatim: row.title.isolated).dmText(.body, .medium).foregroundStyle(DM.ink).lineLimit(2)
+                        if !row.detail.isEmpty { Text(verbatim: row.detail).dmText(.detail).foregroundStyle(DM.secondary) }
+                        if let note = row.note { Text(verbatim: note).dmText(.detail).foregroundStyle(DM.over) }
+                    }
+                    Spacer(minLength: 8)
+                    if let date = row.look.date {
+                        Text(date.formatted(.dateTime.month(.abbreviated).day())).dmText(.body).foregroundStyle(DM.secondary).lineLimit(1).fixedSize()
+                    }
+                    if let amount = row.look.amountText {
+                        Text(verbatim: amount).dmText(.body, .medium).foregroundStyle(DM.ink).lineLimit(1).fixedSize().frame(minWidth: 84, alignment: .trailing)
+                    }
                 }
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 6)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
             }

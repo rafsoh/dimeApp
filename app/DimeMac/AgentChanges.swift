@@ -223,14 +223,16 @@ struct AgentHistoryEntry: Codable, Identifiable {
     struct Item: Codable {
         let transaction: UUID
         let title: String
-        /// What changed, "4.50 → 5.00", for an edit.
+        /// What changed, "4.50 → 5.00", for an edit. Otherwise what else there is to say of it.
         let detail: String
+        let look: AgentLook
         /// Nil for one that was added.
         let before: Values?
         /// How it was left, to tell whether it changed since.
         let version: String
         /// For anything but a transaction added or edited: every object it touched.
         var kept: [KeptObject]?
+        var isUndone: Bool?
     }
 
     let id: UUID
@@ -238,10 +240,12 @@ struct AgentHistoryEntry: Codable, Identifiable {
     let agent: String
     let date: Date
     let action: AgentRequest.Action
-    let items: [Item]
+    var items: [Item]
+    /// The category all of them were moved to, when that's all that changed.
+    var movedTo: String?
     /// The person said yes to it, so it doesn't count towards what an agent may do on its own.
     var isApproved: Bool?
-    var isUndone = false
+    var isUndone: Bool { items.allSatisfy { $0.isUndone == true } }
 }
 
 // MARK: The app's side
@@ -255,7 +259,9 @@ final class AgentChanges: ObservableObject {
     static let mostPerHour = 50
     /// Never more than this in one request.
     static let mostInRequest = 200
-    private static let mostKept = 200
+    /// An agent that works on its own can make many small changes, so there's room for them.
+    private static let mostKept = 2000
+    private static let mostItemsKept = 10000
 
     @Published private(set) var history: [AgentHistoryEntry] = []
     /// What the person is being asked, oldest first. One is shown at a time.
@@ -389,6 +395,12 @@ final class AgentChanges: ObservableObject {
         }
     }
 
+    /// Yes to this, and to whatever else this agent is asking or will ask.
+    func alwaysAllow(_ question: AgentQuestion) {
+        AgentAccess.setLevel(.full, for: question.agent)
+        for other in questions where other.agent.id == question.agent.id { answer(other, isAllowed: true) }
+    }
+
     private func close(_ question: AgentQuestion, with answer: AgentAnswer) {
         guard let index = questions.firstIndex(where: { $0.id == question.id }) else { return }
         questions.remove(at: index)
@@ -411,21 +423,27 @@ final class AgentChanges: ObservableObject {
     }
 
     #if DEBUG
-    /// `-demoAgents` (with `-macDemo`) shows Settings > Agents with two agents and what one of them changed: an edit, an
-    /// add that was undone, and one the person changed since.
+    /// `-demoAgents` (with `-macDemo`) fills the Agents page with three agents and what one of them changed: many at
+    /// once, an edit, a goal that was undone, and one the person changed since.
     func fillDemo() {
         guard MacDemo.isRequested, CommandLine.arguments.contains("-demoAgents"), history.isEmpty,
               let agent = AgentAccess.agents.first(where: { $0.canWrite == true }) else { return }
         func ask(_ action: AgentRequest.Action, _ changes: [AgentChange]) -> [UUID] {
             answerInDemo(AgentRequest(id: UUID(), made: .now, action: action, changes: changes), from: agent).ids
         }
+        let shops = ["Whole Foods", "Trader Joe’s", "Farmers market", "Costco", "Corner shop", "Bakery", "Cheese stall"]
+        let imported = ask(.add, (0 ..< 128).map { index in
+            AgentChange(name: shops[index % shops.count], amount: 6.4 + Double(index * 37 % 90), date: Date.now.addingTimeInterval(-86400 * Double(index / 2 + 1)).formatted(.iso8601.year().month().day()), category: "Shopping")
+        })
+        _ = ask(.edit, imported.prefix(42).compactMap { id in (try? transaction(id)).map { AgentChange(id: id, version: $0.agentVersion, category: "Groceries") } })
         let changed = ask(.add, [AgentChange(name: "Ferry tickets", amount: 18, category: "Transport")])
         if let id = changed.first, let transaction = try? transaction(id) {
             transaction.amount = 21
             data.save()
         }
-        _ = ask(.add, [AgentChange(name: "Bakery", amount: 6.4, category: "Food"), AgentChange(name: "Flowers", amount: 24, category: "Shopping")])
+        _ = ask(.setGoal, [AgentChange(name: "Japan trip", target: 3000)])
         if let entry = history.first { undo(entry) }
+        _ = ask(.setBudget, [AgentChange(amount: 450, for: "Food")])
         let added = ask(.add, [AgentChange(name: "Book shop", amount: 12.5, category: "Shopping")])
         if let id = added.first, let version = (try? transaction(id))?.agentVersion {
             _ = ask(.edit, [AgentChange(id: id, version: version, name: "Second-hand books", amount: 15)])
@@ -435,13 +453,13 @@ final class AgentChanges: ObservableObject {
             NSApp.hide(nil)
             let request = NSFetchRequest<Transaction>(entityName: "Transaction")
             request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]
-            let some = ((try? context.fetch(request)) ?? []).filter { $0.isDeletableByAgents && !$0.isTransfer }.prefix(4)
+            let some = ((try? context.fetch(request)) ?? []).filter { $0.isDeletableByAgents && !$0.isTransfer }.prefix(128)
             let changes = some.map { AgentChange(id: $0.id, version: $0.agentVersion) }
             do {
                 _ = try carryOut(AgentRequest(id: UUID(), made: .now, action: .delete, changes: changes), from: agent)
             } catch let question as AgentQuestion { try? self.ask(question) } catch { print("DEMO QUESTION failed: \(error)") }
         }
-        print("DEMO AGENTS: \(history.map { "\($0.action) undone \($0.isUndone) can undo \(canUndo($0)) \($0.items.map(\.detail))" })")
+        print("DEMO AGENTS: \(history.map { "\($0.action) \($0.items.count) undone \($0.isUndone) can undo \(canUndo($0))" })")
         fflush(stdout)
     }
     #endif
@@ -452,7 +470,7 @@ final class AgentChanges: ObservableObject {
     /// Throws an `AgentQuestion` for what needs the person's yes, and with that yes does exactly what they saw.
     private func carryOut(_ request: AgentRequest, from agent: ConnectedAgent, approving question: AgentQuestion? = nil) throws -> AgentAnswer {
         guard agent.canWrite == true else {
-            throw AgentToolError("The user lets this agent read Dime, not change it. They can change that in Dime, in Settings, then Agents.")
+            throw AgentToolError("The user lets this agent read Dime, not change it. They can change that in Dime, on the Agents page.")
         }
         guard data.isStoreLoaded, MacDemo.isRequested || dimeDefaults?.bool(forKey: MacOnboarding.doneKey) == true else {
             throw AgentToolError("Dime isn't set up on this Mac yet. Ask the user to open it.")
@@ -465,7 +483,7 @@ final class AgentChanges: ObservableObject {
 
         let plan = try plan(request)
         let lastHour = history.filter { $0.agentID == agent.id && $0.isApproved != true && $0.date > Date.now.addingTimeInterval(-3600) }.reduce(0) { $0 + $1.items.count }
-        let needsAnswer = plan.needsAnswer || plan.rows.count > Self.mostAtOnce || lastHour + plan.rows.count > Self.mostPerHour
+        let needsAnswer = agent.level != .full && (plan.needsAnswer || plan.rows.count > Self.mostAtOnce || lastHour + plan.rows.count > Self.mostPerHour)
         if let question {
             guard question.rows == plan.rows else { throw AgentToolError("Something changed while the user was being asked. Nothing was changed. Read it again first.") }
         } else if needsAnswer {
@@ -473,7 +491,7 @@ final class AgentChanges: ObservableObject {
         }
 
         let items = try plan.apply()
-        history.insert(AgentHistoryEntry(id: request.id, agentID: agent.id, agent: agent.name, date: .now, action: request.action, items: items,
+        history.insert(AgentHistoryEntry(id: request.id, agentID: agent.id, agent: agent.name, date: .now, action: request.action, items: items, movedTo: plan.movedTo,
                                          isApproved: question != nil), at: 0)
         saveHistory()
         return AgentAnswer(succeeded: true, message: "", ids: items.map(\.transaction))
@@ -553,36 +571,46 @@ final class AgentChanges: ObservableObject {
 
     // MARK: Undo
 
-    /// Not once any of it was changed or deleted since: putting old values back would lose that.
-    func canUndo(_ entry: AgentHistoryEntry) -> Bool {
-        !entry.isUndone && entry.items.allSatisfy { item in
-            item.kept.map { $0.allSatisfy(canPutBack) } ?? ((try? transaction(item.transaction))?.agentVersion == item.version)
-        }
+    /// Not once it was changed or deleted since: putting old values back would lose that.
+    func canUndo(_ item: AgentHistoryEntry.Item) -> Bool {
+        item.isUndone != true && (item.kept.map { $0.allSatisfy(canPutBack) } ?? ((try? transaction(item.transaction))?.agentVersion == item.version))
     }
 
-    func undo(_ entry: AgentHistoryEntry) {
-        guard canUndo(entry), let index = history.firstIndex(where: { $0.id == entry.id }) else { return }
-        for item in entry.items {
-            if let kept = item.kept {
-                kept.forEach(putBack)
-                continue
-            }
-            guard let transaction = try? self.transaction(item.transaction) else { continue }
-            guard let before = item.before else {
-                data.deleteTransaction(transaction)
-                continue
-            }
-            transaction.note = before.note
-            transaction.amount = before.amount
-            transaction.currencyCode = before.currency
-            data.setDate(before.date, on: transaction)
-            // One deleted since leaves it as the agent did.
-            if before.category == nil { transaction.category = nil } else if let category: Category = object(before.category) { transaction.category = category }
-            if before.account == nil { transaction.account = nil } else if let account: Account = object(before.account) { transaction.account = account }
-        }
-        if context.hasChanges, !data.saveChanges() { return }
-        history[index].isUndone = true
+    func canUndo(_ entry: AgentHistoryEntry) -> Bool { entry.items.contains(where: canUndo) }
+
+    /// All of a request that can be, or one thing in it. What changed since stays as it is now.
+    func undo(_ entry: AgentHistoryEntry, only index: Int? = nil) {
+        guard let place = history.firstIndex(where: { $0.id == entry.id }) else { return }
+        let undone = history[place].items.indices.filter { (index == nil || index == $0) && canUndo(history[place].items[$0]) }
+        guard !undone.isEmpty else { return }
+        undone.forEach { takeBack(history[place].items[$0]) }
+        if context.hasChanges, !data.saveChanges() { return context.rollback() }
+        undone.forEach { history[place].items[$0].isUndone = true }
         saveHistory()
+    }
+
+    /// Doesn't save.
+    private func takeBack(_ item: AgentHistoryEntry.Item) {
+        if let kept = item.kept { return kept.forEach(putBack) }
+        guard let transaction = try? self.transaction(item.transaction) else { return }
+        guard let before = item.before else { return delete(transaction) }
+        transaction.note = before.note
+        transaction.amount = before.amount
+        transaction.currencyCode = before.currency
+        data.setDate(before.date, on: transaction)
+        // One deleted since leaves it as the agent did.
+        if before.category == nil { transaction.category = nil } else if let category: Category = object(before.category) { transaction.category = category }
+        if before.account == nil { transaction.account = nil } else if let account: Account = object(before.account) { transaction.account = account }
+    }
+
+    /// With its other side and the interest logged with it, for a transfer. Doesn't save.
+    private func delete(_ transaction: Transaction) {
+        for part in parts(of: transaction) { context.delete(part) }
+    }
+
+    func parts(of transaction: Transaction) -> [Transaction] {
+        guard transaction.isTransfer else { return [transaction] }
+        return ([transaction, transaction.transferCounterpart].compactMap { $0 } + (transaction.transferID.map(data.interestCharges(forTransfer:)) ?? [])).filter { !$0.isGone }
     }
 
     func object<Object: NSManagedObject>(_ uri: URL?) -> Object? {
@@ -592,7 +620,11 @@ final class AgentChanges: ObservableObject {
     }
 
     private func saveHistory() {
-        history = Array(history.prefix(Self.mostKept))
+        var items = 0
+        history = Array(history.prefix(Self.mostKept).prefix { entry in
+            items += entry.items.count
+            return items <= Self.mostItemsKept
+        })
         guard let historyFile, let saved = try? JSONEncoder().encode(history) else { return }
         try? saved.write(to: historyFile, options: .atomic)
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: historyFile.path)

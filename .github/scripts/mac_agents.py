@@ -24,6 +24,7 @@ import sys
 import tempfile
 import threading
 import time
+import tomllib
 import traceback
 
 BUNDLE_ID = "com.rafaelsoh.dime"
@@ -248,6 +249,48 @@ def writes():
         agent.tool("add_transactions", transactions=[{"amount": 1}] * 10)
     check("more than 50 an hour waits for a yes", "user said no" in str(agent.tool("add_transactions", transactions=[{"amount": 1}] * 10)))
     check("a made-up request can't be checked", "no such request" in str(agent.tool("check_request", request_id="6B1F0D1C-0000-4000-8000-000000000001")))
+    agent.stop()
+
+    # With full access nothing waits, however much it is.
+    agent = Agent(DEMO, key="demo-full")
+    agent.start()
+    many = agent.tool("add_transactions", transactions=[{"name": "Agent free", "amount": 1}] * 120)
+    check("full access adds many without asking", isinstance(many, dict) and len(many["added"]) == 120, many)
+    found = agent.tool("search_transactions", text="Agent free", limit=200)["transactions"]
+    gone = agent.tool("delete_transactions", transactions=[{"id": t["id"], "version": t["version"]} for t in found])
+    check("and deletes without asking", gone == {"deleted": 120}, gone)
+    check("and changes a budget without asking", agent.tool("set_budget", **{"for": "Food", "amount": 321}) == {"saved": True})
+    agent.stop()
+
+    setup_files()
+
+
+def setup_files():
+    """How Connect adds Dime to an agent's settings: only its own entry changes."""
+    agent = Agent(DEMO, key="demo")
+    agent.start()
+    edit = lambda text, toml=False: agent.tool("edit_setup", text=text, toml=toml)["text"]
+    for name, text in [("an empty file", ""), ("an empty object", "{}"), ("no servers", '{"a": 0.1, "b": {"mcpServers": 1}, "c": "}\\"{"}'),
+                       ("another server", '{\n  "x": [1, {"y": 2}],\n  "mcpServers": {"other": {"command": "z"}}\n}\n'), ("no other server", '{"mcpServers": {}, "z": null}'),
+                       ("an older Dime", '{"mcpServers": {"dime": {"command": "old", "env": {"A": "}"}}, "other": {}}, "é": "ü"}')]:
+        made = edit(text)
+        try:
+            before, after = json.loads(text or "{}"), json.loads(made)
+            dime = after["mcpServers"].pop("dime")
+            before.setdefault("mcpServers", {}).pop("dime", None)
+            check(f"connects over {name}", before == after and dime["env"] == {"DIME_KEY": "k"} and dime["command"] == BINARY, made)
+        except ValueError:
+            check(f"connects over {name}", False, made)
+    for text in ("{", "[]", '{"mcpServers": []}'):
+        check(f"leaves {text} alone", edit(text) == "refused")
+    old = 'model = "x"\n\n[mcp_servers.dime]\ncommand = "old"\n[mcp_servers.dime.env]\nA = "1"\n\n[mcp_servers.other]\ncommand = "z"\n'
+    for name, text in (("an older Dime", old), ("an empty one", "")):
+        made = tomllib.loads(edit(text, True))
+        before = tomllib.loads(text)
+        dime = made["mcp_servers"].pop("dime")
+        before.setdefault("mcp_servers", {}).pop("dime", None)
+        check(f"connects Codex over {name}", made == before and dime == {"command": BINARY, "args": ["--mcp"], "env": {"DIME_KEY": "k"}}, made)
+    check("leaves Codex settings written another way alone", edit("mcp_servers = { a = {} }", True) == "refused")
     agent.stop()
 
 

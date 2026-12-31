@@ -11,10 +11,24 @@ import CoreData
 import CryptoKit
 import Foundation
 
+/// What's shown beside a change: its picture, date and amount.
+struct AgentLook: Codable, Equatable {
+    var emoji: String?
+    var colour: String?
+    var symbol: String?
+    var date: Date?
+    /// Below zero for money spent. Nil when there's none to show.
+    var amount: Double?
+    var currency: String?
+    /// Between the person's own accounts, so it isn't part of a total.
+    var isTransfer = false
+}
+
 /// One thing a request would change, as the person sees it.
 struct AgentChangeRow: Equatable {
     let title: String
     let detail: String
+    let look: AgentLook
     /// What else it does, such as clearing what a budget carried over.
     var note: String?
 }
@@ -22,6 +36,8 @@ struct AgentChangeRow: Equatable {
 struct AgentPlan {
     let rows: [AgentChangeRow]
     var needsAnswer = true
+    /// See `AgentHistoryEntry.movedTo`.
+    var movedTo: String?
     /// Changes it all and saves, or throws with nothing changed.
     let apply: @MainActor () throws -> [AgentHistoryEntry.Item]
 }
@@ -102,13 +118,16 @@ extension AgentChanges {
             let (repeatType, every, ends) = try checkedRepeat(change, from: date)
             let controller = data
 
-            @MainActor func addRow(_ title: String, _ parts: [String]) {
-                var parts = [money(amount, currency), day(date)] + parts
+            @MainActor func addRow(_ title: String, _ parts: [String], _ look: AgentLook) {
+                var parts = parts
+                var look = look
+                look.date = date
+                look.currency = currency
                 if repeatType > 0 {
                     parts.append(Recurrence.cadence(type: repeatType, every: every))
                     if let ends { parts.append("\(String(localized: "Ends")): \(day(ends))") }
                 }
-                rows.append(AgentChangeRow(title: title, detail: joined(parts)))
+                rows.append(AgentChangeRow(title: title, detail: joined(parts), look: look))
             }
 
             switch change.type ?? "expense" {
@@ -117,7 +136,8 @@ extension AgentChanges {
                 let destination = try self.account(named: other)
                 guard destination.key != account.key else { throw AgentToolError("A transfer needs two different accounts.") }
                 guard change.category == nil else { throw AgentToolError("A transfer has no category.") }
-                addRow(name.isEmpty ? String(localized: "Transfer") : name, [arrow(account.name, destination.name)])
+                addRow(name.isEmpty ? String(localized: "Transfer") : name, [arrow(account.name, destination.name)],
+                       AgentLook(symbol: "arrow.left.arrow.right", amount: amount, isTransfer: true))
                 return {
                     controller.stageTransfer(from: account, to: destination, amount: amount, currencyCode: currency, date: date, note: name,
                                        repeatType: repeatType, repeatCoefficient: every, repeatEnd: ends).outgoing
@@ -127,7 +147,8 @@ extension AgentChanges {
                 let income = change.type == "income"
                 let category = try change.category.flatMap { try self.category(named: $0, income: income) }
                 let categoryName = category?.wrappedName ?? Uncategorised.name
-                addRow(name.isEmpty ? categoryName : name, [income ? String(localized: "Income") : String(localized: "Expense"), categoryName, account.name])
+                addRow(name.isEmpty ? categoryName : name, [categoryName, account.name],
+                       AgentLook(emoji: category?.wrappedEmoji, colour: category?.wrappedColour, symbol: Uncategorised.symbol(income: income), amount: income ? amount : -amount))
                 return {
                     controller.insertTransaction(note: name, category: category, income: income, amount: amount, currencyCode: currency, account: account.account, date: date,
                                            repeatType: repeatType, repeatCoefficient: every, repeatEnd: ends)
@@ -146,7 +167,7 @@ extension AgentChanges {
                 for object in context.insertedObjects.subtracting(existing) { context.delete(object) }
                 throw AgentToolError("Dime couldn't save this. Nothing was added.")
             }
-            return added.map { AgentHistoryEntry.Item(transaction: $0.id ?? UUID(), title: $0.displayTitle, detail: amountText($0), before: nil, version: $0.agentVersion) }
+            return zip(added, rows).map { AgentHistoryEntry.Item(transaction: $0.id ?? UUID(), title: $1.title, detail: $1.detail, look: $1.look, before: nil, version: $0.agentVersion) }
         }
     }
 
@@ -176,6 +197,7 @@ extension AgentChanges {
     private func editing(_ changes: [AgentChange]) throws -> AgentPlan {
         guard Set(changes.map(\.id)).count == changes.count else { throw AgentToolError("Each transaction can be in a request once.") }
         var rows: [AgentChangeRow] = []
+        var moves = Set<String?>()
         let edits = try changes.map { change -> (transaction: Transaction, apply: () -> Void) in
             let transaction = try self.transaction(change)
             guard transaction.isEditableByAgents else { throw AgentToolError("Transfers, balance adjustments and repeating transactions can only be edited in Dime itself.") }
@@ -192,7 +214,8 @@ extension AgentChanges {
             let after = [name.map { $0.isEmpty ? categoryName : $0 } ?? before[0],
                          money(amount ?? transaction.wrappedAmount, currency ?? transaction.currencyCode ?? data.mainCurrency),
                          date?.formatted(date: .abbreviated, time: .shortened) ?? before[2], categoryName, account?.name ?? before[4]]
-            rows.append(AgentChangeRow(title: transaction.displayTitle, detail: changed(before, after)))
+            rows.append(AgentChangeRow(title: transaction.displayTitle, detail: changed(before, after), look: look(transaction)))
+            if let category, name == nil, amount == nil, currency == nil, date == nil, account == nil { moves.insert(category?.wrappedName ?? Uncategorised.name) } else { moves.insert(nil) }
 
             let controller = data
             return (transaction, {
@@ -205,7 +228,7 @@ extension AgentChanges {
             })
         }
 
-        return AgentPlan(rows: rows, needsAnswer: false) { [self] in
+        return AgentPlan(rows: rows, needsAnswer: false, movedTo: moves.count == 1 ? moves.first ?? nil : nil) { [self] in
             let before = edits.map { (values: values($0.transaction), text: facts($0.transaction), snapshot: ObjectSnapshot($0.transaction)) }
             edits.forEach { $0.apply() }
             guard data.saveChanges() else {
@@ -213,7 +236,7 @@ extension AgentChanges {
                 throw AgentToolError(Self.notSaved)
             }
             return zip(edits, before).map { edit, before -> AgentHistoryEntry.Item in
-                AgentHistoryEntry.Item(transaction: edit.transaction.id ?? UUID(), title: edit.transaction.displayTitle, detail: changed(before.text, facts(edit.transaction)),
+                AgentHistoryEntry.Item(transaction: edit.transaction.id ?? UUID(), title: edit.transaction.displayTitle, detail: changed(before.text, facts(edit.transaction)), look: look(edit.transaction),
                                        before: before.values, version: edit.transaction.agentVersion)
             }
         }
@@ -241,15 +264,12 @@ extension AgentChanges {
         }
         guard Set(found.map { $0.transferID ?? $0.id }).count == found.count else { throw AgentToolError("Two of these are the same transfer.") }
 
-        let rows = found.map { AgentChangeRow(title: $0.displayTitle, detail: joined([amountText($0), day($0.wrappedDate), $0.transferTitle ?? $0.accountName])) }
+        let rows = found.map { AgentChangeRow(title: $0.displayTitle, detail: $0.transferTitle ?? joined([$0.wrappedCategoryName, $0.accountName]), look: look($0)) }
         return AgentPlan(rows: rows) { [self] in
             // As when they're deleted in Dime: a transfer with its other side and the interest logged with it.
-            let groups = found.map { transaction -> [Transaction] in
-                guard transaction.isTransfer else { return [transaction] }
-                return ([transaction, transaction.transferCounterpart].compactMap { $0 } + (transaction.transferID.map(data.interestCharges(forTransfer:)) ?? [])).filter { !$0.isGone }
-            }
+            let groups = found.map(parts(of:))
             let items = try zip(groups, rows).map { group, row in
-                AgentHistoryEntry.Item(transaction: group[0].id ?? UUID(), title: row.title, detail: row.detail, before: nil, version: "",
+                AgentHistoryEntry.Item(transaction: group[0].id ?? UUID(), title: row.title, detail: row.detail, look: row.look, before: nil, version: "",
                                        kept: try group.map { KeptObject(uri: nil, left: nil, before: try SavedObject($0)) })
             }
             for transaction in groups.joined() { context.delete(transaction) }
@@ -265,14 +285,14 @@ extension AgentChanges {
             guard transaction.recurringType > 0 else { throw AgentToolError("\"\(transaction.displayTitle)\" doesn't repeat.") }
             return transaction
         }
-        let rows = found.map { AgentChangeRow(title: $0.displayTitle, detail: joined([amountText($0), Recurrence.cadence(type: Int($0.recurringType), every: Int($0.recurringCoefficient)), $0.transferTitle ?? $0.accountName])) }
+        let rows = found.map { AgentChangeRow(title: $0.displayTitle, detail: joined([Recurrence.cadence(type: Int($0.recurringType), every: Int($0.recurringCoefficient)), $0.transferTitle ?? $0.accountName]), look: look($0)) }
         return AgentPlan(rows: rows) { [self] in
             let groups = found.map { [$0, $0.transferCounterpart].compactMap { $0 }.filter { !$0.isGone } }
             let before = try groups.map { group in try group.map { try SavedObject($0) } }
             groups.joined().forEach { $0.clearRecurrence() }
             guard data.saveChanges() else { throw takenBack() }
             return zip(zip(groups, before), rows).map { pair, row in
-                AgentHistoryEntry.Item(transaction: pair.0[0].id ?? UUID(), title: row.title, detail: row.detail, before: nil, version: "",
+                AgentHistoryEntry.Item(transaction: pair.0[0].id ?? UUID(), title: row.title, detail: row.detail, look: row.look, before: nil, version: "",
                                        kept: zip(pair.0, pair.1).map { self.kept($0, $1) })
             }
         }
@@ -283,18 +303,19 @@ extension AgentChanges {
     private struct BudgetPlace {
         let target: BudgetDraft.Target
         let name: String
+        let look: AgentLook
         let budget: RolloverBudget?
     }
 
     private func budgetPlace(_ text: String?) throws -> BudgetPlace {
         guard let text else { throw AgentToolError("for is missing: \"Overall\", or the name of an expense category or group.") }
-        if AgentTools.same(text, "Overall") { return BudgetPlace(target: .overall, name: String(localized: "Overall Budget"), budget: data.overallBudget) }
+        if AgentTools.same(text, "Overall") { return BudgetPlace(target: .overall, name: String(localized: "Overall Budget"), look: AgentLook(symbol: "clock"), budget: data.overallBudget) }
         let resolved = CategoryGroups.resolve(in: context, income: false)
         let categories = resolved.flattenedCategories.filter { AgentTools.same($0.wrappedName, text) }
         let groups = resolved.groups.filter { AgentTools.same($0.wrappedName, text) && resolved.isVisible($0) }
         guard categories.count + groups.count <= 1 else { throw AgentToolError("More than one category or group is called \"\(text)\". The user can set this budget in Dime.") }
-        if let category = categories.first { return BudgetPlace(target: .category(category.objectID), name: category.wrappedName, budget: category.budget) }
-        if let group = groups.first { return BudgetPlace(target: .group(group.objectID), name: group.wrappedName, budget: group.budget) }
+        if let category = categories.first { return BudgetPlace(target: .category(category.objectID), name: category.wrappedName, look: AgentLook(emoji: category.wrappedEmoji, colour: category.wrappedColour), budget: category.budget) }
+        if let group = groups.first { return BudgetPlace(target: .group(group.objectID), name: group.wrappedName, look: AgentLook(symbol: "folder"), budget: group.budget) }
         let names = resolved.flattenedCategories.map(\.wrappedName) + resolved.groups.map(\.wrappedName)
         throw AgentToolError("There is no expense category or group called \"\(text)\". There are: \((["Overall"] + names).joined(separator: ", ")).")
     }
@@ -333,7 +354,7 @@ extension AgentChanges {
             }
         }
 
-        let row = AgentChangeRow(title: place.name, detail: before.map { changed($0, after) } ?? joined(after), note: note)
+        let row = AgentChangeRow(title: place.name, detail: before.map { changed($0, after) } ?? joined(after), look: place.look, note: note)
         guard !row.detail.isEmpty else { throw AgentToolError("The budget is like that already.") }
         return AgentPlan(rows: [row]) { [self] in
             let before = try budget.map { try SavedObject($0) }
@@ -350,7 +371,7 @@ extension AgentChanges {
     private func deletingBudget(_ change: AgentChange) throws -> AgentPlan {
         let place = try budgetPlace(change.for)
         guard let budget = place.budget else { throw AgentToolError("There is no budget for \"\(place.name)\".") }
-        let row = AgentChangeRow(title: place.name, detail: joined(facts(BudgetDraft(editing: budget, firstWeekday: 1))))
+        let row = AgentChangeRow(title: place.name, detail: joined(facts(BudgetDraft(editing: budget, firstWeekday: 1))), look: place.look)
         return AgentPlan(rows: [row]) { [self] in
             let before = try SavedObject(budget)
             context.delete(budget)
@@ -410,7 +431,7 @@ extension AgentChanges {
              "\(String(localized: "Saved")): \(money(saved, currency))"]
         }
         let after = facts(newName, target, monthly, deadline, saved)
-        let row = AgentChangeRow(title: goal?.wrappedName ?? newName, detail: goal.map { changed(facts($0.wrappedName, $0.targetAmount, $0.repeatsMonthly, $0.targetDate, $0.startingBalance), after) } ?? joined(Array(after.dropFirst())))
+        let row = AgentChangeRow(title: goal?.wrappedName ?? newName, detail: goal.map { changed(facts($0.wrappedName, $0.targetAmount, $0.repeatsMonthly, $0.targetDate, $0.startingBalance), after) } ?? joined(Array(after.dropFirst())), look: AgentLook(symbol: "target"))
         guard !row.detail.isEmpty else { throw AgentToolError("The goal is like that already.") }
 
         return AgentPlan(rows: [row]) { [self] in
@@ -440,7 +461,7 @@ extension AgentChanges {
         }
         let after = facts(newName, rate, payment)
         let row = AgentChangeRow(title: debt?.wrappedName ?? newName, detail: debt.map { changed(facts($0.wrappedName, $0.interestRate, $0.paymentAmount), after) }
-            ?? joined(["\(String(localized: "Owed")): \(money(owed ?? 0, currency))"] + after.dropFirst()))
+            ?? joined(["\(String(localized: "Owed")): \(money(owed ?? 0, currency))"] + after.dropFirst()), look: AgentLook(symbol: "creditcard"))
         guard !row.detail.isEmpty else { throw AgentToolError("The debt is like that already.") }
 
         return AgentPlan(rows: [row]) { [self] in
@@ -475,6 +496,14 @@ extension AgentChanges {
         return amount
     }
 
+    private func look(_ transaction: Transaction) -> AgentLook {
+        let category = transaction.isTransfer ? nil : transaction.category
+        return AgentLook(emoji: category?.wrappedEmoji, colour: category?.wrappedColour,
+                         symbol: transaction.isTransfer ? "arrow.left.arrow.right" : Uncategorised.symbol(income: transaction.income), date: transaction.wrappedDate,
+                         amount: transaction.income || transaction.isTransfer ? transaction.wrappedAmount : -transaction.wrappedAmount,
+                         currency: transaction.currencyCode ?? data.mainCurrency, isTransfer: transaction.isTransfer)
+    }
+
     // MARK: Words
 
     private func money(_ amount: Double, _ currency: String) -> String { MoneyText.string(amount, currencyCode: currency) }
@@ -490,7 +519,7 @@ extension AgentChanges {
     // MARK: Undo
 
     private func item(_ row: AgentChangeRow, _ kept: KeptObject) -> AgentHistoryEntry.Item {
-        .init(transaction: UUID(), title: row.title, detail: row.detail, before: nil, version: "", kept: [kept])
+        .init(transaction: UUID(), title: row.title, detail: row.detail, look: row.look, before: nil, version: "", kept: [kept])
     }
 
     private func kept(_ object: NSManagedObject, _ before: SavedObject?) -> KeptObject {
