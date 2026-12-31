@@ -157,7 +157,7 @@ struct LogView: View {
             }
             .animation(.easeInOut(duration: 0.2), value: searchMode)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .floatingAboveTabBar(isShown: showsDateBar) {
+            .floatingAboveTabBar(isShown: showsDateBar, comesWithRaise: !filterModel.isFiltering) {
                 LogDateBar(model: filterModel, firstLoggedDate: firstDatedTransaction.first?.date, dateBounds: dateBounds, isShown: showsDateBar)
             }
             .tabHeader {

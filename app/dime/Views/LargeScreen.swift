@@ -258,6 +258,9 @@ struct LogSplitView<Log: View>: View {
     @StateObject private var filters: LogFilterModel
     @EnvironmentObject private var tabBarManager: TabBarManager
     @EnvironmentObject private var transactionManager: OverallTransactionManager
+    /// Whether the filters below the log are up. They're put in place first, off the screen, and only then rise: making
+    /// them takes longer than a frame, which would otherwise come out of the movement.
+    @State private var isUp = false
     /// Whether the filters below the log take most of the height, rather than a third.
     @State private var isTall = false
     /// How far the gap has been dragged, upward.
@@ -323,22 +326,73 @@ struct LogSplitView<Log: View>: View {
     }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
+        LogRaise(raise: isUp && showsFiltersBelow ? filtersHeight + LogFilterGap.size + safeArea.bottom : 0) { raise in
+            panels(raise: raise)
+        }
+        .background {
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { measure(proxy) }
+                    .onChange(of: proxy.size) { _ in measure(proxy) }
+                    .onChange(of: proxy.safeAreaInsets) { _ in measure(proxy) }
+            }
+            .ignoresSafeArea(.keyboard)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            withAnimation(LogFilterMotion.spring) { isTyping = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            withAnimation(LogFilterMotion.spring) { isTyping = false }
+        }
+        .onChange(of: filters.isOpen) { isOpen in
+            if isOpen {
+                DispatchQueue.main.async { raiseFilters(filters.isOpen) }
+            } else {
+                isTall = false
+                raiseFilters(false)
+            }
+        }
+        // A picked transaction's details go where the filters are.
+        .onChange(of: transactionManager.selected?.objectID) { _ in
+            if showsFiltersBeside { filters.close() }
+        }
+        // A link can open another tab, which needs its tab bar.
+        .onDisappear { filters.close() }
+        #if DEBUG
+        .modifier(SelectNewestForScreenshots(newest: showsDetails ? anyTransaction.first : nil))
+        #endif
+    }
+
+    private func raiseFilters(_ isUp: Bool) {
+        withAnimation(LogFilterMotion.spring) {
+            self.isUp = isUp
+            tabBarManager.showsLogFilters = isUp
+        }
+    }
+
+    /// The log and its filters, with the log's bottom edge `raise` up from the bottom of the screen. Everything that
+    /// moves with that edge is placed by it alone, so nothing can run ahead of it or trail behind.
+    private func panels(raise: CGFloat) -> some View {
+        let isRaised = !hasRoomBeside && (filters.isOpen || raise > 0.5)
+        // The first stretch is under the safe area, which the log only paints.
+        let room = max(0, raise - safeArea.bottom)
+        let panelHeight = max(filtersHeight, room - LogFilterGap.size)
+
+        return ZStack(alignment: .bottom) {
             HStack(spacing: 0) {
                 log
                     .environmentObject(filters)
                     .environment(\.selectsLogRows, showsPane && showsDetails)
                     // The Log already counts on its side page being there.
                     .transformEnvironment(\.largeScreen) { if showsFiltersBeside, !showsDetails { $0.contentWidth -= paneWidth ?? 0 } }
-                    .transformEnvironment(\.windowSafeAreaBottom) { if showsFiltersBelow { $0 = nil } }
-                    .transformEnvironment(\.tabBarTop) { if showsFiltersBelow { $0 = nil } }
+                    .environment(\.pageRaise, isRaised ? PageRaise(edge: raise, room: room) : nil)
                     // With the page beside it, the log doesn't reach the window's trailing edge, so the Duo's side bar
                     // there mustn't inset it.
                     .ignoresSafeArea(.container, edges: showsPane ? .trailing : [])
                     .clipShape(LogPanelShape(
                         facing: showsPane ? .trailing : .bottom,
-                        radius: filters.isOpen ? LogFilterGap.radius : 0,
-                        overrun: filters.isOpen ? 0 : 60,
+                        radius: isRaised ? LogFilterGap.radius * min(1, raise / 90) : (filters.isOpen ? LogFilterGap.radius : 0),
+                        overrun: isRaised ? max(0, safeArea.bottom - raise) : (filters.isOpen ? 0 : 60),
                         sides: safeArea
                     ))
 
@@ -358,67 +412,43 @@ struct LogSplitView<Log: View>: View {
                         .frame(width: paneWidth)
                 }
             }
-            .modifier(LogRaise(height: showsFiltersBelow ? filtersHeight + LogFilterGap.size : 0))
+            .padding(.bottom, room)
 
-            if showsFiltersBelow {
+            if isRaised {
                 VStack(spacing: 0) {
                     LogFilterHandle(isTall: $isTall) { filters.close() }
                         .gesture(resize)
 
                     LogFilterPanel(model: filters, reader: filters.reader, resize: resize)
-                        .frame(height: filtersHeight)
+                        .frame(height: panelHeight)
                         .clipShape(LogPanelShape(facing: .top, radius: LogFilterGap.radius, sides: safeArea))
                 }
-                .transition(.move(edge: .bottom).combined(with: .offset(y: 60)))
+                .background(LogFilterGap.color)
+                .offset(y: panelHeight + LogFilterGap.size + safeArea.bottom - raise)
+                .transition(.identity)
             }
         }
-        .background((filters.isOpen ? LogFilterGap.color : Color.PrimaryBackground).ignoresSafeArea())
         .background {
-            GeometryReader { proxy in
-                Color.clear
-                    .onAppear { measure(proxy) }
-                    .onChange(of: proxy.size) { _ in measure(proxy) }
-                    .onChange(of: proxy.safeAreaInsets) { _ in measure(proxy) }
-            }
-            .ignoresSafeArea(.keyboard)
+            (isRaised || filters.isOpen ? LogFilterGap.color : Color.PrimaryBackground)
+                .ignoresSafeArea()
+                // Fading would show as grey around the log's corners.
+                .animation(nil, value: isRaised)
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-            withAnimation(LogFilterMotion.spring) { isTyping = true }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-            withAnimation(LogFilterMotion.spring) { isTyping = false }
-        }
-        .onChange(of: filters.isOpen) { isOpen in
-            if !isOpen { isTall = false }
-            withAnimation(LogFilterMotion.spring) { tabBarManager.showsLogFilters = isOpen }
-        }
-        // A picked transaction's details go where the filters are.
-        .onChange(of: transactionManager.selected?.objectID) { _ in
-            if showsFiltersBeside { filters.close() }
-        }
-        // A link can open another tab, which needs its tab bar.
-        .onDisappear { filters.close() }
-        #if DEBUG
-        .modifier(SelectNewestForScreenshots(newest: showsDetails ? anyTransaction.first : nil))
-        #endif
     }
 }
 
-/// Makes room below the log for its filters. The log is laid out again at every step of the way, rather than once at
-/// the end: SwiftUI moves what's drawn, but puts anything new straight where it ends up, as it did the date bar.
-private struct LogRaise: ViewModifier, Animatable {
-    var height: CGFloat
+/// Lays its content out again at every step of a move, rather than once at the end: SwiftUI moves what's drawn, but
+/// puts anything new straight where it ends up.
+private struct LogRaise<Content: View>: View, Animatable {
+    var raise: CGFloat
+    @ViewBuilder let content: (CGFloat) -> Content
 
     var animatableData: CGFloat {
-        get { height }
-        set { height = newValue }
+        get { raise }
+        set { raise = newValue }
     }
 
-    func body(content: Content) -> some View {
-        content
-            .environment(\.isRaised, height > 0.5)
-            .padding(.bottom, max(0, height))
-    }
+    var body: some View { content(max(0, raise)) }
 }
 
 /// The side page beside the log: the picked transaction's details, or a prompt to pick one.

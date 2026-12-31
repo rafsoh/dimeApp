@@ -690,7 +690,7 @@ struct LogDateBar: View {
     let isShown: Bool
 
     @State private var showMenu = false
-    /// What it showed last, to fade out with once the filters have let go of their dates.
+    /// What it showed last, to leave with once the filters have let go of their dates.
     @State private var last: LogDateFilter?
 
     private var dates: LogDateFilter? { isShown ? model.filters.dates : last }

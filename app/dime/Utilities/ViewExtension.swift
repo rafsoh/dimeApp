@@ -138,15 +138,21 @@ private struct FloatingBarClearanceKey: EnvironmentKey {
     static let defaultValue: CGFloat = 0
 }
 
-private struct IsRaisedKey: EnvironmentKey {
-    static let defaultValue = false
+/// How far a page's bottom edge is up from the bottom of the screen, with something else below it.
+struct PageRaise: Equatable {
+    let edge: CGFloat
+    /// What that takes off the page itself, which ends at the safe area.
+    let room: CGFloat
+}
+
+private struct PageRaiseKey: EnvironmentKey {
+    static let defaultValue: PageRaise? = nil
 }
 
 extension EnvironmentValues {
-    /// Whether the page's bottom edge is up from the screen's, with something below it.
-    var isRaised: Bool {
-        get { self[IsRaisedKey.self] }
-        set { self[IsRaisedKey.self] = newValue }
+    var pageRaise: PageRaise? {
+        get { self[PageRaiseKey.self] }
+        set { self[PageRaiseKey.self] = newValue }
     }
 
     var tabBarTop: CGFloat? {
@@ -205,21 +211,26 @@ extension View {
         modifier(TabBarClearanceModifier())
     }
 
-    /// A bar that comes and goes is hidden with `isShown` rather than left out, so it's in place to move with the page.
-    func floatingAboveTabBar<Bar: View>(isShown: Bool = true, @ViewBuilder _ bar: () -> Bar) -> some View {
-        modifier(FloatingAboveTabBarModifier(isShown: isShown, bar: bar()))
+    /// A bar that comes and goes waits below the screen without `isShown`, rather than being left out. With
+    /// `comesWithRaise` it's only there while the page is raised, and comes up from under the page's edge as it rises.
+    func floatingAboveTabBar<Bar: View>(isShown: Bool = true, comesWithRaise: Bool = false, @ViewBuilder _ bar: () -> Bar) -> some View {
+        modifier(FloatingAboveTabBarModifier(isShown: isShown, comesWithRaise: comesWithRaise, bar: bar()))
     }
 }
 
 private struct FloatingAboveTabBarModifier<Bar: View>: ViewModifier {
     private static var gap: CGFloat { 12 }
+    /// Far enough down to be off the screen.
+    private static var hiddenOffset: CGFloat { 116 }
 
     let isShown: Bool
+    let comesWithRaise: Bool
     let bar: Bar
 
     @Environment(\.tabBarTop) private var tabBarTop
     @Environment(\.windowSafeAreaBottom) private var windowSafeAreaBottom
-    @Environment(\.isRaised) private var isRaised
+    @Environment(\.pageRaise) private var pageRaise
+    /// Where the page ends when it isn't raised.
     @State private var containerBottom: CGFloat?
     @State private var containerWidth: CGFloat?
     @State private var barHeight: CGFloat = 0
@@ -230,8 +241,16 @@ private struct FloatingAboveTabBarModifier<Bar: View>: ViewModifier {
         // On the Duo, the tabs can extend into the safe area by different amounts.
         guard let anchor, let containerBottom else { return 0 }
         let distance = containerBottom - anchor
-        // On its way down to the tab bar, the page takes the bar along until they meet.
-        return isRaised ? max(0, distance) : distance
+        // As the page rises, the bar stays where it was until the page's edge comes past and takes it along.
+        return pageRaise.map { max(0, distance - $0.room) } ?? distance
+    }
+
+    /// Then it's stuck to the page's edge all the way, with nowhere of its own to rest.
+    private var comesOnlyWithRaise: Bool { comesWithRaise && pageRaise != nil }
+
+    private var offset: CGFloat {
+        if let pageRaise, comesOnlyWithRaise { return max(0, Self.hiddenOffset - pageRaise.edge) }
+        return isShown ? 0 : Self.hiddenOffset
     }
 
     private var scrollClearance: CGFloat {
@@ -251,10 +270,11 @@ private struct FloatingAboveTabBarModifier<Bar: View>: ViewModifier {
                         let width = proxy.size.width
                         Color.clear
                             .onAppear {
-                                containerBottom = bottom
+                                containerBottom = bottom + (pageRaise?.room ?? 0)
                                 containerWidth = width
                             }
-                            .onChange(of: bottom) { containerBottom = $0 }
+                            .onChange(of: bottom) { if pageRaise == nil { containerBottom = $0 } }
+                            .onChange(of: pageRaise == nil) { if $0 { containerBottom = bottom } }
                             .onChange(of: width) { containerWidth = $0 }
                     }
                     .allowsHitTesting(false)
@@ -268,12 +288,11 @@ private struct FloatingAboveTabBarModifier<Bar: View>: ViewModifier {
                                     .onChange(of: proxy.size.height) { barHeight = $0 }
                             }
                         }
-                        // Hidden, it waits at the page's very bottom, to rise with it.
-                        .padding(.bottom, (isShown ? distanceToAnchor : 0) + Self.gap)
-                        .opacity(isShown ? 1 : 0)
+                        .padding(.bottom, (isShown && !comesOnlyWithRaise ? distanceToAnchor : 0) + Self.gap)
+                        .offset(y: offset)
                         .allowsHitTesting(isShown)
                         .accessibilityHidden(!isShown)
-                        // Not for the page's own moves, which it's laid out along with.
+                        // Not for the page's own moves, which place it at every step.
                         .animation(LogFilterMotion.spring, value: anchor)
                         .animation(LogFilterMotion.spring, value: isShown)
                 }
