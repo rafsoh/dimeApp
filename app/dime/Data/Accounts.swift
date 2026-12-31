@@ -284,6 +284,44 @@ enum AccountChoice: Hashable, Identifiable {
     }
 }
 
+/// The accounts someone hid from the Log's balances, by `AccountChoice.key`. Only their lines go: they keep their
+/// logs, and still count in the net worth.
+struct HiddenBalances: Equatable {
+    static let storageKey = "hiddenBalanceAccounts"
+
+    private var keys: Set<String>
+
+    init(stored: String) {
+        keys = Set(stored.split(separator: ",").map(String.init))
+    }
+
+    /// How they're saved.
+    var stored: String {
+        keys.sorted().joined(separator: ",")
+    }
+
+    func contains(_ choice: AccountChoice) -> Bool {
+        keys.contains(choice.key)
+    }
+
+    mutating func set(_ choice: AccountChoice, hidden: Bool) {
+        if hidden {
+            keys.insert(choice.key)
+        } else {
+            keys.remove(choice.key)
+        }
+    }
+
+    func shown(of choices: [AccountChoice]) -> [AccountChoice] {
+        choices.filter { !contains($0) }
+    }
+
+    /// How many of `choices` are hidden. An account that was hidden and then deleted isn't counted.
+    func count(of choices: [AccountChoice]) -> Int {
+        choices.filter(contains).count
+    }
+}
+
 extension Account {
     var wrappedName: String {
         let trimmed = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
