@@ -1,6 +1,6 @@
 import XCTest
 
-/// On iPad and the unfolded iPhone Duo, the + button for a new transaction hides in Settings and on its pages, and
+/// On iPad and iPhone Duo, the + button for a new transaction hides in Settings and on its pages, and
 /// comes back on every other tab.
 ///
 /// Prints `UITEST still <name> <time>` on each screen, for a pull request's `@uitest` line (see
@@ -24,8 +24,10 @@ final class SettingsAddButtonUITests: XCTestCase {
         app.launchArguments = ["-demoData", "varied", "-skipOnboarding", "-uiTestProbe"]
         app.launch()
 
-        XCTAssertTrue(app.buttons["Settings"].firstMatch.waitForExistence(timeout: 30))
-        try XCTSkipIf(app.frame.width < 600, "The bottom tab bar keeps its + on every tab.")
+        // "Settings tab" is the bottom tab bar's, "Settings" the iPad sidebar's and the Duo's side bar's.
+        let anySettings = app.buttons.matching(NSPredicate(format: "label IN {'Settings', 'Settings tab'}")).firstMatch
+        XCTAssertTrue(anySettings.waitForExistence(timeout: 30), "No tabs")
+        try XCTSkipIf(app.buttons["Settings tab"].exists, "The bottom tab bar keeps its + on every tab.")
 
         XCTAssertTrue(addButton.waitForExistence(timeout: 10), "No + on the log")
         still("log")
