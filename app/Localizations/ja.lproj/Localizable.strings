@@ -703,8 +703,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "iCloudストレージがいっぱいです";
 "Your changes aren't reaching iCloud" = "変更がiCloudに届いていません";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "%@以降の変更はこのデバイスにしかありません。ほかのデバイスとは同期されず、iCloudにも保存されていません。設定アプリでiCloudストレージの空き容量を増やしてください。Dimeはこのデバイスにもバックアップを保存しています（「設定」›「バックアップ」）。";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "%@以降の変更はまだiCloudと同期されていないため、このデバイスにしかありません。Dimeは引き続き同期を試みます。このデバイスにもバックアップを保存しています（「設定」›「バックアップ」）。";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "%@以降の変更はこのデバイスにしかありません。ほかのデバイスとは同期されず、iCloudにも保存されていません。設定アプリでiCloudストレージの空き容量を増やしてください。Dimeはこのデバイスにもバックアップを保存しています（「設定」›「データと同期」）。";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "%@以降の変更はまだiCloudと同期されていないため、このデバイスにしかありません。Dimeは引き続き同期を試みます。このデバイスにもバックアップを保存しています（「設定」›「データと同期」）。";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "空き容量が足りないため、前回のバックアップに失敗しました。空き容量を確保してから「今すぐバックアップ」をタップしてください。";
@@ -1814,3 +1814,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "家賃や請求書、サブスクは繰り返しにするとここに表示されます。";
 "New Recurring Expense" = "新しい定期支出";
 "Recurring Calendar" = "定期カレンダー";
+
+/* Settings pages */
+"New Transactions" = "新しい取引";
+"Log & Insights" = "記録と分析";
+"Data & Sync" = "データと同期";
+"Help & About" = "ヘルプと情報";
+"Automatic Decimal" = "小数点を自動入力";
+"Manual Decimal" = "小数点を手動入力";

@@ -307,7 +307,6 @@ struct ContentView: View {
                 defaults.set(1, forKey: "haptics")
                 defaults.set(1, forKey: "firstDayOfMonth")
                 defaults.set(1, forKey: "notificationOption")
-                defaults.set(false, forKey: "confetti")
                 defaults.set(false, forKey: "chromatic")
                 defaults.set(true, forKey: "showCents")
                 defaults.set(true, forKey: "animated")
@@ -597,14 +596,14 @@ private struct UploadBacklogAlert: ViewModifier {
             if alert.isQuotaExceeded {
                 return Alert(
                     title: Text("Your iCloud storage is full"),
-                    message: Text("Changes since \(since) are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups."),
+                    message: Text("Changes since \(since) are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync."),
                     dismissButton: .default(Text("OK"))
                 )
             }
 
             return Alert(
                 title: Text("Your changes aren't reaching iCloud"),
-                message: Text("Changes since \(since) haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups."),
+                message: Text("Changes since \(since) haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync."),
                 dismissButton: .default(Text("OK"))
             )
         }

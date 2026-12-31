@@ -5,7 +5,6 @@
 //  Created by Rafael Soh on 20/5/22.
 //
 
-import ConfettiSwiftUI
 import Foundation
 import SwiftUI
 
@@ -81,13 +80,19 @@ struct HomeView: View {
     @State private var pendingURL: URL?
     @State private var launchSearch = false
 
-    @State var counter = 0
 
     @EnvironmentObject var tabBarManager: TabBarManager
 
     @State private var tabBarTop: CGFloat?
 
     @State private var addTransaction = false
+
+    /// Whether the + button shows on iPad and the Duo: Settings and its pages have nothing to log, and buttons of
+    /// their own at the bottom.
+    private var showsLargeAddButton: Bool {
+        currentTab != "Settings"
+    }
+
     @State private var usesVerticalBar = false
 
     // iPad and the unfolded Duo.
@@ -102,7 +107,7 @@ struct HomeView: View {
         addTransaction = true
     }
 
-    // Feature Lab: the receipt camera, which grows out of the + button.
+    // Scan Receipts: the receipt camera, which grows out of the + button.
     @State private var addButtonFrame: CGRect = .zero
     @State private var showsReceiptCamera = false
     /// Where the camera grows out of and shrinks back into, and that button's colour, kept while it's open.
@@ -179,7 +184,7 @@ struct HomeView: View {
                 Tab("Settings", image: "Settings", value: "Settings") { tabContent { SettingsView() } }
 
                 // The prominent role sets the add button apart from the tabs in the Duo's vertical bar.
-                if usesVerticalBar {
+                if usesVerticalBar && showsLargeAddButton {
                     Tab("Add New Transaction", systemImage: "plus", value: Self.addTab, role: .prominent) {
                         Color.PrimaryBackground
                     }
@@ -262,7 +267,7 @@ struct HomeView: View {
                     .environment(\.tabBarTop, usesVerticalBar || largeScreen.sidebar != nil || tabBarManager.hideTab ? nil : tabBarTop)
                     .environment(\.usesVerticalBar, usesVerticalBar)
                     .environment(\.largeScreen, largeScreen)
-                    .addTransactionSheet(isPresented: $addTransaction, counter: $counter)
+                    .addTransactionSheet(isPresented: $addTransaction)
             }
             .background {
                 GeometryReader { proxy in
@@ -274,12 +279,23 @@ struct HomeView: View {
             }
 
             if largeScreen.sidebar != nil && !showsReceiptCamera {
-                FloatingAddButton(action: startNewTransaction)
-                    .id(appFont)
-                    // Up and in from the corner, clear of iPadOS's window resize handle there.
-                    .padding(.trailing, FloatingAddButton.trailingInset)
-                    .padding(.bottom, 48)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                if showsLargeAddButton {
+                    FloatingAddButton(action: startNewTransaction)
+                        .id(appFont)
+                        // Up and in from the corner, clear of iPadOS's window resize handle there.
+                        .padding(.trailing, FloatingAddButton.trailingInset)
+                        .padding(.bottom, 48)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                } else {
+                    // Nothing to see: only keeps ⌘N, which the + button holds, working in Settings.
+                    Button(action: startNewTransaction) {
+                        Color.clear.frame(width: 1, height: 1)
+                    }
+                    .keyboardShortcut("n", modifiers: .command)
+                    .opacity(0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
             }
 
             if !usesVerticalBar && largeScreen.sidebar == nil {
@@ -327,7 +343,6 @@ struct HomeView: View {
         }) { transaction in
             EntryEditor(transaction: transaction, editsUpcoming: transactionManager.editsUpcoming)
         }
-        .confettiCannon(counter: $counter, num: 50, openingAngle: Angle(degrees: 0), closingAngle: Angle(degrees: 360), radius: 200)
         .onAppear {
             MainThreadActivity.setScreen(currentTab)
         }

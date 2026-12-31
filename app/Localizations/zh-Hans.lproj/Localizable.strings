@@ -703,8 +703,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "你的 iCloud 储存空间已满";
 "Your changes aren't reaching iCloud" = "你的更改未能上传到 iCloud";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "自 %@ 以来的更改仅保存在此设备上。这些更改不会同步到你的其他设备，也不会保存在 iCloud 中。请在“设置”App 中释放 iCloud 储存空间。Dime 也会在此设备上保留备份，位于“设置”›“备份”。";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "自 %@ 以来的更改尚未同步到 iCloud，因此仅保存在此设备上。Dime 会继续尝试，并在此设备上保留备份，位于“设置”›“备份”。";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "自 %@ 以来的更改仅保存在此设备上。这些更改不会同步到你的其他设备，也不会保存在 iCloud 中。请在“设置”App 中释放 iCloud 储存空间。Dime 也会在此设备上保留备份，位于“设置”›“数据与同步”。";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "自 %@ 以来的更改尚未同步到 iCloud，因此仅保存在此设备上。Dime 会继续尝试，并在此设备上保留备份，位于“设置”›“数据与同步”。";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "上次备份失败，因为这台设备的存储空间已满。请释放空间，然后轻点“立即备份”。";
@@ -1814,3 +1814,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "房租、账单和订阅设为重复后会显示在这里。";
 "New Recurring Expense" = "新建周期性支出";
 "Recurring Calendar" = "周期性日历";
+
+/* Settings pages */
+"New Transactions" = "新交易";
+"Log & Insights" = "记录与分析";
+"Data & Sync" = "数据与同步";
+"Help & About" = "帮助与关于";
+"Automatic Decimal" = "自动小数点";
+"Manual Decimal" = "手动小数点";

@@ -91,7 +91,7 @@ final class AutoCategorizer: ObservableObject {
     private static var availabilityObserver: NSObjectProtocol?
 
     /// The last known availability. Asking the model can block for seconds while the system answers, and the
-    /// Settings, Feature Lab and intro screens asked it on the main thread as they were built (DIME-IOS-36,
+    /// Settings and intro screens asked it on the main thread as they were built (DIME-IOS-36,
     /// DIME-IOS-3G). Only the first read in a launch, before `startCheckingAvailability()` has answered, asks
     /// directly; later reads use the cached answer, which is checked again in the background on every return
     /// to the app.
@@ -322,7 +322,7 @@ final class AutoCategorizer: ObservableObject {
 
     // MARK: Categorising
 
-    /// Asks the model to file the transactions under a category, when the Feature Lab switch is on and they
+    /// Asks the model to file the transactions under a category, when the Auto-Categorise setting is on and they
     /// have a note but no category. Call it once they're saved. The first is the one the user logged; any
     /// others are its recurring occurrences, saved with it, which go under the same category.
     ///

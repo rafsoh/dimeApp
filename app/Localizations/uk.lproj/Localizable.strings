@@ -678,8 +678,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "Сховище iCloud заповнене";
 "Your changes aren't reaching iCloud" = "Зміни не потрапляють до iCloud";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Зміни від %@ є лише на цьому пристрої. Вони не синхронізуються з іншими пристроями й не зберігаються в iCloud. Звільніть місце iCloud у Параметрах. Dime також тримає копії на цьому пристрої в Налаштування › Резервні копії.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Зміни від %@ ще не синхронізовано з iCloud, тож вони лише на цьому пристрої. Dime пробуватиме далі й тримає копії на цьому пристрої в Налаштування › Резервні копії.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "Зміни від %@ є лише на цьому пристрої. Вони не синхронізуються з іншими пристроями й не зберігаються в iCloud. Звільніть місце iCloud у Параметрах. Dime також тримає копії на цьому пристрої в Налаштування › Дані та синхронізація.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "Зміни від %@ ще не синхронізовано з iCloud, тож вони лише на цьому пристрої. Dime пробуватиме далі й тримає копії на цьому пристрої в Налаштування › Дані та синхронізація.";
 
 /* Added so every locale covers the catalog. */
 "Spend at most" = "Щонайбільше";
@@ -1816,3 +1816,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "Оренда, рахунки й підписки з’являться тут, коли почнуть повторюватися.";
 "New Recurring Expense" = "Нова регулярна витрата";
 "Recurring Calendar" = "Календар регулярних платежів";
+
+/* Settings pages */
+"New Transactions" = "Нові операції";
+"Log & Insights" = "Журнал і аналітика";
+"Data & Sync" = "Дані та синхронізація";
+"Help & About" = "Довідка та відомості";
+"Automatic Decimal" = "Кома автоматично";
+"Manual Decimal" = "Кома вручну";

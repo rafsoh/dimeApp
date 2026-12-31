@@ -703,8 +703,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "iCloud saklama alanın dolu";
 "Your changes aren't reaching iCloud" = "Değişikliklerin iCloud’a ulaşmıyor";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "%@ tarihinden beri yapılan değişiklikler yalnızca bu aygıtta. Diğer aygıtlarınla eşzamanlanmıyor ve iCloud’da saklanmıyor. Ayarlar uygulamasından iCloud’da yer aç. Dime ayrıca bu aygıtta Ayarlar › Yedekler bölümünde yedek tutar.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "%@ tarihinden beri yapılan değişiklikler henüz iCloud ile eşzamanlanmadı, bu yüzden yalnızca bu aygıtta. Dime denemeye devam edecek ve bu aygıtta Ayarlar › Yedekler bölümünde yedek tutar.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "%@ tarihinden beri yapılan değişiklikler yalnızca bu aygıtta. Diğer aygıtlarınla eşzamanlanmıyor ve iCloud’da saklanmıyor. Ayarlar uygulamasından iCloud’da yer aç. Dime ayrıca bu aygıtta Ayarlar › Veriler ve Eşzamanlama bölümünde yedek tutar.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "%@ tarihinden beri yapılan değişiklikler henüz iCloud ile eşzamanlanmadı, bu yüzden yalnızca bu aygıtta. Dime denemeye devam edecek ve bu aygıtta Ayarlar › Veriler ve Eşzamanlama bölümünde yedek tutar.";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "Son yedekleme başarısız oldu çünkü bu aygıtta yer kalmadı. Yer açın, sonra “Şimdi yedekle”ye dokunun.";
@@ -1814,3 +1814,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "Kira, faturalar ve abonelikler yinelendiğinde burada görünür.";
 "New Recurring Expense" = "Yeni Yinelenen Gider";
 "Recurring Calendar" = "Yinelenenler Takvimi";
+
+/* Settings pages */
+"New Transactions" = "Yeni İşlemler";
+"Log & Insights" = "Kayıtlar ve Analiz";
+"Data & Sync" = "Veriler ve Eşzamanlama";
+"Help & About" = "Yardım ve Hakkında";
+"Automatic Decimal" = "Otomatik Virgül";
+"Manual Decimal" = "Elle Virgül";

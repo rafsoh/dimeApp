@@ -678,8 +678,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "L'emmagatzematge de l'iCloud és ple";
 "Your changes aren't reaching iCloud" = "Els canvis no arriben a l'iCloud";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Els canvis des del %@ només són en aquest dispositiu. No se sincronitzen amb els altres dispositius ni es guarden a l'iCloud. Allibera espai de l'iCloud a l'app Configuració. Dime també guarda còpies en aquest dispositiu a Configuració › Còpies de seguretat.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Els canvis des del %@ encara no s'han sincronitzat amb l'iCloud, així que només són en aquest dispositiu. Dime ho continuarà provant, i guarda còpies en aquest dispositiu a Configuració › Còpies de seguretat.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "Els canvis des del %@ només són en aquest dispositiu. No se sincronitzen amb els altres dispositius ni es guarden a l'iCloud. Allibera espai de l'iCloud a l'app Configuració. Dime també guarda còpies en aquest dispositiu a Configuració › Dades i sincronització.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "Els canvis des del %@ encara no s'han sincronitzat amb l'iCloud, així que només són en aquest dispositiu. Dime ho continuarà provant, i guarda còpies en aquest dispositiu a Configuració › Dades i sincronització.";
 
 /* Added so every locale covers the catalog. */
 "Spend at most" = "Gasta com a màxim";
@@ -1817,3 +1817,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "El lloguer, les factures i les subscripcions surten aquí quan es repeteixen.";
 "New Recurring Expense" = "Nova despesa recurrent";
 "Recurring Calendar" = "Calendari recurrent";
+
+/* Settings pages */
+"New Transactions" = "Transaccions noves";
+"Log & Insights" = "Registre i anàlisi";
+"Data & Sync" = "Dades i sincronització";
+"Help & About" = "Ajuda i informació";
+"Automatic Decimal" = "Coma automàtica";
+"Manual Decimal" = "Coma manual";

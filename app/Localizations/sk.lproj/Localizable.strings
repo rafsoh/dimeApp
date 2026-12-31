@@ -677,8 +677,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "Tvoje úložisko iCloud je plné";
 "Your changes aren't reaching iCloud" = "Tvoje zmeny sa do iCloud nedostávajú";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Zmeny od %@ sú len v tomto zariadení. Nesynchronizujú sa do ostatných zariadení ani sa neukladajú do iCloud. Uvoľni miesto v iCloud v apke Nastavenia. Dime má zálohy aj v tomto zariadení, v Nastavenia › Zálohy.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Zmeny od %@ sa do iCloud ešte nesynchronizovali, takže sú len v tomto zariadení. Dime to bude skúšať ďalej a zálohy má v tomto zariadení, v Nastavenia › Zálohy.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "Zmeny od %@ sú len v tomto zariadení. Nesynchronizujú sa do ostatných zariadení ani sa neukladajú do iCloud. Uvoľni miesto v iCloud v apke Nastavenia. Dime má zálohy aj v tomto zariadení, v Nastavenia › Údaje a synchronizácia.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "Zmeny od %@ sa do iCloud ešte nesynchronizovali, takže sú len v tomto zariadení. Dime to bude skúšať ďalej a zálohy má v tomto zariadení, v Nastavenia › Údaje a synchronizácia.";
 
 /* Added so every locale covers the catalog. */
 "Spend at most" = "Najviac";
@@ -1816,3 +1816,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "Nájom, účty a predplatné sa tu zobrazia, keď sa začnú opakovať.";
 "New Recurring Expense" = "Nový opakovaný výdavok";
 "Recurring Calendar" = "Kalendár opakovaných platieb";
+
+/* Settings pages */
+"New Transactions" = "Nové transakcie";
+"Log & Insights" = "Záznam a prehľad";
+"Data & Sync" = "Údaje a synchronizácia";
+"Help & About" = "Pomoc a informácie";
+"Automatic Decimal" = "Automatická čiarka";
+"Manual Decimal" = "Ručná čiarka";

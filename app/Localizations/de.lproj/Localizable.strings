@@ -703,8 +703,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "Dein iCloud-Speicher ist voll";
 "Your changes aren't reaching iCloud" = "Deine Änderungen erreichen iCloud nicht";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Änderungen seit %@ sind nur auf diesem Gerät. Sie werden weder mit deinen anderen Geräten synchronisiert noch in iCloud gespeichert. Gib in der App „Einstellungen“ iCloud-Speicher frei. Dime bewahrt außerdem Backups auf diesem Gerät unter Einstellungen › Backups auf.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Änderungen seit %@ wurden noch nicht mit iCloud synchronisiert und sind daher nur auf diesem Gerät. Dime versucht es weiter und bewahrt Backups auf diesem Gerät unter Einstellungen › Backups auf.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "Änderungen seit %@ sind nur auf diesem Gerät. Sie werden weder mit deinen anderen Geräten synchronisiert noch in iCloud gespeichert. Gib in der App „Einstellungen“ iCloud-Speicher frei. Dime bewahrt außerdem Backups auf diesem Gerät unter Einstellungen › Daten & Sync auf.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "Änderungen seit %@ wurden noch nicht mit iCloud synchronisiert und sind daher nur auf diesem Gerät. Dime versucht es weiter und bewahrt Backups auf diesem Gerät unter Einstellungen › Daten & Sync auf.";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "Die letzte Sicherung ist fehlgeschlagen, weil auf diesem Gerät kein Speicher mehr frei ist. Gib Speicher frei und tippe dann auf „Jetzt sichern“.";
@@ -1814,3 +1814,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "Miete, Rechnungen und Abos erscheinen hier, sobald sie sich wiederholen.";
 "New Recurring Expense" = "Neue wiederkehrende Ausgabe";
 "Recurring Calendar" = "Kalender für Wiederkehrendes";
+
+/* Settings pages */
+"New Transactions" = "Neue Buchungen";
+"Log & Insights" = "Verlauf & Auswertung";
+"Data & Sync" = "Daten & Sync";
+"Help & About" = "Hilfe & Info";
+"Automatic Decimal" = "Automatisches Komma";
+"Manual Decimal" = "Manuelles Komma";

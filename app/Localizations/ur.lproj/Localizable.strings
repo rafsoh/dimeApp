@@ -708,8 +708,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "آپ کا iCloud اسٹوریج بھر گیا ہے";
 "Your changes aren't reaching iCloud" = "آپ کی تبدیلیاں iCloud تک نہیں پہنچ رہیں";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "%@ سے کی گئی تبدیلیاں صرف اس ڈیوائس پر ہیں۔ یہ آپ کی دوسری ڈیوائسز کے ساتھ سنک نہیں ہو رہیں اور نہ ہی iCloud میں رکھی جا رہی ہیں۔ ترتیبات ایپ میں iCloud اسٹوریج خالی کریں۔ Dime اس ڈیوائس پر ترتیبات › بیک اپس میں بیک اپ بھی رکھتا ہے۔";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "%@ سے کی گئی تبدیلیاں ابھی iCloud کے ساتھ سنک نہیں ہوئیں، اس لیے یہ صرف اس ڈیوائس پر ہیں۔ Dime کوشش جاری رکھے گا، اور اس ڈیوائس پر ترتیبات › بیک اپس میں بیک اپ رکھتا ہے۔";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "%@ سے کی گئی تبدیلیاں صرف اس ڈیوائس پر ہیں۔ یہ آپ کی دوسری ڈیوائسز کے ساتھ سنک نہیں ہو رہیں اور نہ ہی iCloud میں رکھی جا رہی ہیں۔ ترتیبات ایپ میں iCloud اسٹوریج خالی کریں۔ Dime اس ڈیوائس پر ترتیبات › ڈیٹا اور سنک میں بیک اپ بھی رکھتا ہے۔";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "%@ سے کی گئی تبدیلیاں ابھی iCloud کے ساتھ سنک نہیں ہوئیں، اس لیے یہ صرف اس ڈیوائس پر ہیں۔ Dime کوشش جاری رکھے گا، اور اس ڈیوائس پر ترتیبات › ڈیٹا اور سنک میں بیک اپ رکھتا ہے۔";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "آخری بیک اپ ناکام رہا کیونکہ اس ڈیوائس میں جگہ نہیں۔ جگہ خالی کریں، پھر “ابھی بیک اپ لیں” پر ٹیپ کریں۔";
@@ -1813,3 +1813,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "کرایہ، بل اور سبسکرپشن دہرائے جانے پر یہاں نظر آئیں گے۔";
 "New Recurring Expense" = "نیا بار بار ہونے والا خرچ";
 "Recurring Calendar" = "بار بار کا کیلنڈر";
+
+/* Settings pages */
+"New Transactions" = "نئے لین دین";
+"Log & Insights" = "لاگ اور تجزیہ";
+"Data & Sync" = "ڈیٹا اور سنک";
+"Help & About" = "مدد اور تعارف";
+"Automatic Decimal" = "خودکار اعشاریہ";
+"Manual Decimal" = "خود اعشاریہ";

@@ -708,8 +708,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "Dung lượng iCloud của bạn đã đầy";
 "Your changes aren't reaching iCloud" = "Thay đổi của bạn chưa lên được iCloud";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Các thay đổi từ %@ chỉ có trên thiết bị này. Chúng không được đồng bộ với các thiết bị khác của bạn và không được lưu trên iCloud. Hãy giải phóng dung lượng iCloud trong ứng dụng Cài đặt. Dime cũng giữ bản sao lưu trên thiết bị này trong Cài đặt › Sao lưu.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Các thay đổi từ %@ chưa được đồng bộ với iCloud nên chỉ có trên thiết bị này. Dime sẽ tiếp tục thử và giữ bản sao lưu trên thiết bị này trong Cài đặt › Sao lưu.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "Các thay đổi từ %@ chỉ có trên thiết bị này. Chúng không được đồng bộ với các thiết bị khác của bạn và không được lưu trên iCloud. Hãy giải phóng dung lượng iCloud trong ứng dụng Cài đặt. Dime cũng giữ bản sao lưu trên thiết bị này trong Cài đặt › Dữ liệu & Đồng bộ.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "Các thay đổi từ %@ chưa được đồng bộ với iCloud nên chỉ có trên thiết bị này. Dime sẽ tiếp tục thử và giữ bản sao lưu trên thiết bị này trong Cài đặt › Dữ liệu & Đồng bộ.";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "Bản sao lưu gần nhất thất bại vì thiết bị này đã hết dung lượng. Hãy giải phóng dung lượng, rồi chạm “Sao lưu ngay”.";
@@ -1816,3 +1816,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "Tiền nhà, hóa đơn và gói đăng ký sẽ hiện ở đây khi lặp lại.";
 "New Recurring Expense" = "Chi tiêu định kỳ mới";
 "Recurring Calendar" = "Lịch định kỳ";
+
+/* Settings pages */
+"New Transactions" = "Giao dịch mới";
+"Log & Insights" = "Nhật ký & Phân tích";
+"Data & Sync" = "Dữ liệu & Đồng bộ";
+"Help & About" = "Trợ giúp & Giới thiệu";
+"Automatic Decimal" = "Dấu thập phân tự động";
+"Manual Decimal" = "Tự gõ dấu thập phân";

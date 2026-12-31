@@ -708,8 +708,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "तुमचे iCloud स्टोरेज भरले आहे";
 "Your changes aren't reaching iCloud" = "तुमचे बदल iCloud पर्यंत पोहोचत नाहीत";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "%@ पासूनचे बदल फक्त या डिव्हाइसवर आहेत. ते तुमच्या इतर डिव्हाइसशी सिंक होत नाहीत किंवा iCloud मध्ये ठेवले जात नाहीत. सेटिंग्ज अ‍ॅपमध्ये iCloud स्टोरेज मोकळे करा. Dime या डिव्हाइसवर सेटिंग्ज › बॅकअप मध्ये बॅकअपही ठेवते.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "%@ पासूनचे बदल अजून iCloud शी सिंक झालेले नाहीत, त्यामुळे ते फक्त या डिव्हाइसवर आहेत. Dime प्रयत्न करत राहील, आणि या डिव्हाइसवर सेटिंग्ज › बॅकअप मध्ये बॅकअप ठेवते.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "%@ पासूनचे बदल फक्त या डिव्हाइसवर आहेत. ते तुमच्या इतर डिव्हाइसशी सिंक होत नाहीत किंवा iCloud मध्ये ठेवले जात नाहीत. सेटिंग्ज अ‍ॅपमध्ये iCloud स्टोरेज मोकळे करा. Dime या डिव्हाइसवर सेटिंग्ज › डेटा आणि सिंक मध्ये बॅकअपही ठेवते.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "%@ पासूनचे बदल अजून iCloud शी सिंक झालेले नाहीत, त्यामुळे ते फक्त या डिव्हाइसवर आहेत. Dime प्रयत्न करत राहील, आणि या डिव्हाइसवर सेटिंग्ज › डेटा आणि सिंक मध्ये बॅकअप ठेवते.";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "शेवटचा बॅकअप अयशस्वी झाला कारण या डिव्हाइसवर जागा नाही. जागा मोकळी करा, नंतर “आता बॅकअप घ्या” टॅप करा.";
@@ -1815,3 +1815,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "भाडे, बिले आणि सदस्यता पुन्हा पुन्हा येऊ लागल्यावर येथे दिसतील.";
 "New Recurring Expense" = "नवीन आवर्ती खर्च";
 "Recurring Calendar" = "आवर्ती कॅलेंडर";
+
+/* Settings pages */
+"New Transactions" = "नवीन व्यवहार";
+"Log & Insights" = "लॉग आणि विश्लेषण";
+"Data & Sync" = "डेटा आणि सिंक";
+"Help & About" = "मदत आणि माहिती";
+"Automatic Decimal" = "आपोआप दशांश";
+"Manual Decimal" = "स्वतः दशांश";

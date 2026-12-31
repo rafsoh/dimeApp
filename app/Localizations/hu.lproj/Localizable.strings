@@ -677,8 +677,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "Megtelt az iCloud-tárhelyed";
 "Your changes aren't reaching iCloud" = "A módosításaid nem jutnak el az iCloudba";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "A(z) %@ óta történt módosítások csak ezen az eszközön vannak. Nem szinkronizálódnak a többi eszközödre, és nem kerülnek az iCloudba. Szabadíts fel iCloud-tárhelyet a Beállítások appban. A Dime ezen az eszközön is tart mentéseket itt: Beállítások › Biztonsági mentések.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "A(z) %@ óta történt módosítások még nem szinkronizálódtak az iCloudba, ezért csak ezen az eszközön vannak. A Dime tovább próbálkozik, és mentéseket is tart itt: Beállítások › Biztonsági mentések.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "A(z) %@ óta történt módosítások csak ezen az eszközön vannak. Nem szinkronizálódnak a többi eszközödre, és nem kerülnek az iCloudba. Szabadíts fel iCloud-tárhelyet a Beállítások appban. A Dime ezen az eszközön is tart mentéseket itt: Beállítások › Adatok és szinkron.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "A(z) %@ óta történt módosítások még nem szinkronizálódtak az iCloudba, ezért csak ezen az eszközön vannak. A Dime tovább próbálkozik, és mentéseket is tart itt: Beállítások › Adatok és szinkron.";
 
 /* Added so every locale covers the catalog. */
 "Spend at most" = "Legfeljebb";
@@ -1815,3 +1815,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "A lakbér, a számlák és az előfizetések itt jelennek meg, ha ismétlődnek.";
 "New Recurring Expense" = "Új ismétlődő kiadás";
 "Recurring Calendar" = "Ismétlődők naptára";
+
+/* Settings pages */
+"New Transactions" = "Új tranzakciók";
+"Log & Insights" = "Napló és elemzések";
+"Data & Sync" = "Adatok és szinkron";
+"Help & About" = "Súgó és névjegy";
+"Automatic Decimal" = "Automatikus tizedesvessző";
+"Manual Decimal" = "Kézi tizedesvessző";

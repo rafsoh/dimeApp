@@ -677,8 +677,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "Úložiště iCloud je plné";
 "Your changes aren't reaching iCloud" = "Změny se do iCloudu nedostávají";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Změny od %@ jsou jen na tomhle zařízení. Nesynchronizují se na ostatní a v iCloudu nezůstávají. Uvolni místo v iCloudu v aplikaci Nastavení. Dime má zálohy i tady, v Nastavení › Zálohy.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Změny od %@ se do iCloudu ještě nedostaly, takže jsou jen na tomhle zařízení. Dime to bude zkoušet dál a zálohy má v Nastavení › Zálohy.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "Změny od %@ jsou jen na tomhle zařízení. Nesynchronizují se na ostatní a v iCloudu nezůstávají. Uvolni místo v iCloudu v aplikaci Nastavení. Dime má zálohy i tady, v Nastavení › Data a synchronizace.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "Změny od %@ se do iCloudu ještě nedostaly, takže jsou jen na tomhle zařízení. Dime to bude zkoušet dál a zálohy má v Nastavení › Data a synchronizace.";
 
 /* Added so every locale covers the catalog. */
 "Spend at most" = "Nejvíc";
@@ -1815,3 +1815,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "Nájem, účty a předplatné se tu ukážou, jakmile se začnou opakovat.";
 "New Recurring Expense" = "Nový opakovaný výdaj";
 "Recurring Calendar" = "Kalendář opakovaných plateb";
+
+/* Settings pages */
+"New Transactions" = "Nové transakce";
+"Log & Insights" = "Záznamy a statistiky";
+"Data & Sync" = "Data a synchronizace";
+"Help & About" = "Nápověda a informace";
+"Automatic Decimal" = "Automatická čárka";
+"Manual Decimal" = "Ruční čárka";

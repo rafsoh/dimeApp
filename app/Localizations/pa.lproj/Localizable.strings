@@ -708,8 +708,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "ਤੁਹਾਡੀ iCloud ਸਟੋਰੇਜ ਭਰ ਗਈ ਹੈ";
 "Your changes aren't reaching iCloud" = "ਤੁਹਾਡੇ ਬਦਲਾਅ iCloud ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਰਹੇ";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "%@ ਤੋਂ ਕੀਤੇ ਬਦਲਾਅ ਸਿਰਫ਼ ਇਸ ਡਿਵਾਈਸ 'ਤੇ ਹਨ। ਉਹ ਤੁਹਾਡੀਆਂ ਹੋਰ ਡਿਵਾਈਸਾਂ ਨਾਲ ਸਿੰਕ ਨਹੀਂ ਹੋ ਰਹੇ ਅਤੇ iCloud ਵਿੱਚ ਵੀ ਨਹੀਂ ਰੱਖੇ ਜਾ ਰਹੇ। ਸੈਟਿੰਗਾਂ ਐਪ ਵਿੱਚ iCloud ਸਟੋਰੇਜ ਖਾਲੀ ਕਰੋ। Dime ਇਸ ਡਿਵਾਈਸ 'ਤੇ ਸੈਟਿੰਗਾਂ › ਬੈਕਅੱਪ ਵਿੱਚ ਬੈਕਅੱਪ ਵੀ ਰੱਖਦਾ ਹੈ।";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "%@ ਤੋਂ ਕੀਤੇ ਬਦਲਾਅ ਅਜੇ iCloud ਨਾਲ ਸਿੰਕ ਨਹੀਂ ਹੋਏ, ਇਸ ਲਈ ਉਹ ਸਿਰਫ਼ ਇਸ ਡਿਵਾਈਸ 'ਤੇ ਹਨ। Dime ਕੋਸ਼ਿਸ਼ ਕਰਦਾ ਰਹੇਗਾ, ਅਤੇ ਇਸ ਡਿਵਾਈਸ 'ਤੇ ਸੈਟਿੰਗਾਂ › ਬੈਕਅੱਪ ਵਿੱਚ ਬੈਕਅੱਪ ਰੱਖਦਾ ਹੈ।";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "%@ ਤੋਂ ਕੀਤੇ ਬਦਲਾਅ ਸਿਰਫ਼ ਇਸ ਡਿਵਾਈਸ 'ਤੇ ਹਨ। ਉਹ ਤੁਹਾਡੀਆਂ ਹੋਰ ਡਿਵਾਈਸਾਂ ਨਾਲ ਸਿੰਕ ਨਹੀਂ ਹੋ ਰਹੇ ਅਤੇ iCloud ਵਿੱਚ ਵੀ ਨਹੀਂ ਰੱਖੇ ਜਾ ਰਹੇ। ਸੈਟਿੰਗਾਂ ਐਪ ਵਿੱਚ iCloud ਸਟੋਰੇਜ ਖਾਲੀ ਕਰੋ। Dime ਇਸ ਡਿਵਾਈਸ 'ਤੇ ਸੈਟਿੰਗਾਂ › ਡਾਟਾ ਅਤੇ ਸਿੰਕ ਵਿੱਚ ਬੈਕਅੱਪ ਵੀ ਰੱਖਦਾ ਹੈ।";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "%@ ਤੋਂ ਕੀਤੇ ਬਦਲਾਅ ਅਜੇ iCloud ਨਾਲ ਸਿੰਕ ਨਹੀਂ ਹੋਏ, ਇਸ ਲਈ ਉਹ ਸਿਰਫ਼ ਇਸ ਡਿਵਾਈਸ 'ਤੇ ਹਨ। Dime ਕੋਸ਼ਿਸ਼ ਕਰਦਾ ਰਹੇਗਾ, ਅਤੇ ਇਸ ਡਿਵਾਈਸ 'ਤੇ ਸੈਟਿੰਗਾਂ › ਡਾਟਾ ਅਤੇ ਸਿੰਕ ਵਿੱਚ ਬੈਕਅੱਪ ਰੱਖਦਾ ਹੈ।";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "ਆਖ਼ਰੀ ਬੈਕਅੱਪ ਨਹੀਂ ਹੋਇਆ ਕਿਉਂਕਿ ਇਸ ਡਿਵਾਈਸ ਵਿੱਚ ਜਗ੍ਹਾ ਨਹੀਂ। ਜਗ੍ਹਾ ਖਾਲੀ ਕਰੋ, ਫਿਰ “ਹੁਣੇ ਬੈਕਅੱਪ ਲਓ” ਟੈਪ ਕਰੋ।";
@@ -1813,3 +1813,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "ਕਿਰਾਇਆ, ਬਿੱਲ ਅਤੇ ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਦੁਹਰਾਉਣ 'ਤੇ ਇੱਥੇ ਦਿਖਣਗੇ।";
 "New Recurring Expense" = "ਨਵਾਂ ਆਵਰਤੀ ਖਰਚਾ";
 "Recurring Calendar" = "ਆਵਰਤੀ ਕੈਲੰਡਰ";
+
+/* Settings pages */
+"New Transactions" = "ਨਵੇਂ ਲੈਣ-ਦੇਣ";
+"Log & Insights" = "ਲੌਗ ਅਤੇ ਵਿਸ਼ਲੇਸ਼ਣ";
+"Data & Sync" = "ਡਾਟਾ ਅਤੇ ਸਿੰਕ";
+"Help & About" = "ਮਦਦ ਅਤੇ ਜਾਣਕਾਰੀ";
+"Automatic Decimal" = "ਆਪਣੇ-ਆਪ ਦਸ਼ਮਲਵ";
+"Manual Decimal" = "ਖੁਦ ਦਸ਼ਮਲਵ";

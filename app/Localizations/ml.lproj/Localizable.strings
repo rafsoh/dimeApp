@@ -708,8 +708,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "നിങ്ങളുടെ iCloud സ്റ്റോറേജ് നിറഞ്ഞു";
 "Your changes aren't reaching iCloud" = "നിങ്ങളുടെ മാറ്റങ്ങൾ iCloud-ൽ എത്തുന്നില്ല";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "%@ മുതലുള്ള മാറ്റങ്ങൾ ഈ ഉപകരണത്തിൽ മാത്രമാണ്. അവ നിങ്ങളുടെ മറ്റ് ഉപകരണങ്ങളുമായി സിങ്ക് ചെയ്യുകയോ iCloud-ൽ സൂക്ഷിക്കുകയോ ചെയ്യുന്നില്ല. ക്രമീകരണം ആപ്പിൽ iCloud സ്റ്റോറേജ് ഒഴിവാക്കുക. Dime ഈ ഉപകരണത്തിൽ ക്രമീകരണം › ബാക്കപ്പുകൾ എന്നതിൽ ബാക്കപ്പുകളും സൂക്ഷിക്കുന്നു.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "%@ മുതലുള്ള മാറ്റങ്ങൾ ഇതുവരെ iCloud-മായി സിങ്ക് ചെയ്തിട്ടില്ല, അതിനാൽ അവ ഈ ഉപകരണത്തിൽ മാത്രമാണ്. Dime ശ്രമം തുടരും, കൂടാതെ ഈ ഉപകരണത്തിൽ ക്രമീകരണം › ബാക്കപ്പുകൾ എന്നതിൽ ബാക്കപ്പുകൾ സൂക്ഷിക്കുന്നു.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "%@ മുതലുള്ള മാറ്റങ്ങൾ ഈ ഉപകരണത്തിൽ മാത്രമാണ്. അവ നിങ്ങളുടെ മറ്റ് ഉപകരണങ്ങളുമായി സിങ്ക് ചെയ്യുകയോ iCloud-ൽ സൂക്ഷിക്കുകയോ ചെയ്യുന്നില്ല. ക്രമീകരണം ആപ്പിൽ iCloud സ്റ്റോറേജ് ഒഴിവാക്കുക. Dime ഈ ഉപകരണത്തിൽ ക്രമീകരണം › ഡാറ്റയും സിങ്കും എന്നതിൽ ബാക്കപ്പുകളും സൂക്ഷിക്കുന്നു.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "%@ മുതലുള്ള മാറ്റങ്ങൾ ഇതുവരെ iCloud-മായി സിങ്ക് ചെയ്തിട്ടില്ല, അതിനാൽ അവ ഈ ഉപകരണത്തിൽ മാത്രമാണ്. Dime ശ്രമം തുടരും, കൂടാതെ ഈ ഉപകരണത്തിൽ ക്രമീകരണം › ഡാറ്റയും സിങ്കും എന്നതിൽ ബാക്കപ്പുകൾ സൂക്ഷിക്കുന്നു.";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "അവസാന ബാക്കപ്പ് പരാജയപ്പെട്ടു. ഈ ഉപകരണത്തിൽ ഇടമില്ല. ഇടം ഒഴിവാക്കി “ഇപ്പോൾ ബാക്കപ്പ് ചെയ്യുക” ടാപ്പ് ചെയ്യുക.";
@@ -1813,3 +1813,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "വാടക, ബില്ലുകൾ, സബ്സ്ക്രിപ്ഷനുകൾ എന്നിവ ആവർത്തിക്കുമ്പോൾ ഇവിടെ കാണാം.";
 "New Recurring Expense" = "പുതിയ ആവർത്തന ചെലവ്";
 "Recurring Calendar" = "ആവർത്തന കലണ്ടർ";
+
+/* Settings pages */
+"New Transactions" = "പുതിയ ഇടപാടുകൾ";
+"Log & Insights" = "ലോഗും വിശകലനവും";
+"Data & Sync" = "ഡാറ്റയും സിങ്കും";
+"Help & About" = "സഹായവും വിവരങ്ങളും";
+"Automatic Decimal" = "സ്വയം ദശാംശം";
+"Manual Decimal" = "നേരിട്ട് ദശാംശം";

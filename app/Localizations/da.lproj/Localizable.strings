@@ -677,8 +677,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "Din iCloud-lagring er fuld";
 "Your changes aren't reaching iCloud" = "Dine ændringer når ikke iCloud";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Ændringer siden %@ findes kun på denne enhed. De synker ikke til dine andre enheder og gemmes ikke i iCloud. Frigør plads i iCloud i Indstillinger. Dime gemmer også sikkerhedskopier på enheden under Indstillinger › Sikkerhedskopier.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Ændringer siden %@ er ikke synket til iCloud endnu, så de findes kun på denne enhed. Dime bliver ved med at prøve og gemmer sikkerhedskopier på enheden under Indstillinger › Sikkerhedskopier.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "Ændringer siden %@ findes kun på denne enhed. De synker ikke til dine andre enheder og gemmes ikke i iCloud. Frigør plads i iCloud i Indstillinger. Dime gemmer også sikkerhedskopier på enheden under Indstillinger › Data og synk.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "Ændringer siden %@ er ikke synket til iCloud endnu, så de findes kun på denne enhed. Dime bliver ved med at prøve og gemmer sikkerhedskopier på enheden under Indstillinger › Data og synk.";
 
 /* Added so every locale covers the catalog. */
 "Spend at most" = "Højst";
@@ -1816,3 +1816,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "Husleje, regninger og abonnementer vises her, når de gentages.";
 "New Recurring Expense" = "Ny tilbagevendende udgift";
 "Recurring Calendar" = "Kalender for faste betalinger";
+
+/* Settings pages */
+"New Transactions" = "Nye poster";
+"Log & Insights" = "Log og indsigt";
+"Data & Sync" = "Data og synk";
+"Help & About" = "Hjælp og om";
+"Automatic Decimal" = "Automatisk komma";
+"Manual Decimal" = "Manuelt komma";

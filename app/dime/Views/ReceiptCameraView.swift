@@ -2,7 +2,7 @@
 //  ReceiptCameraView.swift
 //  dime
 //
-//  Feature Lab: the camera for scanning a receipt. It grows out of the + button, takes one photo, shows it
+//  The camera for scanning a receipt. It grows out of the + button, takes one photo, shows it
 //  for a second look, and shrinks back into the button with it.
 //
 

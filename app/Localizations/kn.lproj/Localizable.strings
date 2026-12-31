@@ -708,8 +708,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "ನಿಮ್ಮ iCloud ಸಂಗ್ರಹಣೆ ತುಂಬಿದೆ";
 "Your changes aren't reaching iCloud" = "ನಿಮ್ಮ ಬದಲಾವಣೆಗಳು iCloud ತಲುಪುತ್ತಿಲ್ಲ";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "%@ ರಿಂದ ಮಾಡಿದ ಬದಲಾವಣೆಗಳು ಈ ಸಾಧನದಲ್ಲಿ ಮಾತ್ರ ಇವೆ. ಅವು ನಿಮ್ಮ ಇತರ ಸಾಧನಗಳೊಂದಿಗೆ ಸಿಂಕ್ ಆಗುತ್ತಿಲ್ಲ ಮತ್ತು iCloud ನಲ್ಲಿ ಉಳಿಯುತ್ತಿಲ್ಲ. ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಆ್ಯಪ್‌ನಲ್ಲಿ iCloud ಸಂಗ್ರಹಣೆಯನ್ನು ಖಾಲಿ ಮಾಡಿ. Dime ಈ ಸಾಧನದಲ್ಲಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು › ಬ್ಯಾಕಪ್‌ಗಳು ನಲ್ಲಿ ಬ್ಯಾಕಪ್‌ಗಳನ್ನೂ ಇಡುತ್ತದೆ.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "%@ ರಿಂದ ಮಾಡಿದ ಬದಲಾವಣೆಗಳು ಇನ್ನೂ iCloud ಜೊತೆ ಸಿಂಕ್ ಆಗಿಲ್ಲ, ಆದ್ದರಿಂದ ಅವು ಈ ಸಾಧನದಲ್ಲಿ ಮಾತ್ರ ಇವೆ. Dime ಪ್ರಯತ್ನಿಸುತ್ತಲೇ ಇರುತ್ತದೆ, ಮತ್ತು ಈ ಸಾಧನದಲ್ಲಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು › ಬ್ಯಾಕಪ್‌ಗಳು ನಲ್ಲಿ ಬ್ಯಾಕಪ್‌ಗಳನ್ನು ಇಡುತ್ತದೆ.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "%@ ರಿಂದ ಮಾಡಿದ ಬದಲಾವಣೆಗಳು ಈ ಸಾಧನದಲ್ಲಿ ಮಾತ್ರ ಇವೆ. ಅವು ನಿಮ್ಮ ಇತರ ಸಾಧನಗಳೊಂದಿಗೆ ಸಿಂಕ್ ಆಗುತ್ತಿಲ್ಲ ಮತ್ತು iCloud ನಲ್ಲಿ ಉಳಿಯುತ್ತಿಲ್ಲ. ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಆ್ಯಪ್‌ನಲ್ಲಿ iCloud ಸಂಗ್ರಹಣೆಯನ್ನು ಖಾಲಿ ಮಾಡಿ. Dime ಈ ಸಾಧನದಲ್ಲಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು › ಡೇಟಾ ಮತ್ತು ಸಿಂಕ್ ನಲ್ಲಿ ಬ್ಯಾಕಪ್‌ಗಳನ್ನೂ ಇಡುತ್ತದೆ.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "%@ ರಿಂದ ಮಾಡಿದ ಬದಲಾವಣೆಗಳು ಇನ್ನೂ iCloud ಜೊತೆ ಸಿಂಕ್ ಆಗಿಲ್ಲ, ಆದ್ದರಿಂದ ಅವು ಈ ಸಾಧನದಲ್ಲಿ ಮಾತ್ರ ಇವೆ. Dime ಪ್ರಯತ್ನಿಸುತ್ತಲೇ ಇರುತ್ತದೆ, ಮತ್ತು ಈ ಸಾಧನದಲ್ಲಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು › ಡೇಟಾ ಮತ್ತು ಸಿಂಕ್ ನಲ್ಲಿ ಬ್ಯಾಕಪ್‌ಗಳನ್ನು ಇಡುತ್ತದೆ.";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "ಕೊನೆಯ ಬ್ಯಾಕಪ್ ವಿಫಲವಾಗಿದೆ, ಈ ಸಾಧನದಲ್ಲಿ ಸ್ಥಳವಿಲ್ಲ. ಸ್ಥಳ ಮುಕ್ತಗೊಳಿಸಿ “ಈಗಲೇ ಬ್ಯಾಕಪ್ ಮಾಡಿ” ಟ್ಯಾಪ್ ಮಾಡಿ.";
@@ -1813,3 +1813,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "ಬಾಡಿಗೆ, ಬಿಲ್‌ಗಳು ಮತ್ತು ಚಂದಾದಾರಿಕೆಗಳು ಮರುಕಳಿಸಿದಾಗ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.";
 "New Recurring Expense" = "ಹೊಸ ಮರುಕಳಿಸುವ ವೆಚ್ಚ";
 "Recurring Calendar" = "ಮರುಕಳಿಸುವ ಕ್ಯಾಲೆಂಡರ್";
+
+/* Settings pages */
+"New Transactions" = "ಹೊಸ ವಹಿವಾಟುಗಳು";
+"Log & Insights" = "ಲಾಗ್ ಮತ್ತು ವಿಶ್ಲೇಷಣೆ";
+"Data & Sync" = "ಡೇಟಾ ಮತ್ತು ಸಿಂಕ್";
+"Help & About" = "ಸಹಾಯ ಮತ್ತು ಮಾಹಿತಿ";
+"Automatic Decimal" = "ಸ್ವಯಂಚಾಲಿತ ದಶಮಾಂಶ";
+"Manual Decimal" = "ಕೈಯಾರೆ ದಶಮಾಂಶ";

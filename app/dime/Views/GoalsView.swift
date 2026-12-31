@@ -110,7 +110,7 @@ struct PlanHeader: View {
 
     @State private var showSectionMenu = false
 
-    /// Beside the iPad sidebar, a round + floats over every page for a new transaction, so this one says what it makes.
+    /// Beside the iPad sidebar, a round + floats over the page for a new transaction, so this one says what it makes.
     @Environment(\.largeScreen) private var largeScreen
 
     private var labelsNew: Bool {
@@ -237,7 +237,6 @@ struct SavingsList: View {
     @ObservedObject var dataController = DataController.shared
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
     @Environment(\.largeScreen) private var largeScreen
-    @AppStorage("budgetViewStyle", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var budgetRows: Bool = false
 
     @FetchRequest private var accounts: FetchedResults<Account>
 
@@ -256,7 +255,7 @@ struct SavingsList: View {
     }
 
     var columns: [GridItem] {
-        let count = PlanGrid.columnCount(rows: budgetRows, dynamicTypeSize: dynamicTypeSize, largeScreen: largeScreen)
+        let count = PlanGrid.columnCount(dynamicTypeSize: dynamicTypeSize, largeScreen: largeScreen)
         return Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: count)
     }
 

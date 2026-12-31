@@ -703,8 +703,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "Je iCloud-opslag is vol";
 "Your changes aren't reaching iCloud" = "Je wijzigingen bereiken iCloud niet";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Wijzigingen sinds %@ staan alleen op dit apparaat. Ze worden niet gesynchroniseerd met je andere apparaten en niet bewaard in iCloud. Maak iCloud-opslag vrij in de app Instellingen. Dime bewaart ook reservekopieën op dit apparaat in Instellingen › Reservekopieën.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Wijzigingen sinds %@ zijn nog niet met iCloud gesynchroniseerd, dus ze staan alleen op dit apparaat. Dime blijft het proberen en bewaart reservekopieën op dit apparaat in Instellingen › Reservekopieën.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "Wijzigingen sinds %@ staan alleen op dit apparaat. Ze worden niet gesynchroniseerd met je andere apparaten en niet bewaard in iCloud. Maak iCloud-opslag vrij in de app Instellingen. Dime bewaart ook reservekopieën op dit apparaat in Instellingen › Gegevens en synchronisatie.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "Wijzigingen sinds %@ zijn nog niet met iCloud gesynchroniseerd, dus ze staan alleen op dit apparaat. Dime blijft het proberen en bewaart reservekopieën op dit apparaat in Instellingen › Gegevens en synchronisatie.";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "De laatste reservekopie is mislukt omdat dit apparaat geen ruimte meer heeft. Maak ruimte vrij en tik daarna op ‘Maak nu reservekopie’.";
@@ -1813,3 +1813,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "Huur, rekeningen en abonnementen verschijnen hier zodra ze terugkeren.";
 "New Recurring Expense" = "Nieuwe terugkerende uitgave";
 "Recurring Calendar" = "Terugkerende kalender";
+
+/* Settings pages */
+"New Transactions" = "Nieuwe boekingen";
+"Log & Insights" = "Overzicht en inzichten";
+"Data & Sync" = "Gegevens en synchronisatie";
+"Help & About" = "Hulp en info";
+"Automatic Decimal" = "Automatische komma";
+"Manual Decimal" = "Handmatige komma";

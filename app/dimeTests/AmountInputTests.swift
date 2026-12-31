@@ -202,4 +202,13 @@ final class AmountInputTests: XCTestCase {
         XCTAssertEqual(clean("5/0="), "5/0")
         XCTAssertEqual(clean("12="), "12")
     }
+
+    /// Settings' two number entry examples both end on 12.50, and get there differently.
+    func testNumberEntryExamples() {
+        func steps(_ type: NumberEntryType) -> [String] {
+            (0 ... type.exampleKeys.count).map(type.exampleAmount(afterKeys:))
+        }
+        XCTAssertEqual(steps(.automaticDecimal), ["0.00", "0.01", "0.12", "1.25", "12.50"])
+        XCTAssertEqual(steps(.manualDecimal), ["0", "1", "12", "12.", "12.5", "12.50"])
+    }
 }

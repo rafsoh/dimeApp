@@ -438,7 +438,7 @@ struct NumberPadTextView: View {
     }
 
     // The shared instance: a new UserDefaults on every init was part of the settings work in DIME-IOS-1D.
-    // Only Settings' preview leaves `currencyCode` nil and reads this.
+    // Read when `currencyCode` is nil.
     @AppStorage("currency", store: CurrencyConverter.appGroupDefaults) var currency: String = Locale.current.currencyCode ?? "USD"
     /// Where the symbol sits for this currency in the user's locale: "$12" or "12 €".
     var currencyLayout: CurrencyLayout {

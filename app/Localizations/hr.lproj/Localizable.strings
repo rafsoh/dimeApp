@@ -678,8 +678,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "Tvoj iCloud je pun";
 "Your changes aren't reaching iCloud" = "Tvoje promjene ne stižu na iCloud";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Promjene od %@ samo su na ovom uređaju. Ne sinkroniziraju se na druge uređaje i ne čuvaju se na iCloudu. Oslobodi prostor na iCloudu u aplikaciji Postavke. Dime čuva i sigurnosne kopije na ovom uređaju u Postavke › Sigurnosne kopije.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Promjene od %@ još nisu stigle na iCloud, pa su samo na ovom uređaju. Dime će i dalje pokušavati i čuva sigurnosne kopije na ovom uređaju u Postavke › Sigurnosne kopije.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "Promjene od %@ samo su na ovom uređaju. Ne sinkroniziraju se na druge uređaje i ne čuvaju se na iCloudu. Oslobodi prostor na iCloudu u aplikaciji Postavke. Dime čuva i sigurnosne kopije na ovom uređaju u Postavke › Podaci i sinkronizacija.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "Promjene od %@ još nisu stigle na iCloud, pa su samo na ovom uređaju. Dime će i dalje pokušavati i čuva sigurnosne kopije na ovom uređaju u Postavke › Podaci i sinkronizacija.";
 
 /* Added so every locale covers the catalog. */
 "Spend at most" = "Najviše";
@@ -1816,3 +1816,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "Najam, računi i pretplate prikazuju se ovdje kada se ponavljaju.";
 "New Recurring Expense" = "Novi ponavljajući trošak";
 "Recurring Calendar" = "Kalendar ponavljanja";
+
+/* Settings pages */
+"New Transactions" = "Nove transakcije";
+"Log & Insights" = "Dnevnik i uvidi";
+"Data & Sync" = "Podaci i sinkronizacija";
+"Help & About" = "Pomoć i informacije";
+"Automatic Decimal" = "Automatski zarez";
+"Manual Decimal" = "Ručni zarez";

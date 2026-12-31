@@ -678,8 +678,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "O teu armazenamento iCloud está cheio";
 "Your changes aren't reaching iCloud" = "As tuas alterações não estão a chegar ao iCloud";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "As alterações desde %@ estão só neste dispositivo. Não estão a sincronizar com os outros nem a ficar no iCloud. Liberta espaço iCloud na app Definições. O Dime também guarda cópias neste dispositivo, em Definições › Cópias de segurança.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "As alterações desde %@ ainda não sincronizaram com o iCloud, por isso estão só neste dispositivo. O Dime continua a tentar e guarda cópias neste dispositivo, em Definições › Cópias de segurança.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "As alterações desde %@ estão só neste dispositivo. Não estão a sincronizar com os outros nem a ficar no iCloud. Liberta espaço iCloud na app Definições. O Dime também guarda cópias neste dispositivo, em Definições › Dados e sincronização.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "As alterações desde %@ ainda não sincronizaram com o iCloud, por isso estão só neste dispositivo. O Dime continua a tentar e guarda cópias neste dispositivo, em Definições › Dados e sincronização.";
 
 /* Added so every locale covers the catalog. */
 "Spend at most" = "Gasta no máximo";
@@ -1816,3 +1816,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "A renda, as contas e as subscrições aparecem aqui quando se repetem.";
 "New Recurring Expense" = "Nova despesa recorrente";
 "Recurring Calendar" = "Calendário recorrente";
+
+/* Settings pages */
+"New Transactions" = "Novas transações";
+"Log & Insights" = "Registo e análises";
+"Data & Sync" = "Dados e sincronização";
+"Help & About" = "Ajuda e acerca";
+"Automatic Decimal" = "Vírgula automática";
+"Manual Decimal" = "Vírgula manual";

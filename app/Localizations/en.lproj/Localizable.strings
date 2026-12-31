@@ -797,8 +797,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "Your iCloud storage is full";
 "Your changes aren't reaching iCloud" = "Your changes aren't reaching iCloud";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync.";
 
 /* Added so every locale covers the catalog. */
 "Spend at most" = "Spend at most";
@@ -1816,3 +1816,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "Rent, bills and subscriptions show here once they repeat.";
 "New Recurring Expense" = "New Recurring Expense";
 "Recurring Calendar" = "Recurring Calendar";
+
+/* Settings pages */
+"New Transactions" = "New Transactions";
+"Log & Insights" = "Log & Insights";
+"Data & Sync" = "Data & Sync";
+"Help & About" = "Help & About";
+"Automatic Decimal" = "Automatic Decimal";
+"Manual Decimal" = "Manual Decimal";

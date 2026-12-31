@@ -678,8 +678,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "iCloud-lagringen din er full";
 "Your changes aren't reaching iCloud" = "Endringene dine når ikke iCloud";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Endringer siden %@ finnes bare på denne enheten. De synkroniseres ikke til de andre enhetene dine og lagres ikke i iCloud. Frigjør iCloud-lagring i Innstillinger-appen. Dime tar også vare på sikkerhetskopier på denne enheten i Innstillinger › Sikkerhetskopier.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Endringer siden %@ er ikke synkronisert til iCloud ennå, så de finnes bare på denne enheten. Dime fortsetter å prøve, og tar vare på sikkerhetskopier på denne enheten i Innstillinger › Sikkerhetskopier.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "Endringer siden %@ finnes bare på denne enheten. De synkroniseres ikke til de andre enhetene dine og lagres ikke i iCloud. Frigjør iCloud-lagring i Innstillinger-appen. Dime tar også vare på sikkerhetskopier på denne enheten i Innstillinger › Data og synk.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "Endringer siden %@ er ikke synkronisert til iCloud ennå, så de finnes bare på denne enheten. Dime fortsetter å prøve, og tar vare på sikkerhetskopier på denne enheten i Innstillinger › Data og synk.";
 
 /* Added so every locale covers the catalog. */
 "Spend at most" = "Bruk maks";
@@ -1816,3 +1816,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "Husleie, regninger og abonnementer vises her når de gjentas.";
 "New Recurring Expense" = "Ny gjentakende utgift";
 "Recurring Calendar" = "Kalender for faste betalinger";
+
+/* Settings pages */
+"New Transactions" = "Nye transaksjoner";
+"Log & Insights" = "Logg og innsikt";
+"Data & Sync" = "Data og synk";
+"Help & About" = "Hjelp og om";
+"Automatic Decimal" = "Automatisk komma";
+"Manual Decimal" = "Manuelt komma";

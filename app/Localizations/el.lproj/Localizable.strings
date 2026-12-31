@@ -678,8 +678,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "Ο χώρος iCloud σου είναι γεμάτος";
 "Your changes aren't reaching iCloud" = "Οι αλλαγές σου δεν φτάνουν στο iCloud";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Οι αλλαγές από %@ είναι μόνο σε αυτή τη συσκευή. Δεν συγχρονίζονται στις άλλες συσκευές σου ούτε φυλάσσονται στο iCloud. Ελευθέρωσε χώρο iCloud στις Ρυθμίσεις. Το Dime κρατά επίσης αντίγραφα σε αυτή τη συσκευή, στις Ρυθμίσεις › Αντίγραφα.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Οι αλλαγές από %@ δεν έχουν συγχρονιστεί ακόμα με το iCloud, οπότε είναι μόνο σε αυτή τη συσκευή. Το Dime θα συνεχίσει να προσπαθεί και κρατά αντίγραφα σε αυτή τη συσκευή, στις Ρυθμίσεις › Αντίγραφα.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "Οι αλλαγές από %@ είναι μόνο σε αυτή τη συσκευή. Δεν συγχρονίζονται στις άλλες συσκευές σου ούτε φυλάσσονται στο iCloud. Ελευθέρωσε χώρο iCloud στις Ρυθμίσεις. Το Dime κρατά επίσης αντίγραφα σε αυτή τη συσκευή, στις Ρυθμίσεις › Δεδομένα και συγχρονισμός.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "Οι αλλαγές από %@ δεν έχουν συγχρονιστεί ακόμα με το iCloud, οπότε είναι μόνο σε αυτή τη συσκευή. Το Dime θα συνεχίσει να προσπαθεί και κρατά αντίγραφα σε αυτή τη συσκευή, στις Ρυθμίσεις › Δεδομένα και συγχρονισμός.";
 
 /* Added so every locale covers the catalog. */
 "Spend at most" = "Το πολύ";
@@ -1816,3 +1816,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "Το ενοίκιο, οι λογαριασμοί και οι συνδρομές εμφανίζονται εδώ μόλις επαναληφθούν.";
 "New Recurring Expense" = "Νέο επαναλαμβανόμενο έξοδο";
 "Recurring Calendar" = "Ημερολόγιο επαναλαμβανόμενων";
+
+/* Settings pages */
+"New Transactions" = "Νέες συναλλαγές";
+"Log & Insights" = "Ιστορικό και στατιστικά";
+"Data & Sync" = "Δεδομένα και συγχρονισμός";
+"Help & About" = "Βοήθεια και πληροφορίες";
+"Automatic Decimal" = "Αυτόματη υποδιαστολή";
+"Manual Decimal" = "Μη αυτόματη υποδιαστολή";
