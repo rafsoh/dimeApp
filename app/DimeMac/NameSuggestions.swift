@@ -244,11 +244,11 @@ private struct NameSuggestionRows: View {
                 Button { list.onPick(row) } label: {
                     HStack(spacing: 8) {
                         switch row {
-                        case let .tag(tag, isNew):
+                        // A new one looks like any other, as on the iPhone. Only VoiceOver says it's new.
+                        case let .tag(tag, _):
                             DimeIcon("number").foregroundStyle(DM.tagText)
                             Text(verbatim: tag.name).dmText(.body, .medium).foregroundStyle(DM.tagText).lineLimit(1)
                             Spacer(minLength: 12)
-                            if isNew { Text("New tag").dmText(.body).foregroundStyle(DM.secondary).fixedSize() }
                         case let .past(past):
                             if let emoji = past.emoji { EmojiGlyph(emoji: emoji) } else { DimeIcon("tag").foregroundStyle(DM.secondary) }
                             Text(verbatim: past.name).dmText(.body).foregroundStyle(DM.ink).lineLimit(1)
@@ -267,6 +267,7 @@ private struct NameSuggestionRows: View {
                 .onHover { inside in
                     if inside { hovered = row.id } else if hovered == row.id { hovered = nil }
                 }
+                .accessibilityLabel(Text(verbatim: row.spoken))
                 .accessibilityIdentifier(row.identifier)
                 .clickProbe("suggestion")
             }
