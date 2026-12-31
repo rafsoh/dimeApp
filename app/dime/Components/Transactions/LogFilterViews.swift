@@ -178,10 +178,11 @@ struct LogFilterSheet: View {
 
     private var dates: some View {
         section("Time frame") {
-            VStack(spacing: 12) {
-                FilterChips {
+            VStack(alignment: .leading, spacing: 12) {
+                // Close together, so all five fit one line on a regular iPhone.
+                FilterChips(spacing: 6) {
                     ForEach(ChartTimeFrame.logOptions, id: \.self) { frame in
-                        FilterChip(title: NSLocalizedString(frame.rawValue, comment: "").firstCapitalized, isOn: filters.dates?.frame == frame, sidePadding: 12) {
+                        FilterChip(title: NSLocalizedString(frame.rawValue, comment: "").firstCapitalized, isOn: filters.dates?.frame == frame, sidePadding: 9) {
                             pick(frame)
                         }
                     }
@@ -498,11 +499,12 @@ extension FilterChip where Icon == EmptyView {
 
 /// Chips in lines, as many to each as fit.
 private struct FilterChips<Content: View>: View {
+    var spacing: CGFloat = 8
     @ViewBuilder let content: Content
 
     var body: some View {
         if #available(iOS 16.0, *) {
-            SentenceFlowLayout(spacing: 8, lineSpacing: 8) { content }
+            SentenceFlowLayout(spacing: spacing, lineSpacing: 8) { content }
         } else {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8, alignment: .leading)], alignment: .leading, spacing: 8) { content }
         }
