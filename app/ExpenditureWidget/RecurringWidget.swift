@@ -240,7 +240,7 @@ struct RecurringWidgetView: View {
                     RecurringWeekdays(spacing: 5, size: 11)
 
                     RecurringGrid(section: section, spacing: 5) { day in
-                        RecurringDayTile(day: day, label: RecurringCalendar.label(day, in: section), fadesPaid: true, isTinted: tinted, surface: Color.PrimaryBackground)
+                        RecurringDayTile(day: day, fadesPaid: true, isTinted: tinted, surface: Color.PrimaryBackground)
                     }
                     // A month across six weeks gets smaller squares rather than running out of the widget.
                     .aspectRatio(7 / CGFloat(max(section.weeks.count, 1)), contentMode: .fit)

@@ -826,16 +826,16 @@ struct LogInsightsView: View {
             .contentShape(Rectangle())
             .contextMenu {
                 // Every option, with a checkmark on the one showing.
-                menuOption("Total Spent", systemImage: "minus", type: 3)
+                menuOption("Total Spent", type: 3)
 
                 if incomeTracking {
-                    menuOption("Total Income", systemImage: "plus", type: 2)
-                    menuOption("Net Total", systemImage: "alternatingcurrent", type: 1)
+                    menuOption("Total Income", type: 2)
+                    menuOption("Net Total", type: 1)
                 }
 
                 Divider()
 
-                menuOption("Balances", systemImage: "rectangle.stack", type: Self.balancesType)
+                menuOption("Balances", type: Self.balancesType)
             }
 
             if showsAccountCards {
@@ -953,18 +953,14 @@ struct LogInsightsView: View {
         return lineGraph ? 295 : 225
     }
 
-    /// A widget menu option, checked when it's the one showing.
-    @ViewBuilder
-    func menuOption(_ title: LocalizedStringKey, systemImage: String, type: Int) -> some View {
-        Button {
-            insightsType = type
-        } label: {
-            if displayType == type {
-                Label(title, systemImage: "checkmark")
-            } else {
-                Label(title, systemImage: systemImage)
-            }
-        }
+    /// A widget menu option, with no icon and a checkmark when it's the one showing. A toggle, so the system draws
+    /// the checkmark and keeps its space in the other options, and every title lines up.
+    func menuOption(_ title: LocalizedStringKey, type: Int) -> some View {
+        Toggle(title, isOn: Binding(
+            get: { displayType == type },
+            // Picking the checked option again turns it off, but it stays the one showing.
+            set: { _ in insightsType = type }
+        ))
     }
 
     /// In the person's own number format: Spain writes 767,31, where "%.2f" always wrote 767.31 (support, Dec 3).

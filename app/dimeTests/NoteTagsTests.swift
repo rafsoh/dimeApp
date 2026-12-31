@@ -5,6 +5,8 @@
 
 import CoreData
 @testable import dime
+// Only this, because SwiftUI has a Transaction too.
+import struct SwiftUI.Binding
 import XCTest
 
 final class NoteTagsTests: XCTestCase {
@@ -102,6 +104,47 @@ final class NoteTagsTests: XCTestCase {
         XCTAssertEqual(NoteTags.limited(words + "b #japan", to: 50), words + " #japan")
         XCTAssertEqual(NoteTags.limited(words + "bcd", to: 50), words)
         XCTAssertLessThanOrEqual(NoteTags.limited(String(repeating: "#japan ", count: 60), to: 50).count, 200)
+    }
+
+    // MARK: The note's field
+
+    /// What's in the tags' colour, in order.
+    private func blueText(in field: UITextField) -> [String] {
+        let text = field.attributedText ?? NSAttributedString()
+        var found: [String] = []
+        text.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: text.length)) { value, range, _ in
+            // Resolved, in case the field keeps the colour that way.
+            let colour = (value as? UIColor)?.resolvedColor(with: field.traitCollection)
+            if colour == UIColor.noteTag.resolvedColor(with: field.traitCollection) {
+                found.append((text.string as NSString).substring(with: range))
+            }
+        }
+        return found
+    }
+
+    @MainActor
+    func testTagsStayBlueInANoteLongerThanItsField() {
+        var note = ""
+        let coordinator = NoteField.Coordinator(parent: NoteField(
+            text: Binding(get: { note }, set: { note = $0 }), focused: .constant(true), characterLimit: 50
+        ))
+        let field = UITextField(frame: CGRect(x: 0, y: 0, width: 80, height: 22))
+        let typed = "#first and then in #second"
+
+        for character in typed {
+            field.text = (field.text ?? "") + String(character)
+            coordinator.textChanged(field)
+        }
+        XCTAssertEqual(note, typed)
+        XCTAssertEqual(blueText(in: field), ["#first", "#second"])
+
+        field.text = "#"
+        coordinator.textChanged(field)
+        XCTAssertEqual(blueText(in: field), ["#"])
+
+        field.text = "Ramen"
+        coordinator.textChanged(field)
+        XCTAssertEqual(blueText(in: field), [])
     }
 
     // MARK: Fetching

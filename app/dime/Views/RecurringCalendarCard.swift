@@ -3,7 +3,7 @@
 //  dime
 //
 //  Insights' Recurring card and its sheet: a calendar of what repeats, drawn for the period picked. Days up close, small
-//  months further out. Tapping a day shows what's due on it.
+//  months further out. The sheet lists what's due, and tapping a day shows that day's.
 //
 
 import SwiftUI
@@ -15,63 +15,32 @@ struct RecurringCalendarCard: View {
     let formatter: InsightsFormatter
     let onSelect: (InsightsRoute) -> Void
 
-    @State private var selected: Date?
-
-    /// The rows under the calendar. A week has room for everything in it.
-    private var limit: Int { calendar.layout == .week ? 7 : 3 }
-
-    private var selectedDay: RecurringCalendar.Day? {
-        calendar.day(selected).flatMap { $0.payments.isEmpty ? nil : $0 }
-    }
-
-    /// A month opens at itself, and any other period at the month that's on now.
+    /// A period that's on opens this month, and any other the month it starts in.
     private var route: InsightsRoute {
-        calendar.kind == .month ? .recurringMonth(calendar.interval.start) : .recurring
-    }
-
-    private var rows: [RecurringPayment] {
-        selectedDay?.payments ?? calendar.highlights
+        calendar.isCurrent && calendar.kind != .month ? .recurring : .recurringMonth(RecurringCalendar.monthStart(holding: calendar.interval.start))
     }
 
     var body: some View {
         InsightsTappableCard {
             onSelect(route)
         } content: {
-            VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 14) {
-                    heading
+            VStack(alignment: .leading, spacing: 14) {
+                heading
 
-                    RecurringPeriodView(calendar: calendar, formatter: formatter, selected: $selected, onSelect: onSelect)
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 16)
-                .padding(.bottom, 8)
-
-                VStack(spacing: 0) {
-                    ForEach(rows.prefix(limit)) { payment in
-                        RecurringPaymentRow(payment: payment)
-                    }
-                }
-                .padding(.horizontal, 6)
-
-                if let selectedDay, selectedDay.payments.count > limit {
-                    Text("\(selectedDay.payments.count - limit) more")
-                        .font(.app(.subheadline, weight: .medium))
-                        .foregroundColor(Color.SubtitleText)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 6)
+                // What's due is in the sheet: a day opens it at that day.
+                RecurringPeriodView(calendar: calendar, formatter: formatter, onSelect: onSelect) { day in
+                    if let day { onSelect(.recurringDay(day)) }
                 }
             }
-            .padding(.bottom, 10)
-        }
-        .onChange(of: calendar.interval) { _ in
-            selected = nil
+            .padding(16)
         }
         #if DEBUG
         .onAppear {
-            // `-recurringDay` picks the day with the most on it, for screenshots.
-            if ProcessInfo.processInfo.arguments.contains("-recurringDay") {
-                selected = calendar.sections.flatMap(\.days).max { $0.payments.count < $1.payments.count }?.date
+            // `-recurringDay` opens the day with the most on it, for screenshots.
+            guard ProcessInfo.processInfo.arguments.contains("-recurringDay"),
+                  let day = calendar.sections.flatMap(\.days).max(by: { $0.payments.count < $1.payments.count }) else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                onSelect(.recurringDay(day.date))
             }
         }
         #endif
@@ -80,32 +49,21 @@ struct RecurringCalendarCard: View {
     private var heading: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
-                if let selectedDay {
-                    InsightsCardTitle(verbatim: CachedFormatter.date(template: "EEEEdMMM").string(from: selectedDay.date))
-                } else {
-                    InsightsCardTitle("Recurring")
-                }
+                InsightsCardTitle("Recurring")
 
                 Spacer(minLength: 8)
 
-                Group {
-                    if let selectedDay {
-                        // The date is beside it already, so only while it's near.
-                        Text(verbatim: selectedDay.isPast ? "" : selectedDay.payments[0].due)
-                    } else if calendar.yearly > 0 {
-                        Text("\(formatter.rounded(calendar.yearly))/year")
-                    }
+                if calendar.yearly > 0 {
+                    Text("\(formatter.rounded(calendar.yearly))/year")
+                        .font(.app(.subheadline, weight: .medium))
+                        .foregroundColor(Color.SubtitleText)
+                        .lineLimit(1)
                 }
-                .font(.app(.subheadline, weight: .medium))
-                .foregroundColor(Color.SubtitleText)
-                .lineLimit(1)
             }
 
-            RecurringAmountLine(calendar: calendar, day: selectedDay, formatter: formatter)
+            RecurringAmountLine(calendar: calendar, formatter: formatter)
 
-            if selectedDay == nil {
-                ConversionNote(report: calendar.report)
-            }
+            ConversionNote(report: calendar.report)
         }
     }
 }
@@ -208,7 +166,8 @@ struct RecurringEmptyCard: View {
                 .padding(.trailing, -8)
                 .accessibilityLabel(Text("Hide"))
             }
-            .padding(12)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
         }
     }
 }
@@ -219,8 +178,11 @@ struct RecurringEmptyCard: View {
 struct RecurringPeriodView: View {
     let calendar: RecurringCalendar
     let formatter: InsightsFormatter
-    @Binding var selected: Date?
+    /// The day whose payments are listed beside the calendar. The others step back.
+    var selected: Date?
     let onSelect: (InsightsRoute) -> Void
+    /// A day with something on it was tapped, or with nil, one without while another is selected.
+    var onPick: (Date?) -> Void = { _ in }
 
     var body: some View {
         switch calendar.layout {
@@ -233,9 +195,7 @@ struct RecurringPeriodView: View {
                 VStack(spacing: 8) {
                     RecurringWeekdays()
 
-                    RecurringGrid(section: section) { day in
-                        tile(day, in: section)
-                    }
+                    RecurringGrid(section: section) { tile($0) }
                 }
             }
         case .months:
@@ -259,6 +219,8 @@ struct RecurringPeriodView: View {
             VStack(spacing: 0) {
                 ForEach(calendar.sections.reversed()) { year($0) }
             }
+            // The rows' own padding is for tapping, so the card's edges stay even.
+            .padding(.vertical, -8)
         }
     }
 
@@ -267,6 +229,9 @@ struct RecurringPeriodView: View {
     @ViewBuilder
     private var week: some View {
         if let section = calendar.sections.first {
+            // With nothing due there are no amounts to leave room for.
+            let hasAmounts = section.days.contains(where: \.hasAmount)
+
             HStack(alignment: .top, spacing: 6) {
                 ForEach(section.days) { day in
                     VStack(spacing: 6) {
@@ -275,15 +240,18 @@ struct RecurringPeriodView: View {
                             .foregroundColor(Color.SubtitleText)
                             .accessibilityHidden(true)
 
-                        tile(day, in: section)
+                        tile(day)
 
-                        Text(verbatim: day.hasAmount ? formatter.compact(day.total) : " ")
-                            .font(.app(size: 11, weight: .semibold))
-                            .foregroundColor(day.isPast && calendar.isCurrent ? Color.SubtitleText : Color.PrimaryText)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                            .opacity(selected == nil || selected == day.date ? 1 : 0.4)
-                            .accessibilityHidden(true)
+                        if hasAmounts {
+                            // Rounded as everywhere else in Insights, and short once it's in the thousands.
+                            Text(verbatim: day.hasAmount ? (day.total < 1000 ? formatter.rounded(day.total) : formatter.compact(day.total)) : " ")
+                                .font(.app(size: 11, weight: .semibold))
+                                .foregroundColor(day.isPast && calendar.isCurrent ? Color.SubtitleText : Color.PrimaryText)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                                .opacity(selected == nil || selected == day.date ? 1 : 0.4)
+                                .accessibilityHidden(true)
+                        }
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -297,8 +265,8 @@ struct RecurringPeriodView: View {
     }
 
     @ViewBuilder
-    private func tile(_ day: RecurringCalendar.Day, in section: RecurringCalendar.Section) -> some View {
-        let face = RecurringDayTile(day: day, label: RecurringCalendar.label(day, in: section), fadesPaid: calendar.isCurrent && selected != day.date)
+    private func tile(_ day: RecurringCalendar.Day) -> some View {
+        let face = RecurringDayTile(day: day, fadesPaid: calendar.isCurrent && selected != day.date)
             .opacity(selected == nil || selected == day.date ? 1 : 0.4)
 
         if day.payments.isEmpty {
@@ -308,13 +276,13 @@ struct RecurringPeriodView: View {
                     if selected != nil {
                         Color.clear
                             .contentShape(Rectangle())
-                            .onTapGesture { select(nil) }
+                            .onTapGesture { pick(nil) }
                     }
                 }
                 .accessibilityHidden(true)
         } else {
             Button {
-                select(selected == day.date ? nil : day.date)
+                pick(selected == day.date ? nil : day.date)
             } label: {
                 face.contentShape(Rectangle())
             }
@@ -324,10 +292,10 @@ struct RecurringPeriodView: View {
         }
     }
 
-    private func select(_ date: Date?) {
+    private func pick(_ date: Date?) {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         withAnimation(.easeInOut(duration: 0.2)) {
-            selected = date
+            onPick(date)
         }
     }
 
@@ -351,7 +319,7 @@ struct RecurringPeriodView: View {
                         .font(.app(.subheadline, weight: .semibold))
                         .foregroundColor(Color.PrimaryText)
 
-                    Text(verbatim: section.total > 0 ? formatter.rounded(section.total) : "–")
+                    Text(verbatim: section.lacksAmount ? "–" : formatter.rounded(section.total))
                         .font(.app(.footnote, weight: .medium))
                         .foregroundColor(Color.SubtitleText)
                 }
@@ -413,11 +381,10 @@ struct RecurringPaymentRow: View {
 /// One month at a time, back to the first thing logged and a year ahead.
 struct RecurringMonthDetail: View {
     @Binding var month: Date
+    @Binding var selected: Date?
     let firstDay: Date?
     let formatter: InsightsFormatter
     let onSelect: (InsightsRoute) -> Void
-
-    @State private var selected: Date?
 
     private var current: Date { getStartOfMonth(startDay: monthStartDaySetting()) }
     private var canGoBack: Bool { firstDay.map { $0 < month } ?? false }
@@ -472,7 +439,7 @@ struct RecurringMonthDetail: View {
                 step("chevron.right", "Next Month", by: 1, isOn: canGoForward)
             }
 
-            RecurringPeriodView(calendar: calendar, formatter: formatter, selected: $selected, onSelect: onSelect)
+            RecurringPeriodView(calendar: calendar, formatter: formatter, selected: selected, onSelect: onSelect) { selected = $0 }
 
             ConversionNote(report: calendar.report)
         }
@@ -489,7 +456,7 @@ struct RecurringMonthDetail: View {
                 }
 
                 if calendar.paid > 0 {
-                    group(String(localized: "paid"), calendar.payments.filter(\.isPaid).reversed())
+                    group(String(localized: "paid"), calendar.paidPayments)
                 }
             }
         }
@@ -561,7 +528,7 @@ struct RecurringYearDetail: View {
         VStack(alignment: .leading, spacing: 20) {
             RecurringAmountLine(calendar: calendar, formatter: formatter)
 
-            RecurringPeriodView(calendar: calendar, formatter: formatter, selected: .constant(nil), onSelect: onSelect)
+            RecurringPeriodView(calendar: calendar, formatter: formatter, onSelect: onSelect)
         }
         .padding(.horizontal, 20)
     }
