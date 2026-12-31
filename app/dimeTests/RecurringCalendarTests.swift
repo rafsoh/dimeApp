@@ -138,27 +138,37 @@ final class RecurringCalendarTests: XCTestCase {
         XCTAssertEqual(long.sections.map(\.name), [day(2024, 1, 1), day(2025, 1, 1), day(2026, 1, 1)])
     }
 
-    // MARK: Total and rows
+    // MARK: Total
 
-    func testTheTotalAndWhatsListed() {
-        let next = payment("Rent", day(2027, 1, 1), 900)
+    func testTheTotalHoldsWhatsPaidAndWhatsDue() {
         let month = make(.month, day(2026, 12, 1), day(2027, 1, 1), [
             payment("Rent", day(2026, 12, 1), 900, isPaid: true), payment("Phone", day(2026, 12, 9), 25), payment("Internet", day(2026, 12, 12), 60)
-        ], upcoming: [next])
+        ], upcoming: [payment("Rent", day(2027, 1, 1), 900)])
         XCTAssertEqual(month.paid, 900)
         XCTAssertEqual(month.total, 985)
-        XCTAssertEqual(month.highlights.map(\.name), ["Phone", "Internet"])
+        XCTAssertEqual(month.due.map(\.name), ["Phone", "Internet"])
+    }
 
-        // All paid: what comes next, whatever period that's in.
-        let done = make(.month, day(2026, 12, 1), day(2027, 1, 1), [payment("Rent", day(2026, 12, 1), 900, isPaid: true)], upcoming: [next])
-        XCTAssertEqual(done.total, 900)
-        XCTAssertEqual(done.highlights, [next])
+    func testOnlyAMonthWithoutRatesHasNoAmount() {
+        let quarter = make(.quarter, day(2026, 10, 1), day(2027, 1, 1), [payment("Rent", day(2026, 11, 1), 900), payment("Abroad", day(2026, 12, 1), nil)])
+        XCTAssertEqual(quarter.sections.map(\.lacksAmount), [false, false, true])
+        XCTAssertEqual(quarter.sections.map(\.total), [0, 900, 0])
+    }
 
-        let past = make(.month, day(2026, 11, 1), day(2026, 12, 1), [
-            payment("Phone", day(2026, 11, 9), 25, isPaid: true), payment("Rent", day(2026, 11, 20), 900, isPaid: true)
-        ], upcoming: [next])
-        XCTAssertTrue(past.isPast)
-        XCTAssertEqual(past.highlights.map(\.name), ["Rent", "Phone"])
+    func testWhatsPaidIsListedFromTheLatestDayAndTheLargestFirst() {
+        let month = make(.month, day(2026, 12, 1), day(2027, 1, 1), [
+            payment("Rent", day(2026, 12, 1, hour: 12), 900, isPaid: true), payment("Cloud", day(2026, 12, 5, hour: 12), 3, isPaid: true),
+            payment("Gym", day(2026, 12, 5, hour: 12), 30, isPaid: true), payment("Phone", day(2026, 12, 12, hour: 12), 25)
+        ])
+        XCTAssertEqual(month.paidPayments.map(\.name), ["Gym", "Cloud", "Rent"])
+    }
+
+    // MARK: Day numbers
+
+    func testAWeekAcrossTwoMonthsHasPlainNumbers() {
+        let week = make(.week, day(2026, 12, 27), day(2027, 1, 3), [])
+        XCTAssertEqual(week.sections[0].days.map { self.calendar.component(.day, from: $0.date) }, [27, 28, 29, 30, 31, 1, 2])
+        XCTAssertTrue(week.sections[0].days.allSatisfy { Int($0.number) != nil })
     }
 
     // MARK: Schedules
