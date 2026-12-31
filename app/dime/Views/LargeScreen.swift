@@ -425,8 +425,9 @@ struct LogSplitView<Log: View>: View {
                 }
                 .background(LogFilterGap.color)
                 .offset(y: panelHeight + LogFilterGap.size + safeArea.bottom - raise)
-                // `raise` is already a step of the move. Animating to it as well would trail behind.
-                .animation(nil, value: raise)
+                // These are already steps of the move, and animating to them as well would trail behind it. The height
+                // also changes on its own at the start, when the tab bar goes and leaves more room.
+                .animation(nil, value: [raise, panelHeight, safeArea.bottom])
                 .transition(.identity)
             }
         }
