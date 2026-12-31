@@ -1561,7 +1561,12 @@ struct InsightsDashboard: View {
         }
     }
 
-    /// On a wide screen, the cards under the totals and chart: recurring charges, goals and debts.
+    /// With a calendar on the left of a wide screen, goals and debts go on the right to even the columns out.
+    var hasRecurringCalendar: Bool {
+        !recurring.isEmpty && (period.isCurrent || !recurring.payments.isEmpty)
+    }
+
+    /// On a wide screen, the cards under the totals and chart: recurring charges, and goals and debts without any.
     @ViewBuilder
     var wideLeadingCards: some View {
         switch side {
@@ -1572,10 +1577,17 @@ struct InsightsDashboard: View {
                 recurringCard
             }
 
-            if !showsIncome || !hasTiles, let setAside {
-                setAsideCard(setAside)
-                    .id(Self.setAsideCardID)
+            if showsIncome || !hasRecurringCalendar {
+                wideSetAsideCard
             }
+        }
+    }
+
+    @ViewBuilder
+    var wideSetAsideCard: some View {
+        if !showsIncome || !hasTiles, let setAside {
+            setAsideCard(setAside)
+                .id(Self.setAsideCardID)
         }
     }
 
@@ -1600,6 +1612,10 @@ struct InsightsDashboard: View {
             if !largest.isEmpty {
                 largestCard
                     .id(Self.largestCardID)
+            }
+
+            if !showsIncome, hasRecurringCalendar {
+                wideSetAsideCard
             }
         }
     }
@@ -2184,7 +2200,7 @@ struct InsightsDashboard: View {
                 }
                 .id(Self.recurringCardID)
             }
-        } else if period.isCurrent || !recurring.payments.isEmpty {
+        } else if hasRecurringCalendar {
             RecurringCalendarCard(calendar: recurring, formatter: formatter, onSelect: onSelect)
                 .id(Self.recurringCardID)
         }
@@ -4369,11 +4385,19 @@ struct InsightsDetailSheet: View {
     var body: some View {
         if #available(iOS 16.0, *) {
             content
-                .presentationDetents(SheetDetents.halfThenFull)
+                // Half a screen cuts a month's calendar off from its list.
+                .presentationDetents(opensFull ? [.large] : SheetDetents.halfThenFull)
                 .fullHeightSheetOnPad()
                 .presentationDragIndicator(.hidden)
         } else {
             content
+        }
+    }
+
+    private var opensFull: Bool {
+        switch path.first {
+        case .recurring, .recurringMonth, .recurringYear: return true
+        default: return false
         }
     }
 

@@ -241,8 +241,21 @@ struct RecurringPeriodView: View {
                 }
             }
         case .months:
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18, alignment: .top), count: 3), alignment: .leading, spacing: 18) {
-                ForEach(calendar.sections) { month($0) }
+            // Not a lazy grid: a year's comes up short of its height at first, and shrinks the text above it to fit.
+            VStack(spacing: 18) {
+                ForEach(Array(stride(from: 0, to: calendar.sections.count, by: 3)), id: \.self) { start in
+                    HStack(alignment: .top, spacing: 18) {
+                        ForEach(calendar.sections[start ..< min(start + 3, calendar.sections.count)]) { section in
+                            month(section)
+                                .frame(maxWidth: .infinity, alignment: .topLeading)
+                        }
+
+                        // A last row that isn't full keeps its columns.
+                        ForEach(Array(min(calendar.sections.count - start, 3) ..< 3), id: \.self) { _ in
+                            Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                        }
+                    }
+                }
             }
         case .years:
             VStack(spacing: 0) {
@@ -416,6 +429,36 @@ struct RecurringMonthDetail: View {
         let calendar = RecurringCalendar.month(.shared, containing: month)
         let day = calendar.day(selected).flatMap { $0.payments.isEmpty ? nil : $0 }
 
+        Group {
+            if #available(iOS 16.0, *) {
+                // iPad and the unfolded Duo have room for the list beside the calendar, so the two share their edges.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 0) {
+                        monthSide(calendar, day: day)
+                            .frame(maxWidth: .infinity)
+
+                        listSide(calendar, day: day)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .frame(minWidth: 600, idealWidth: 600, maxWidth: .infinity)
+
+                    stacked(calendar, day: day)
+                }
+            } else {
+                stacked(calendar, day: day)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func stacked(_ calendar: RecurringCalendar, day: RecurringCalendar.Day?) -> some View {
+        VStack(spacing: 20) {
+            monthSide(calendar, day: day)
+            listSide(calendar, day: day)
+        }
+    }
+
+    private func monthSide(_ calendar: RecurringCalendar, day: RecurringCalendar.Day?) -> some View {
         VStack(spacing: 20) {
             HStack(alignment: .center, spacing: 8) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -430,14 +473,16 @@ struct RecurringMonthDetail: View {
                 step("chevron.left", "Previous Month", by: -1, isOn: canGoBack)
                 step("chevron.right", "Next Month", by: 1, isOn: canGoForward)
             }
-            .padding(.horizontal, 20)
 
             RecurringPeriodView(calendar: calendar, formatter: formatter, selected: $selected, onSelect: onSelect)
-                .padding(.horizontal, 20)
-                .frame(maxWidth: 480)
 
             ConversionNote(report: calendar.report)
+        }
+        .padding(.horizontal, 20)
+    }
 
+    private func listSide(_ calendar: RecurringCalendar, day: RecurringCalendar.Day?) -> some View {
+        VStack(spacing: 20) {
             if let day {
                 rows(day.payments)
             } else {
@@ -450,7 +495,6 @@ struct RecurringMonthDetail: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity)
     }
 
     private func step(_ symbol: String, _ label: LocalizedStringKey, by months: Int, isOn: Bool) -> some View {

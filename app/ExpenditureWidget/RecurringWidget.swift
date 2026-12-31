@@ -38,8 +38,9 @@ struct RecurringProvider: TimelineProvider {
         entry()
     }
 
-    func getSnapshot(in _: Context, completion: @escaping (RecurringWidgetEntry) -> Void) {
-        completion(entry())
+    func getSnapshot(in context: Context, completion: @escaping (RecurringWidgetEntry) -> Void) {
+        let current = entry()
+        completion(context.isPreview && current.calendar.isEmpty ? Self.sample() : current)
     }
 
     func getTimeline(in _: Context, completion: @escaping (Timeline<RecurringWidgetEntry>) -> Void) {
@@ -49,6 +50,30 @@ struct RecurringProvider: TimelineProvider {
 
     private func entry(now: Date = .now) -> RecurringWidgetEntry {
         RecurringWidgetEntry(date: now, calendar: .month(.shared, containing: now, now: now))
+    }
+
+    /// What the widget gallery shows before anything repeats.
+    private static func sample(now: Date = .now) -> RecurringWidgetEntry {
+        let calendar = RecurringCalendar.displayCalendar
+        let month = calendar.dateInterval(of: .month, for: now) ?? DateInterval(start: now, duration: 30 * 86400)
+        let today = calendar.startOfDay(for: now)
+        let charges: [(day: Int, name: String, emoji: String, colour: String, amount: Double)] = [
+            (1, String(localized: "Rent"), "🏠", "#3E8EDE", 1200), (5, "Netflix", "🎬", "#E05A8A", 15.49), (9, "Spotify", "🎧", "#A06CD5", 10.99),
+            (14, "iCloud+", "☁️", "#5AB0E8", 2.99), (19, "Disney+", "🍿", "#E5A823", 9.99), (26, "Duolingo", "🦉", "#4CAF7A", 6.99)
+        ]
+        var payments: [RecurringPayment] = []
+        var upcoming: [RecurringPayment] = []
+        for charge in charges {
+            guard let date = calendar.date(byAdding: .day, value: charge.day - 1, to: month.start) else { continue }
+            func payment(on date: Date) -> RecurringPayment {
+                RecurringPayment(id: "sample-\(charge.name)-\(date.timeIntervalSince1970)", object: nil, name: charge.name, emoji: charge.emoji, colour: charge.colour,
+                                 date: date, amount: charge.amount, cadence: "", isPaid: date < today)
+            }
+            payments.append(payment(on: date))
+            if let next = date < today ? calendar.date(byAdding: .month, value: 1, to: date) : date { upcoming.append(payment(on: next)) }
+        }
+        return RecurringWidgetEntry(date: now, calendar: RecurringCalendar(kind: .month, interval: month, payments: payments,
+                                                                           upcoming: upcoming.sorted { $0.date < $1.date }, now: now, calendar: calendar))
     }
 }
 
