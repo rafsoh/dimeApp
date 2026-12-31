@@ -659,34 +659,36 @@ final class MacModel: ObservableObject {
     struct BudgetFigures {
         let total: Double
         let spent: Double
+        /// What rolled over, in `total` already. Nil when it doesn't roll over.
+        var carry: Double?
         var left: Double { total - spent }
         var isOver: Bool { spent > total }
     }
 
     func figures(for budget: Budget) -> BudgetFigures {
-        let carry = data.rolloverCarryIn(for: budget, category: budget.category, at: budget.startDate ?? .now) ?? 0
-        let total = budget.amount + carry
+        let carry = data.rolloverCarryIn(for: budget, category: budget.category, at: budget.startDate ?? .now)
+        let total = budget.amount + (carry ?? 0)
         // The leftover already counts the carry.
-        return BudgetFigures(total: total, spent: total - data.budgetLeftover(budget: budget).value)
+        return BudgetFigures(total: total, spent: total - data.budgetLeftover(budget: budget).value, carry: carry)
     }
 
     /// A group's budget this period, and what each of its categories spent, largest first.
     func figures(for budget: GroupBudget, members: [Category]) -> (figures: BudgetFigures, split: [(category: Category, spent: Double)]) {
-        let carry = data.rolloverCarryIn(for: budget, scope: .members(members), at: budget.startDate ?? .now) ?? 0
-        let total = budget.amount + carry
+        let carry = data.rolloverCarryIn(for: budget, scope: .members(members), at: budget.startDate ?? .now)
+        let total = budget.amount + (carry ?? 0)
         var spent: [NSManagedObjectID: Double] = [:]
         let transactions = data.results(for: data.fetchRequestForGroupBudgetTransactions(budget: budget, members: members))
         for transaction in transactions {
             if let category = transaction.category { spent[category.objectID, default: 0] += value(transaction) }
         }
         let split = members.map { (category: $0, spent: spent[$0.objectID] ?? 0) }.sorted { $0.spent > $1.spent }
-        return (BudgetFigures(total: total, spent: transactions.total(using: data.currencyConverter).value), split)
+        return (BudgetFigures(total: total, spent: transactions.total(using: data.currencyConverter).value, carry: carry), split)
     }
 
     func figures(for budget: MainBudget) -> BudgetFigures {
-        let carry = data.rolloverCarryIn(for: budget, category: nil, at: budget.startDate ?? .now) ?? 0
-        let total = budget.amount + carry
-        return BudgetFigures(total: total, spent: total - data.budgetLeftover(overallBudget: budget).value)
+        let carry = data.rolloverCarryIn(for: budget, category: nil, at: budget.startDate ?? .now)
+        let total = budget.amount + (carry ?? 0)
+        return BudgetFigures(total: total, spent: total - data.budgetLeftover(overallBudget: budget).value, carry: carry)
     }
 
     // MARK: Accounts

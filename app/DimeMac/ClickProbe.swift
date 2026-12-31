@@ -576,6 +576,22 @@ enum ClickProbe {
         await click("budgetLog", "Journey, a budget's transactions show in the Log", window) { model.page == .log && model.logFilters.categories.count == 1 }
         await click("goBack", "Journey, back to the plan", window) { model.page == .plan }
 
+        // Budgets in another order, and an earlier month of the overall one.
+        await reset(.plan)
+        func budgets() -> [NSManagedObjectID] { PlanContent(model: model).budgets.map(\.id) }
+        let order = budgets()
+        if order.count > 1, let row = marker("planRow") {
+            await drag(row, by: row.bounds.height, window)
+            await expect("Journey, a budget is dragged below the next") { budgets() == [order[1], order[0]] + order.dropFirst(2) }
+            if let row = marker("planRow") { await drag(row, by: row.bounds.height, window) }
+            await expect("Journey, and back") { budgets() == order }
+            await expect("Journey, dragging doesn't open it") { marker("planOpen") == nil }
+        }
+        await click("overallHistory", "Journey, the overall budget's history opens", window) { marker("overallOpen") != nil }
+        await wait(0.4)
+        await click("budgetPeriod", "Journey, an earlier period shows in the Log", window) { model.page == .log && (model.offset < 0 || model.span == .custom) }
+        await click("goBack", "Journey, back to the plan again", window) { model.page == .plan }
+
         // The menu's pages bring a minimised window back.
         await reset()
         window.miniaturize(nil)
@@ -819,6 +835,9 @@ enum ClickProbe {
         await shot("plan-hover")
         await rapidly("planRow", "Plan", [0, 2, 1, 3, 0], window)
         await shot("plan-open")
+        await click("overallHistory", "tour, the overall budget's history", window) { marker("overallOpen") != nil }
+        await shot("plan-overall-open")
+        await click("overallHistory", "tour, and closes", window) { marker("overallOpen") == nil }
 
         await go(to: .accounts, model)
         // The month before this one.
