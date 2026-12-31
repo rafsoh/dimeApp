@@ -126,7 +126,7 @@ jobs:
       - name: Build and run tests
         run: |
           status=0
-          xcodebuild ${{ inputs.skip_tests && 'build' || 'test' }} \
+          xcodebuild ${{ inputs.skip_tests && 'build-for-testing' || 'test' }} \
             -project "$PROJECT" \
             -scheme "$SCHEME" \
             -destination "id=$SIM_UDID" \
