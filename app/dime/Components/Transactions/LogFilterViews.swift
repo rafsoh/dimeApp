@@ -783,6 +783,7 @@ struct FilteredLogView: View {
     @ObservedObject private var dataController = DataController.shared
     @Environment(\.managedObjectContext) private var moc
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var currency: String = Locale.current.currencyCode ?? "USD"
+    @AppStorage("logInsightsType", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var insightsType = 1
     @FetchRequest(sortDescriptors: []) private var accounts: FetchedResults<Account>
     /// New exchange rates, a new day.
     @State private var refreshCount = 0
@@ -801,8 +802,10 @@ struct FilteredLogView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            if let balanceAccount {
+                AccountBalanceTitle(account: balanceAccount, dataVersion: dataVersion, refreshCount: refreshCount)
             // Nothing to add up when nothing matches: the list says so by itself.
-            if showsTotal, reader.result?.count != 0 {
+            } else if showsTotal, reader.result?.count != 0 {
                 let headline = headline
                 // Upcoming has its total in its own heading.
                 if filters.isUpcoming {
@@ -836,6 +839,15 @@ struct FilteredLogView: View {
 
     private var headline: LogFilters.Headline {
         filters.headline(in: moc, accounts: [.main] + accounts.map(AccountChoice.account), currency: currency, calendar: TransactionSearchQuery.appCalendar())
+    }
+
+    /// The account to show the balance of, rather than what was spent in it: with Balances picked, and nothing
+    /// filtered but that account.
+    private var balanceAccount: AccountChoice? {
+        guard showsTotal, search == nil, insightsType == LogInsightsView.balancesType, let onlyAccount else { return nil }
+        var account = LogFilters()
+        account.base.accounts = [onlyAccount.key]
+        return filters == account ? onlyAccount : nil
     }
 
     private var onlyAccount: AccountChoice? {

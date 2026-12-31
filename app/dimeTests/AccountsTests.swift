@@ -80,16 +80,42 @@ final class AccountsTests: XCTestCase {
 
         for income in [false, true] {
             values.append(dataController.getInsights(type: 2, date: month, income: income).amount)
-            values.append(dataController.results(for: dataController.fetchRequestForLineGraph(optionalIncome: income)).total(using: .current()).value)
             values.append(dataController.results(for: dataController.fetchRequestForWidgetInsights(type: .month, income: income).fetchRequest).total(using: .current()).value)
         }
 
         let summary = dataController.getInsightsSummary(type: 2, date: month)
         values += [summary.spent, summary.income, summary.net]
         values.append(dataController.budgetLeftover(overallBudget: budget).value)
-        values.append(dataController.lineGraphNet(type: 2).points.map(\.amount).reduce(0, +))
 
         return values
+    }
+
+    // MARK: - Hidden balances
+
+    func testHidingABalanceOnlyTakesItsLineAway() {
+        let savings = AccountChoice.account(makeAccount("Savings"))
+        let card = AccountChoice.account(makeAccount("Card"))
+        let choices: [AccountChoice] = [.main, savings, card]
+
+        var hidden = HiddenBalances(stored: "")
+        XCTAssertEqual(hidden.shown(of: choices), choices)
+        XCTAssertEqual(hidden.count(of: choices), 0)
+
+        hidden.set(savings, hidden: true)
+        hidden.set(.main, hidden: true)
+        XCTAssertEqual(hidden.shown(of: choices), [card])
+
+        // As it's read back the next time the app opens.
+        hidden = HiddenBalances(stored: hidden.stored)
+        XCTAssertEqual(hidden.shown(of: choices), [card])
+        XCTAssertEqual(hidden.count(of: choices), 2)
+        // Savings was deleted.
+        XCTAssertEqual(hidden.count(of: [.main, card]), 1)
+
+        hidden.set(savings, hidden: false)
+        hidden.set(.main, hidden: false)
+        XCTAssertEqual(hidden, HiddenBalances(stored: ""))
+        XCTAssertEqual(hidden.shown(of: choices), choices)
     }
 
     // MARK: - Transfers

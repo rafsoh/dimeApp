@@ -971,7 +971,7 @@ struct AccountsView: View {
         balances = await dataController.loadAccountBalances()
     }
 
-    /// In the account's own currency, as on its balance card.
+    /// In the account's own currency, as in the Log's balances.
     private func balanceText(of choice: AccountChoice) -> String {
         let value = balances[choice.key]?.value ?? 0
         let currency = choice.currency(mainCurrency: dataController.mainCurrency)
