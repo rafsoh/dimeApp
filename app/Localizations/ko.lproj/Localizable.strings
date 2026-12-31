@@ -703,8 +703,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "iCloud 저장 공간이 가득 찼습니다";
 "Your changes aren't reaching iCloud" = "변경 사항이 iCloud에 도달하지 않습니다";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "%@ 이후의 변경 사항은 이 기기에만 있습니다. 다른 기기와 동기화되지 않으며 iCloud에도 보관되지 않습니다. 설정 앱에서 iCloud 저장 공간을 확보하세요. Dime은 이 기기에도 백업을 보관합니다(설정 › 백업).";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "%@ 이후의 변경 사항이 아직 iCloud와 동기화되지 않아 이 기기에만 있습니다. Dime이 계속 시도하며, 이 기기에도 백업을 보관합니다(설정 › 백업).";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "%@ 이후의 변경 사항은 이 기기에만 있습니다. 다른 기기와 동기화되지 않으며 iCloud에도 보관되지 않습니다. 설정 앱에서 iCloud 저장 공간을 확보하세요. Dime은 이 기기에도 백업을 보관합니다(설정 › 데이터 및 동기화).";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "%@ 이후의 변경 사항이 아직 iCloud와 동기화되지 않아 이 기기에만 있습니다. Dime이 계속 시도하며, 이 기기에도 백업을 보관합니다(설정 › 데이터 및 동기화).";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "기기의 저장 공간이 부족해 마지막 백업에 실패했습니다. 공간을 확보한 다음 ‘지금 백업’을 탭하세요.";
@@ -1774,3 +1774,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "월세, 공과금, 구독은 반복되면 여기에 표시됩니다.";
 "New Recurring Expense" = "새 반복 지출";
 "Recurring Calendar" = "반복 캘린더";
+
+/* Settings pages */
+"New Transactions" = "새 거래";
+"Log & Insights" = "기록 및 분석";
+"Data & Sync" = "데이터 및 동기화";
+"Help & About" = "도움말 및 정보";
+"Automatic Decimal" = "소수점 자동 입력";
+"Manual Decimal" = "소수점 직접 입력";

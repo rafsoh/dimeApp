@@ -5,7 +5,6 @@
 //  Created by Rafael Soh on 20/5/22.
 //
 
-import ConfettiSwiftUI
 import Foundation
 import SwiftUI
 
@@ -81,7 +80,6 @@ struct HomeView: View {
     @State private var pendingURL: URL?
     @State private var launchSearch = false
 
-    @State var counter = 0
 
     @EnvironmentObject var tabBarManager: TabBarManager
 
@@ -102,7 +100,7 @@ struct HomeView: View {
         addTransaction = true
     }
 
-    // Feature Lab: the receipt camera, which grows out of the + button.
+    // Scan Receipts: the receipt camera, which grows out of the + button.
     @State private var addButtonFrame: CGRect = .zero
     @State private var showsReceiptCamera = false
     /// Where the camera grows out of and shrinks back into, and that button's colour, kept while it's open.
@@ -262,7 +260,7 @@ struct HomeView: View {
                     .environment(\.tabBarTop, usesVerticalBar || largeScreen.sidebar != nil || tabBarManager.hideTab ? nil : tabBarTop)
                     .environment(\.usesVerticalBar, usesVerticalBar)
                     .environment(\.largeScreen, largeScreen)
-                    .addTransactionSheet(isPresented: $addTransaction, counter: $counter)
+                    .addTransactionSheet(isPresented: $addTransaction)
             }
             .background {
                 GeometryReader { proxy in
@@ -327,7 +325,6 @@ struct HomeView: View {
         }) { transaction in
             EntryEditor(transaction: transaction, editsUpcoming: transactionManager.editsUpcoming)
         }
-        .confettiCannon(counter: $counter, num: 50, openingAngle: Angle(degrees: 0), closingAngle: Angle(degrees: 360), radius: 200)
         .onAppear {
             MainThreadActivity.setScreen(currentTab)
         }

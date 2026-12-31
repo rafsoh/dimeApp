@@ -678,8 +678,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "مساحة iCloud ممتلئة";
 "Your changes aren't reaching iCloud" = "تغييراتك لا تصل إلى iCloud";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "التغييرات منذ %@ على هذا الجهاز فقط. لا تصل إلى أجهزتك الأخرى ولا تُحفظ في iCloud. أفرغ مساحة iCloud من تطبيق الإعدادات. ويحتفظ Dime بنسخ على هذا الجهاز في الإعدادات › النسخ الاحتياطية.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "التغييرات منذ %@ لم تصل إلى iCloud بعد، فهي على هذا الجهاز فقط. سيواصل Dime المحاولة، ويحتفظ بنسخ على هذا الجهاز في الإعدادات › النسخ الاحتياطية.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "التغييرات منذ %@ على هذا الجهاز فقط. لا تصل إلى أجهزتك الأخرى ولا تُحفظ في iCloud. أفرغ مساحة iCloud من تطبيق الإعدادات. ويحتفظ Dime بنسخ على هذا الجهاز في الإعدادات › البيانات والمزامنة.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "التغييرات منذ %@ لم تصل إلى iCloud بعد، فهي على هذا الجهاز فقط. سيواصل Dime المحاولة، ويحتفظ بنسخ على هذا الجهاز في الإعدادات › البيانات والمزامنة.";
 
 /* Added so every locale covers the catalog. */
 "Spend at most" = "اصرف بحد أقصى";
@@ -1776,3 +1776,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "يظهر الإيجار والفواتير والاشتراكات هنا عندما تتكرر.";
 "New Recurring Expense" = "مصروف متكرر جديد";
 "Recurring Calendar" = "تقويم المتكرر";
+
+/* Settings pages */
+"New Transactions" = "عمليات جديدة";
+"Log & Insights" = "السجل والتحليلات";
+"Data & Sync" = "البيانات والمزامنة";
+"Help & About" = "المساعدة وحول التطبيق";
+"Automatic Decimal" = "فاصلة تلقائية";
+"Manual Decimal" = "فاصلة يدوية";

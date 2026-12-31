@@ -2664,7 +2664,7 @@ class DataController: ObservableObject {
                 do {
                     try context.save()
                     syncStatus.noteLocalChange()
-                    // Feature Lab: queued for Apple Intelligence, like any other new transaction.
+                    // Auto-Categorise: queued for Apple Intelligence, like any other new transaction.
                     categoryQueue.add([transaction])
                     continuation.resume(returning: transaction.objectID)
                 } catch {

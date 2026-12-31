@@ -708,8 +708,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "તમારું iCloud સ્ટોરેજ ભરાઈ ગયું છે";
 "Your changes aren't reaching iCloud" = "તમારા ફેરફારો iCloud સુધી પહોંચતા નથી";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "%@ થી કરેલા ફેરફારો ફક્ત આ ડિવાઇસ પર છે. તે તમારા બીજા ડિવાઇસ સાથે સિંક થતા નથી કે iCloudમાં સચવાતા નથી. સેટિંગ્સ ઍપમાં iCloud સ્ટોરેજ ખાલી કરો. Dime આ ડિવાઇસ પર સેટિંગ્સ › બેકઅપમાં બેકઅપ પણ રાખે છે.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "%@ થી કરેલા ફેરફારો હજી iCloud સાથે સિંક થયા નથી, તેથી તે ફક્ત આ ડિવાઇસ પર છે. Dime પ્રયાસ ચાલુ રાખશે, અને આ ડિવાઇસ પર સેટિંગ્સ › બેકઅપમાં બેકઅપ રાખે છે.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "%@ થી કરેલા ફેરફારો ફક્ત આ ડિવાઇસ પર છે. તે તમારા બીજા ડિવાઇસ સાથે સિંક થતા નથી કે iCloudમાં સચવાતા નથી. સેટિંગ્સ ઍપમાં iCloud સ્ટોરેજ ખાલી કરો. Dime આ ડિવાઇસ પર સેટિંગ્સ › ડેટા અને સિંકમાં બેકઅપ પણ રાખે છે.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "%@ થી કરેલા ફેરફારો હજી iCloud સાથે સિંક થયા નથી, તેથી તે ફક્ત આ ડિવાઇસ પર છે. Dime પ્રયાસ ચાલુ રાખશે, અને આ ડિવાઇસ પર સેટિંગ્સ › ડેટા અને સિંકમાં બેકઅપ રાખે છે.";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "છેલ્લું બેકઅપ નિષ્ફળ ગયું કારણ કે આ ડિવાઇસમાં જગ્યા નથી. જગ્યા ખાલી કરી “હમણાં બેકઅપ લો” ટૅપ કરો.";
@@ -1773,3 +1773,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "ભાડું, બિલ અને સબ્સ્ક્રિપ્શન પુનરાવર્તિત થાય ત્યારે અહીં દેખાશે.";
 "New Recurring Expense" = "નવો પુનરાવર્તિત ખર્ચ";
 "Recurring Calendar" = "પુનરાવર્તિત કૅલેન્ડર";
+
+/* Settings pages */
+"New Transactions" = "નવા વ્યવહારો";
+"Log & Insights" = "લૉગ અને વિશ્લેષણ";
+"Data & Sync" = "ડેટા અને સિંક";
+"Help & About" = "મદદ અને માહિતી";
+"Automatic Decimal" = "આપમેળે દશાંશ";
+"Manual Decimal" = "જાતે દશાંશ";

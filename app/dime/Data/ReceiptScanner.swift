@@ -2,7 +2,7 @@
 //  ReceiptScanner.swift
 //  dime
 //
-//  Feature Lab: logs the expenses on a photo of a receipt. Vision reads the text on the iPhone, and the
+//  Logs the expenses on a photo of a receipt. Vision reads the text on the iPhone, and the
 //  on-device Apple Intelligence model picks out each receipt's business, total, date and category.
 //
 
@@ -84,7 +84,7 @@ protocol ReceiptReader {
 final class ReceiptScanner: ObservableObject {
     static let shared = ReceiptScanner()
 
-    /// The Feature Lab switch.
+    /// The Scan Receipts setting.
     static let enabledKey = "scanReceipts"
 
     enum Failure: Equatable {
@@ -166,7 +166,7 @@ final class ReceiptScanner: ObservableObject {
         defaults?.bool(forKey: Self.enabledKey) == true
     }
 
-    /// The Feature Lab switch is on and Apple Intelligence can be used right now, so the + button offers it.
+    /// The Scan Receipts setting is on and Apple Intelligence can be used right now, so the + button offers it.
     var canScan: Bool {
         isSwitchedOn && AutoCategorizer.availability == .available
     }

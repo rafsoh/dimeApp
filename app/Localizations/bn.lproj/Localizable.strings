@@ -708,8 +708,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "আপনার iCloud স্টোরেজ পূর্ণ";
 "Your changes aren't reaching iCloud" = "আপনার পরিবর্তন iCloud-এ পৌঁছাচ্ছে না";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "%@ থেকে করা পরিবর্তন শুধু এই ডিভাইসে আছে। সেগুলো আপনার অন্য ডিভাইসে সিঙ্ক হচ্ছে না বা iCloud-এ রাখা হচ্ছে না। সেটিংস অ্যাপে iCloud স্টোরেজ খালি করুন। Dime এই ডিভাইসে সেটিংস › ব্যাকআপ-এ ব্যাকআপও রাখে।";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "%@ থেকে করা পরিবর্তন এখনও iCloud-এ সিঙ্ক হয়নি, তাই সেগুলো শুধু এই ডিভাইসে আছে। Dime চেষ্টা চালিয়ে যাবে, এবং এই ডিভাইসে সেটিংস › ব্যাকআপ-এ ব্যাকআপ রাখে।";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "%@ থেকে করা পরিবর্তন শুধু এই ডিভাইসে আছে। সেগুলো আপনার অন্য ডিভাইসে সিঙ্ক হচ্ছে না বা iCloud-এ রাখা হচ্ছে না। সেটিংস অ্যাপে iCloud স্টোরেজ খালি করুন। Dime এই ডিভাইসে সেটিংস › ডেটা ও সিঙ্ক-এ ব্যাকআপও রাখে।";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "%@ থেকে করা পরিবর্তন এখনও iCloud-এ সিঙ্ক হয়নি, তাই সেগুলো শুধু এই ডিভাইসে আছে। Dime চেষ্টা চালিয়ে যাবে, এবং এই ডিভাইসে সেটিংস › ডেটা ও সিঙ্ক-এ ব্যাকআপ রাখে।";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "শেষ ব্যাকআপ হয়নি, কারণ এই ডিভাইসে জায়গা নেই। জায়গা খালি করে “এখনই ব্যাকআপ নিন” ট্যাপ করুন।";
@@ -1775,3 +1775,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "ভাড়া, বিল ও সাবস্ক্রিপশন পুনরাবৃত্ত হলে এখানে দেখা যাবে।";
 "New Recurring Expense" = "নতুন পুনরাবৃত্ত খরচ";
 "Recurring Calendar" = "পুনরাবৃত্ত ক্যালেন্ডার";
+
+/* Settings pages */
+"New Transactions" = "নতুন লেনদেন";
+"Log & Insights" = "লগ ও বিশ্লেষণ";
+"Data & Sync" = "ডেটা ও সিঙ্ক";
+"Help & About" = "সহায়তা ও পরিচিতি";
+"Automatic Decimal" = "স্বয়ংক্রিয় দশমিক";
+"Manual Decimal" = "নিজে দশমিক";

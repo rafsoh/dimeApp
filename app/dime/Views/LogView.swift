@@ -1598,7 +1598,7 @@ struct ListView: View {
     /// An account's own list counts its transfers in each day's total: money did leave or reach it.
     /// Everywhere else a transfer is neither spending nor income.
     var countsTransfers = false
-    /// Feature Lab: the main log shows receipts being read at the top of today.
+    /// Scan Receipts: the main log shows receipts being read at the top of today.
     var showsReceiptScans = false
 
     @ObservedObject private var receiptScanner = ReceiptScanner.shared
@@ -1949,7 +1949,7 @@ struct SingleTransactionView: View {
         autoCategorizer.pending.contains(transaction.objectID)
     }
 
-    /// Just logged from a receipt, and still glimmering from the receipt's row (Feature Lab).
+    /// Just logged from a receipt, and still glimmering from the receipt's row.
     var isArrivingFromReceipt: Bool {
         receiptScanner.revealing.contains(transaction.objectID)
     }

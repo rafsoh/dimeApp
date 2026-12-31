@@ -677,8 +677,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "האחסון ב-iCloud מלא";
 "Your changes aren't reaching iCloud" = "השינויים לא מגיעים ל-iCloud";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "שינויים מאז %@ נמצאים רק במכשיר הזה. הם לא מסתנכרנים למכשירים האחרים ולא נשמרים ב-iCloud. פנה מקום ב-iCloud באפליקציית ההגדרות. Dime גם שומר גיבויים במכשיר, בהגדרות › גיבויים.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "שינויים מאז %@ עוד לא הסתנכרנו ל-iCloud, אז הם רק במכשיר הזה. Dime ימשיך לנסות, ושומר גיבויים במכשיר בהגדרות › גיבויים.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "שינויים מאז %@ נמצאים רק במכשיר הזה. הם לא מסתנכרנים למכשירים האחרים ולא נשמרים ב-iCloud. פנה מקום ב-iCloud באפליקציית ההגדרות. Dime גם שומר גיבויים במכשיר, בהגדרות › נתונים וסנכרון.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "שינויים מאז %@ עוד לא הסתנכרנו ל-iCloud, אז הם רק במכשיר הזה. Dime ימשיך לנסות, ושומר גיבויים במכשיר בהגדרות › נתונים וסנכרון.";
 
 /* Added so every locale covers the catalog. */
 "Spend at most" = "להוציא לכל היותר";
@@ -1775,3 +1775,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "שכר דירה, חשבונות ומינויים יופיעו כאן כשהם חוזרים.";
 "New Recurring Expense" = "הוצאה חוזרת חדשה";
 "Recurring Calendar" = "לוח חיובים חוזרים";
+
+/* Settings pages */
+"New Transactions" = "עסקאות חדשות";
+"Log & Insights" = "יומן ותובנות";
+"Data & Sync" = "נתונים וסנכרון";
+"Help & About" = "עזרה ואודות";
+"Automatic Decimal" = "נקודה אוטומטית";
+"Manual Decimal" = "נקודה ידנית";

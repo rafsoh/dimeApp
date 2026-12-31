@@ -709,8 +709,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "Votre stockage iCloud est plein";
 "Your changes aren't reaching iCloud" = "Vos modifications n’arrivent pas sur iCloud";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Les modifications depuis le %@ ne sont que sur cet appareil. Elles ne se synchronisent pas avec vos autres appareils et ne sont pas conservées dans iCloud. Libérez de l’espace iCloud dans l’app Réglages. Dime conserve aussi des sauvegardes sur cet appareil dans Paramètres › Sauvegardes.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Les modifications depuis le %@ ne sont pas encore synchronisées avec iCloud et ne sont donc que sur cet appareil. Dime continuera d’essayer et conserve des sauvegardes sur cet appareil dans Paramètres › Sauvegardes.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "Les modifications depuis le %@ ne sont que sur cet appareil. Elles ne se synchronisent pas avec vos autres appareils et ne sont pas conservées dans iCloud. Libérez de l’espace iCloud dans l’app Réglages. Dime conserve aussi des sauvegardes sur cet appareil dans Paramètres › Données et synchronisation.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "Les modifications depuis le %@ ne sont pas encore synchronisées avec iCloud et ne sont donc que sur cet appareil. Dime continuera d’essayer et conserve des sauvegardes sur cet appareil dans Paramètres › Données et synchronisation.";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "La dernière sauvegarde a échoué, car cet appareil n’a plus d’espace. Libérez de l’espace, puis touchez « Sauvegarder maintenant ».";
@@ -1779,3 +1779,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "Loyer, factures et abonnements s’affichent ici dès qu’ils se répètent.";
 "New Recurring Expense" = "Nouvelle dépense récurrente";
 "Recurring Calendar" = "Calendrier récurrent";
+
+/* Settings pages */
+"New Transactions" = "Nouvelles transactions";
+"Log & Insights" = "Registre et perspectives";
+"Data & Sync" = "Données et synchronisation";
+"Help & About" = "Aide et à propos";
+"Automatic Decimal" = "Virgule automatique";
+"Manual Decimal" = "Virgule manuelle";

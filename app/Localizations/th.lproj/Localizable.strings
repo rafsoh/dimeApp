@@ -708,8 +708,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "พื้นที่จัดเก็บ iCloud ของคุณเต็ม";
 "Your changes aren't reaching iCloud" = "การเปลี่ยนแปลงของคุณส่งไปไม่ถึง iCloud";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "การเปลี่ยนแปลงตั้งแต่ %@ มีอยู่บนอุปกรณ์นี้เท่านั้น ไม่ได้ซิงค์ไปยังอุปกรณ์อื่นของคุณและไม่ได้เก็บไว้ใน iCloud เพิ่มพื้นที่ว่าง iCloud ในแอปการตั้งค่า Dime ยังเก็บข้อมูลสำรองไว้บนอุปกรณ์นี้ที่ การตั้งค่า › ข้อมูลสำรอง";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "การเปลี่ยนแปลงตั้งแต่ %@ ยังไม่ได้ซิงค์กับ iCloud จึงมีอยู่บนอุปกรณ์นี้เท่านั้น Dime จะพยายามต่อไป และเก็บข้อมูลสำรองไว้บนอุปกรณ์นี้ที่ การตั้งค่า › ข้อมูลสำรอง";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "การเปลี่ยนแปลงตั้งแต่ %@ มีอยู่บนอุปกรณ์นี้เท่านั้น ไม่ได้ซิงค์ไปยังอุปกรณ์อื่นของคุณและไม่ได้เก็บไว้ใน iCloud เพิ่มพื้นที่ว่าง iCloud ในแอปการตั้งค่า Dime ยังเก็บข้อมูลสำรองไว้บนอุปกรณ์นี้ที่ การตั้งค่า › ข้อมูลและการซิงค์";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "การเปลี่ยนแปลงตั้งแต่ %@ ยังไม่ได้ซิงค์กับ iCloud จึงมีอยู่บนอุปกรณ์นี้เท่านั้น Dime จะพยายามต่อไป และเก็บข้อมูลสำรองไว้บนอุปกรณ์นี้ที่ การตั้งค่า › ข้อมูลและการซิงค์";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "การสำรองข้อมูลครั้งล่าสุดล้มเหลว เพราะอุปกรณ์นี้ไม่มีพื้นที่เหลือ เพิ่มพื้นที่ว่าง แล้วแตะ “สำรองข้อมูลเดี๋ยวนี้”";
@@ -1776,3 +1776,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "ค่าเช่า บิล และค่าสมาชิกจะแสดงที่นี่เมื่อเกิดซ้ำ";
 "New Recurring Expense" = "รายจ่ายที่เกิดซ้ำใหม่";
 "Recurring Calendar" = "ปฏิทินรายการที่เกิดซ้ำ";
+
+/* Settings pages */
+"New Transactions" = "รายการใหม่";
+"Log & Insights" = "บันทึกและข้อมูลเชิงลึก";
+"Data & Sync" = "ข้อมูลและการซิงค์";
+"Help & About" = "ช่วยเหลือและเกี่ยวกับ";
+"Automatic Decimal" = "จุดทศนิยมอัตโนมัติ";
+"Manual Decimal" = "ใส่จุดทศนิยมเอง";
