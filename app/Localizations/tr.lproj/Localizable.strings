@@ -1723,7 +1723,13 @@
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Olağan, son dönemlerinizin ortasıdır: yarısı daha yüksek, yarısı daha düşüktü.";
 "Agents" = "Ajanlar";
 "Connected agents" = "Bağlı ajanlar";
-"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Ajanlar işlemlerini, hesaplarını ve bütçelerini okur. İzin verdiklerin işlem de ekleyip düzenleyebilir ama asla silemez. Okudukları, ajanın arkasındaki şirkete gider.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also make changes. Dime asks you first about bigger ones, such as deleting. What they read goes to the company behind the agent." = "Ajanlar işlemlerini, hesaplarını ve bütçelerini okur. İzin verdiklerin değişiklik de yapabilir. Silme gibi daha büyük değişikliklerde Dime önce sana sorar. Okudukları, ajanın arkasındaki şirkete gider.";
+"Don’t Allow" = "İzin Verme";
+"Deleted" = "Silindi";
+"Add Transactions?" = "İşlemler eklensin mi?";
+"Save Changes?" = "Değişiklikler kaydedilsin mi?";
+"Delete Transactions?" = "İşlemler silinsin mi?";
+"Asked by %@. You can undo it in Settings, under Agents." = "İsteyen: %@. Bunu Ayarlar’da, Ajanlar altında geri alabilirsin.";
 "Can read" = "Okuyabilir";
 "Can read and edit" = "Okuyabilir ve düzenleyebilir";
 "Changes by agents" = "Ajanların değişiklikleri";

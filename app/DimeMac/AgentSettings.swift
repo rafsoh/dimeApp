@@ -25,7 +25,7 @@ struct AgentSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             SettingsGroup(title: "Connected agents") {
-                Text("Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent.")
+                Text("Agents read your transactions, accounts and budgets. The ones you allow can also make changes. Dime asks you first about bigger ones, such as deleting. What they read goes to the company behind the agent.")
                     .dmText(.detail).foregroundStyle(DM.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -90,10 +90,13 @@ struct AgentSettings: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 0) {
                 // As written, never as formatting: an agent chose these words.
-                ForEach(entry.items, id: \.transaction) { item in
+                ForEach(entry.items.prefix(10), id: \.transaction) { item in
                     Text(verbatim: "\(item.title.isolated)  \(item.detail)").dmText(.body).lineLimit(2)
                 }
-                let action = entry.action == .add ? String(localized: "Added") : String(localized: "Edited")
+                if entry.items.count > 10 {
+                    Text("\(entry.items.count - 10) more").dmText(.detail).foregroundStyle(DM.secondary)
+                }
+                let action = name(of: entry)
                 Text(verbatim: "\(entry.agent) · \(action) · \(entry.date.formatted(.relative(presentation: .named)))")
                     .dmText(.detail).foregroundStyle(DM.secondary)
             }
@@ -108,6 +111,17 @@ struct AgentSettings: View {
             }
         }
         .frame(minHeight: DM.row)
+    }
+
+    private func name(of entry: AgentHistoryEntry) -> String {
+        switch entry.action {
+        case .add: return String(localized: "Added")
+        case .delete, .deleteBudget: return String(localized: "Deleted")
+        case .stop: return String(localized: "Stop Recurring")
+        case .edit: return String(localized: "Edited")
+        case .setBudget, .setGoal, .setDebt:
+            return entry.items.contains { $0.kept?.contains { $0.before == nil } == true } ? String(localized: "Added") : String(localized: "Edited")
+        }
     }
 
     private func row(_ name: String, detail: String, button: LocalizedStringKey, copyWithKey: @escaping (String) -> Void) -> some View {

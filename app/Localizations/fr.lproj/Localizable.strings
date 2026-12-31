@@ -1728,7 +1728,13 @@
 "Usual is the middle of your recent periods: half were higher and half were lower." = "L’habitude correspond au milieu de vos périodes récentes : la moitié étaient plus élevées, l’autre moitié plus basses.";
 "Agents" = "Agents";
 "Connected agents" = "Agents connectés";
-"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Les agents lisent vos transactions, comptes et budgets. Ceux que vous autorisez peuvent aussi ajouter et modifier des transactions, mais jamais les supprimer. Ce qu’ils lisent est envoyé à l’entreprise qui fournit l’agent.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also make changes. Dime asks you first about bigger ones, such as deleting. What they read goes to the company behind the agent." = "Les agents lisent vos transactions, comptes et budgets. Ceux que vous autorisez peuvent aussi faire des modifications. Pour les plus importantes, comme une suppression, Dime vous demande d’abord. Ce qu’ils lisent est envoyé à l’entreprise qui fournit l’agent.";
+"Don’t Allow" = "Ne pas autoriser";
+"Deleted" = "Supprimé";
+"Add Transactions?" = "Ajouter les transactions ?";
+"Save Changes?" = "Enregistrer les modifications ?";
+"Delete Transactions?" = "Supprimer les transactions ?";
+"Asked by %@. You can undo it in Settings, under Agents." = "Demandé par %@. Vous pouvez l’annuler dans Paramètres, sous Agents.";
 "Can read" = "Peut lire";
 "Can read and edit" = "Peut lire et modifier";
 "Changes by agents" = "Modifications des agents";

@@ -1723,7 +1723,13 @@
 "Usual is the middle of your recent periods: half were higher and half were lower." = "“平时”是您最近各时段的中间值：一半更高，一半更低。";
 "Agents" = "智能体";
 "Connected agents" = "已连接的智能体";
-"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "智能体会读取你的交易、账户和预算。获得你允许的智能体还可以添加和编辑交易，但绝不能删除。它们读取的内容会发送给提供该智能体的公司。";
+"Agents read your transactions, accounts and budgets. The ones you allow can also make changes. Dime asks you first about bigger ones, such as deleting. What they read goes to the company behind the agent." = "智能体会读取你的交易、账户和预算。获得你允许的智能体还可以进行更改。对于删除等较大的更改，Dime 会先询问你。它们读取的内容会发送给提供该智能体的公司。";
+"Don’t Allow" = "不允许";
+"Deleted" = "已删除";
+"Add Transactions?" = "添加交易？";
+"Save Changes?" = "保存更改？";
+"Delete Transactions?" = "删除交易？";
+"Asked by %@. You can undo it in Settings, under Agents." = "由 %@ 请求。你可以在“设置”的“智能体”中撤销。";
 "Can read" = "可读取";
 "Can read and edit" = "可读取和编辑";
 "Changes by agents" = "智能体所做的更改";

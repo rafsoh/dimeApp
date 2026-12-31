@@ -2,9 +2,12 @@
 //  AgentChanges.swift
 //  DimeMac
 //
-//  What an AI agent asks to add or edit. The connector (AgentConnector.swift) never writes to the store: it leaves the
+//  What an AI agent asks to change. The connector (AgentConnector.swift) never writes to the store: it leaves the
 //  request in the app group's folder, and the Dime app checks it, saves it as if it had been typed here, so it syncs
 //  as usual, and keeps it in a history with Undo. With Dime closed, the connector opens it in the background.
+//
+//  A few new or edited transactions are saved straight away. Anything else, such as deleting, many at once or a budget,
+//  waits for the person's answer (see AgentQuestion.swift). AgentPlans.swift works out what each request would do.
 //
 //  A request is signed with the hash of the agent's key, so the app knows which agent asked and that nothing was altered
 //  on the way. The key itself is never written down.
@@ -27,10 +30,26 @@ struct AgentChange: Codable {
     var category: String?
     var account: String?
     var to_account: String?
+    var repeats: String?
+    var repeat_every: Int?
+    var repeat_ends: String?
+    // A budget: what it's for.
+    var `for`: String?
+    var period: String?
+    var rollover: Bool?
+    // A goal or a debt, by name.
+    var new_name: String?
+    var target: Double?
+    var deadline: String?
+    var monthly: Bool?
+    var saved: Double?
+    var owed: Double?
+    var interest_rate: Double?
+    var monthly_payment: Double?
 }
 
 struct AgentRequest: Codable {
-    enum Action: String, Codable { case add, edit }
+    enum Action: String, Codable { case add, edit, delete, stop, setBudget, deleteBudget, setGoal, setDebt }
     let id: UUID
     let made: Date
     let action: Action
@@ -42,18 +61,26 @@ struct AgentAnswer: Codable {
     /// What went wrong, for the agent.
     let message: String
     let ids: [UUID]
+
+    static func failure(_ message: String) -> AgentAnswer { AgentAnswer(succeeded: false, message: message, ids: []) }
 }
 
 extension Transaction {
-    /// Changes whenever something an agent can edit does, here or on another device.
+    /// Changes whenever something an agent can see of it does, here or on another device.
     var agentVersion: String {
-        let parts = [wrappedNote, String(amount), currencyCode ?? "", String(wrappedDate.timeIntervalSinceReferenceDate), String(income),
-                     category?.objectID.uriRepresentation().absoluteString ?? "", account?.objectID.uriRepresentation().absoluteString ?? ""]
+        var parts = [wrappedNote, String(amount), currencyCode ?? "", String(wrappedDate.timeIntervalSinceReferenceDate), String(income),
+                     category?.objectID.uriRepresentation().absoluteString ?? "", account?.objectID.uriRepresentation().absoluteString ?? "",
+                     String(recurringType), String(recurringCoefficient), recurrenceEnd.map { String($0.timeIntervalSinceReferenceDate) } ?? ""]
+        if let other = transferCounterpart, !other.isGone {
+            parts += [String(other.amount), other.account?.objectID.uriRepresentation().absoluteString ?? ""]
+        }
         return SHA256.hash(data: Data(parts.joined(separator: "\u{1F}").utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
     }
 
     /// Transfers, balance adjustments and repeating transactions touch more than themselves, so they're edited in Dime.
-    var isEditableByAgents: Bool { id != nil && !isTransfer && !isBalanceAdjustment && recurringType == 0 }
+    var isEditableByAgents: Bool { isDeletableByAgents && !isTransfer }
+    /// A transfer goes with its other side. A repeating one is stopped first, so it's clear what happens to the later ones.
+    var isDeletableByAgents: Bool { id != nil && !isBalanceAdjustment && recurringType == 0 }
 }
 
 // MARK: The folder between the two
@@ -61,6 +88,8 @@ extension Transaction {
 enum AgentMailbox {
     static let requestExtension = "request"
     static let answerExtension = "answer"
+    /// There while Dime is asking the person.
+    static let askingExtension = "asking"
     /// A request older than this is never carried out.
     static let lifetime: TimeInterval = 120
 
@@ -117,10 +146,16 @@ enum AgentMailbox {
         return false
     }
 
+    enum Outcome {
+        case answered(AgentAnswer)
+        /// Dime is asking the person. An agent waits only so long for one answer, so it's told to look again.
+        case waiting
+    }
+
     /// The connector's side, not on the main thread: leaves a request for the app and waits for its answer.
-    static func send(_ request: AgentRequest, by agent: ConnectedAgent) throws -> AgentAnswer {
+    static func send(_ request: AgentRequest, by agent: ConnectedAgent) throws -> Outcome {
         guard let folder else { throw AgentToolError("Dime couldn't find its data on this Mac.") }
-        let (question, answer) = (file(request.id, requestExtension, in: folder), file(request.id, answerExtension, in: folder))
+        let question = file(request.id, requestExtension, in: folder)
         try seal(request, by: agent).write(to: question, options: .atomic)
 
         if !isAppOpen(in: folder) {
@@ -133,26 +168,42 @@ enum AgentMailbox {
             }
         }
 
-        func read() -> AgentAnswer? {
-            guard let data = try? Data(contentsOf: answer) else { return nil }
-            try? FileManager.default.removeItem(at: answer)
-            return try? JSONDecoder().decode(AgentAnswer.self, from: data)
-        }
-        func wait(_ seconds: TimeInterval) -> AgentAnswer? {
-            let end = Date.now.addingTimeInterval(seconds)
-            while Date.now < end {
-                if let answer = read() { return answer }
-                Thread.sleep(forTimeInterval: 0.1)
-            }
-            return nil
-        }
-        if let answer = wait(45) { return answer }
+        if let outcome = wait(45, for: request.id, in: folder) { return outcome }
         // Taking the request back works only if the app hasn't taken it already.
         if (try? FileManager.default.removeItem(at: question)) != nil {
             throw AgentToolError("Dime didn't answer, so nothing was changed. Ask the user to open Dime on this Mac, then try again.")
         }
-        if let answer = wait(15) { return answer }
-        throw AgentToolError("Dime didn't say whether this was saved. Look for it with search_transactions before trying again, so it isn't added twice.")
+        if let outcome = wait(10, for: request.id, in: folder) { return outcome }
+        throw AgentToolError("Dime didn't say whether this was saved. Look for it before trying again, so it isn't done twice.")
+    }
+
+    /// Waits again for one the person was being asked about.
+    static func check(_ id: UUID) throws -> Outcome {
+        guard let folder else { throw AgentToolError("Dime couldn't find its data on this Mac.") }
+        if isAppOpen(in: folder), let outcome = wait(45, for: id, in: folder) { return outcome }
+        if let answer = read(id, in: folder) { return .answered(answer) }
+        try? FileManager.default.removeItem(at: file(id, askingExtension, in: folder))
+        throw AgentToolError(closedMeanwhile)
+    }
+
+    static let closedMeanwhile = "Dime was closed before the user answered. Look whether it was done before asking again."
+
+    private static func read(_ id: UUID, in folder: URL) -> AgentAnswer? {
+        let answer = file(id, answerExtension, in: folder)
+        guard let data = try? Data(contentsOf: answer) else { return nil }
+        try? FileManager.default.removeItem(at: answer)
+        return try? JSONDecoder().decode(AgentAnswer.self, from: data)
+    }
+
+    private static func wait(_ seconds: TimeInterval, for id: UUID, in folder: URL) -> Outcome? {
+        let end = Date.now.addingTimeInterval(seconds)
+        while Date.now < end {
+            if let answer = read(id, in: folder) { return .answered(answer) }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        // The answer is written before this goes, so look for that once more.
+        if FileManager.default.fileExists(atPath: file(id, askingExtension, in: folder).path) { return .waiting }
+        return read(id, in: folder).map(Outcome.answered)
     }
 }
 
@@ -178,6 +229,8 @@ struct AgentHistoryEntry: Codable, Identifiable {
         let before: Values?
         /// How it was left, to tell whether it changed since.
         let version: String
+        /// For anything but a transaction added or edited: every object it touched.
+        var kept: [KeptObject]?
     }
 
     let id: UUID
@@ -186,6 +239,8 @@ struct AgentHistoryEntry: Codable, Identifiable {
     let date: Date
     let action: AgentRequest.Action
     let items: [Item]
+    /// The person said yes to it, so it doesn't count towards what an agent may do on its own.
+    var isApproved: Bool?
     var isUndone = false
 }
 
@@ -195,14 +250,21 @@ struct AgentHistoryEntry: Codable, Identifiable {
 final class AgentChanges: ObservableObject {
     static let shared = AgentChanges(data: .shared)
 
+    /// More than this at once, or in an hour, and the person is asked.
     static let mostAtOnce = 10
     static let mostPerHour = 50
+    /// Never more than this in one request.
+    static let mostInRequest = 200
     private static let mostKept = 200
 
     @Published private(set) var history: [AgentHistoryEntry] = []
+    /// What the person is being asked, oldest first. One is shown at a time.
+    @Published private(set) var questions: [AgentQuestion] = []
+    /// When each agent was last told no.
+    private var declined: [UUID: [Date]] = [:]
 
-    private let data: DataController
-    private var context: NSManagedObjectContext { data.container.viewContext }
+    let data: DataController
+    var context: NSManagedObjectContext { data.container.viewContext }
     private var watcher: DispatchSourceFileSystemObject?
     private let historyFile: URL?
 
@@ -226,7 +288,14 @@ final class AgentChanges: ObservableObject {
     func start() {
         guard watcher == nil, !MacDemo.isRequested, let folder = AgentMailbox.folder else { return }
         AgentMailbox.holdLock(in: folder)
-        for file in Self.files(in: folder) where file.pathExtension != "lock" && Self.age(of: file) > 3600 { try? FileManager.default.removeItem(at: file) }
+        for file in Self.files(in: folder) {
+            if file.pathExtension == AgentMailbox.askingExtension {
+                // Asked by a Dime that has closed since.
+                if let id = UUID(uuidString: file.deletingPathExtension().lastPathComponent) { write(.failure(AgentMailbox.closedMeanwhile), to: id, in: folder) }
+            } else if file.pathExtension != "lock", Self.age(of: file) > 3600 {
+                try? FileManager.default.removeItem(at: file)
+            }
+        }
 
         let descriptor = Darwin.open(folder.path, O_EVTONLY)
         guard descriptor >= 0 else { return }
@@ -264,18 +333,80 @@ final class AgentChanges: ObservableObject {
         guard let sealed = try? Data(contentsOf: file), (try? FileManager.default.removeItem(at: file)) != nil,
               let (request, agent) = AgentMailbox.open(sealed), file.deletingPathExtension().lastPathComponent == request.id.uuidString,
               abs(request.made.timeIntervalSinceNow) < AgentMailbox.lifetime else { return }
-        let answer = self.answer(request, from: agent)
-        try? JSONEncoder().encode(answer).write(to: AgentMailbox.file(request.id, AgentMailbox.answerExtension, in: folder), options: .atomic)
+        do {
+            write(try carryOut(request, from: agent), to: request.id, in: folder)
+        } catch let question as AgentQuestion {
+            do {
+                try ask(question)
+                try? Data().write(to: AgentMailbox.file(request.id, AgentMailbox.askingExtension, in: folder))
+            } catch {
+                write(Self.failure(error), to: request.id, in: folder)
+            }
+        } catch {
+            write(Self.failure(error), to: request.id, in: folder)
+        }
     }
 
-    func answer(_ request: AgentRequest, from agent: ConnectedAgent) -> AgentAnswer {
+    private func write(_ answer: AgentAnswer, to id: UUID, in folder: URL) {
+        try? JSONEncoder().encode(answer).write(to: AgentMailbox.file(id, AgentMailbox.answerExtension, in: folder), options: .atomic)
+        try? FileManager.default.removeItem(at: AgentMailbox.file(id, AgentMailbox.askingExtension, in: folder))
+    }
+
+    private static func failure(_ error: Error) -> AgentAnswer {
+        .failure((error as? AgentToolError)?.message ?? "Dime couldn't save this. Nothing was changed.")
+    }
+
+    // MARK: Asking
+
+    private func ask(_ question: AgentQuestion) throws {
+        let recently = (declined[question.agent.id] ?? []).filter { $0.timeIntervalSinceNow > -600 }
+        guard recently.count < 3 else { throw AgentToolError("The user said no several times. Don't ask again unless they tell you to.") }
+        guard questions.filter({ $0.agent.id == question.agent.id }).count < 3 else {
+            throw AgentToolError("Dime is already asking the user about other changes. Wait for those first.")
+        }
+        questions.append(question)
+        AgentQuestionPanel.shared.show()
+        DispatchQueue.main.asyncAfter(deadline: .now() + AgentQuestion.lifetime) { [weak self] in
+            self?.close(question, with: .failure("The user didn't answer in time. Nothing was changed."))
+        }
+    }
+
+    /// The person's answer.
+    func answer(_ question: AgentQuestion, isAllowed: Bool) {
+        guard questions.contains(where: { $0.id == question.id }) else { return }
+        guard isAllowed else {
+            declined[question.agent.id, default: []].append(.now)
+            return close(question, with: .failure("The user said no. Nothing was changed."))
+        }
         do {
-            let entry = try carryOut(request, from: agent)
-            history.insert(entry, at: 0)
-            saveHistory()
-            return AgentAnswer(succeeded: true, message: "", ids: entry.items.map(\.transaction))
+            // Removed, or made read only, while this was on screen.
+            guard let agent = AgentAccess.agents.first(where: { $0.id == question.agent.id && $0.keyHash == question.agent.keyHash }) else {
+                throw AgentToolError("This agent doesn't have access to Dime any more. Nothing was changed.")
+            }
+            close(question, with: try carryOut(question.request, from: agent, approving: question))
         } catch {
-            return AgentAnswer(succeeded: false, message: (error as? AgentToolError)?.message ?? "Dime couldn't save this. Nothing was changed.", ids: [])
+            close(question, with: Self.failure(error))
+        }
+    }
+
+    private func close(_ question: AgentQuestion, with answer: AgentAnswer) {
+        guard let index = questions.firstIndex(where: { $0.id == question.id }) else { return }
+        questions.remove(at: index)
+        if questions.isEmpty { AgentQuestionPanel.shared.hide() }
+        if !MacDemo.isRequested, let folder = AgentMailbox.folder { write(answer, to: question.id, in: folder) }
+    }
+
+    /// The demo's connector has no windows to ask in: `-demoAnswer yes` says yes to everything, over made-up data.
+    func answerInDemo(_ request: AgentRequest, from agent: ConnectedAgent) -> AgentAnswer {
+        do {
+            return try carryOut(request, from: agent)
+        } catch let question as AgentQuestion {
+            guard UserDefaults.standard.string(forKey: "demoAnswer") == "yes" || CommandLine.arguments.contains("-demoAgents") else {
+                return .failure("The user said no. Nothing was changed.")
+            }
+            do { return try carryOut(request, from: agent, approving: question) } catch { return Self.failure(error) }
+        } catch {
+            return Self.failure(error)
         }
     }
 
@@ -286,7 +417,7 @@ final class AgentChanges: ObservableObject {
         guard MacDemo.isRequested, CommandLine.arguments.contains("-demoAgents"), history.isEmpty,
               let agent = AgentAccess.agents.first(where: { $0.canWrite == true }) else { return }
         func ask(_ action: AgentRequest.Action, _ changes: [AgentChange]) -> [UUID] {
-            answer(AgentRequest(id: UUID(), made: .now, action: action, changes: changes), from: agent).ids
+            answerInDemo(AgentRequest(id: UUID(), made: .now, action: action, changes: changes), from: agent).ids
         }
         let changed = ask(.add, [AgentChange(name: "Ferry tickets", amount: 18, category: "Transport")])
         if let id = changed.first, let transaction = try? transaction(id) {
@@ -299,6 +430,17 @@ final class AgentChanges: ObservableObject {
         if let id = added.first, let version = (try? transaction(id))?.agentVersion {
             _ = ask(.edit, [AgentChange(id: id, version: version, name: "Second-hand books", amount: 15)])
         }
+        if CommandLine.arguments.contains("-demoQuestion") {
+            // As when an agent opened Dime, which then stays hidden behind the question.
+            NSApp.hide(nil)
+            let request = NSFetchRequest<Transaction>(entityName: "Transaction")
+            request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]
+            let some = ((try? context.fetch(request)) ?? []).filter { $0.isDeletableByAgents && !$0.isTransfer }.prefix(4)
+            let changes = some.map { AgentChange(id: $0.id, version: $0.agentVersion) }
+            do {
+                _ = try carryOut(AgentRequest(id: UUID(), made: .now, action: .delete, changes: changes), from: agent)
+            } catch let question as AgentQuestion { try? ask(question) } catch { print("DEMO QUESTION failed: \(error)") }
+        }
         print("DEMO AGENTS: \(history.map { "\($0.action) undone \($0.isUndone) can undo \(canUndo($0)) \($0.items.map(\.detail))" })")
         fflush(stdout)
     }
@@ -307,7 +449,8 @@ final class AgentChanges: ObservableObject {
     // MARK: Carrying out
 
     /// Everything is checked before anything changes, and saved at once: all of a request happens, or none of it.
-    private func carryOut(_ request: AgentRequest, from agent: ConnectedAgent) throws -> AgentHistoryEntry {
+    /// Throws an `AgentQuestion` for what needs the person's yes, and with that yes does exactly what they saw.
+    private func carryOut(_ request: AgentRequest, from agent: ConnectedAgent, approving question: AgentQuestion? = nil) throws -> AgentAnswer {
         guard agent.canWrite == true else {
             throw AgentToolError("The user lets this agent read Dime, not change it. They can change that in Dime, in Settings, then Agents.")
         }
@@ -318,102 +461,32 @@ final class AgentChanges: ObservableObject {
             throw AgentToolError("Dime is changing its primary currency. Try again later.")
         }
         guard !request.changes.isEmpty else { throw AgentToolError("There is nothing to change.") }
-        guard request.changes.count <= Self.mostAtOnce else { throw AgentToolError("At most \(Self.mostAtOnce) transactions can be changed at once.") }
-        let lastHour = history.filter { $0.agentID == agent.id && $0.date > Date.now.addingTimeInterval(-3600) }.reduce(0) { $0 + $1.items.count }
-        guard lastHour + request.changes.count <= Self.mostPerHour else {
-            throw AgentToolError("An agent can change at most \(Self.mostPerHour) transactions an hour. Nothing was changed. Tell the user, and try again later.")
+        guard request.changes.count <= Self.mostInRequest else { throw AgentToolError("At most \(Self.mostInRequest) transactions can be changed at once.") }
+
+        let plan = try plan(request)
+        let lastHour = history.filter { $0.agentID == agent.id && $0.isApproved != true && $0.date > Date.now.addingTimeInterval(-3600) }.reduce(0) { $0 + $1.items.count }
+        let needsAnswer = plan.needsAnswer || plan.rows.count > Self.mostAtOnce || lastHour + plan.rows.count > Self.mostPerHour
+        if let question {
+            guard question.rows == plan.rows else { throw AgentToolError("Something changed while the user was being asked. Nothing was changed. Read it again first.") }
+        } else if needsAnswer {
+            throw AgentQuestion(request: request, agent: agent, rows: plan.rows)
         }
 
-        let items = request.action == .add ? try add(request.changes) : try edit(request.changes)
-        return AgentHistoryEntry(id: request.id, agentID: agent.id, agent: agent.name, date: .now, action: request.action, items: items)
-    }
-
-    private func add(_ changes: [AgentChange]) throws -> [AgentHistoryEntry.Item] {
-        let inserts = try changes.map { change -> () -> Transaction in
-            guard let raw = change.amount else { throw AgentToolError("Each transaction needs an amount.") }
-            let amount = try checked(amount: raw)
-            let name = try checked(name: change.name ?? "")
-            let date = try change.date.map(checked(date:)) ?? .now
-            let account = try change.account.map(self.account(named:)) ?? .main
-            let currency = try change.currency.map(checked(currency:)) ?? data.currencyForNewTransaction(in: account)
-            let data = data
-            switch change.type ?? "expense" {
-            case "transfer":
-                guard let other = change.to_account else { throw AgentToolError("A transfer needs to_account.") }
-                let destination = try self.account(named: other)
-                guard destination.key != account.key else { throw AgentToolError("A transfer needs two different accounts.") }
-                guard change.category == nil else { throw AgentToolError("A transfer has no category.") }
-                return { data.stageTransfer(from: account, to: destination, amount: amount, currencyCode: currency, date: date, note: name).outgoing }
-            case "expense", "income":
-                guard change.to_account == nil else { throw AgentToolError("Only a transfer has to_account.") }
-                let income = change.type == "income"
-                let category = try change.category.flatMap { try self.category(named: $0, income: income) }
-                return {
-                    data.insertTransaction(note: name, category: category, income: income, amount: amount, currencyCode: currency, account: account.account, date: date)
-                }
-            default:
-                throw AgentToolError("type must be one of: expense, income, transfer.")
-            }
-        }
-
-        let existing = context.insertedObjects
-        let added = inserts.map { $0() }
-        guard data.saveChanges() else {
-            // Interest logged with a payment included.
-            for object in context.insertedObjects.subtracting(existing) { context.delete(object) }
-            throw AgentToolError("Dime couldn't save this. Nothing was added.")
-        }
-        return added.map { AgentHistoryEntry.Item(transaction: $0.id ?? UUID(), title: $0.displayTitle, detail: amountText($0), before: nil, version: $0.agentVersion) }
-    }
-
-    private func edit(_ changes: [AgentChange]) throws -> [AgentHistoryEntry.Item] {
-        guard Set(changes.map(\.id)).count == changes.count else { throw AgentToolError("Each transaction can be in a request once.") }
-        let edits = try changes.map { change -> (transaction: Transaction, apply: () -> Void) in
-            guard let id = change.id, let version = change.version else { throw AgentToolError("Each change needs the id and version from search_transactions.") }
-            guard let transaction = try self.transaction(id) else { throw AgentToolError("There is no transaction with the id \(id.uuidString). It may have been deleted.") }
-            guard transaction.isEditableByAgents else { throw AgentToolError("Transfers, balance adjustments and repeating transactions can only be edited in Dime itself.") }
-            guard transaction.agentVersion == version else {
-                throw AgentToolError("\"\(transaction.displayTitle)\" changed since it was read. Search for it again first. Nothing was changed.")
-            }
-            guard change.type == nil, change.to_account == nil else { throw AgentToolError("An edit can't change the type.") }
-            let name = try change.name.map(checked(name:))
-            let amount = try change.amount.map(checked(amount:))
-            let currency = try change.currency.map(checked(currency:))
-            let date = try change.date.map(checked(date:))
-            let account = try change.account.map(self.account(named:))
-            let category = try change.category.map { try self.category(named: $0, income: transaction.income) }
-            let data = data
-            return (transaction, {
-                if let name { transaction.note = name }
-                if let amount { transaction.amount = amount }
-                if let currency { transaction.currencyCode = currency }
-                if let date { data.setDate(date, on: transaction) }
-                if let account { transaction.account = account.account }
-                if let category { transaction.category = category }
-            })
-        }
-
-        let before = edits.map { (values: self.values($0.transaction), text: facts($0.transaction), snapshot: ObjectSnapshot($0.transaction)) }
-        edits.forEach { $0.apply() }
-        guard data.saveChanges() else {
-            for (edit, before) in zip(edits, before) { before.snapshot.apply(to: edit.transaction, in: context) }
-            throw AgentToolError("Dime couldn't save this. Nothing was changed.")
-        }
-        return zip(edits, before).map { edit, before -> AgentHistoryEntry.Item in
-            let changed = zip(before.text, facts(edit.transaction)).filter { $0 != $1 }.map { "\($0.isolated) → \($1.isolated)" }
-            return AgentHistoryEntry.Item(transaction: edit.transaction.id ?? UUID(), title: edit.transaction.displayTitle, detail: changed.joined(separator: ", "),
-                         before: before.values, version: edit.transaction.agentVersion)
-        }
+        let items = try plan.apply()
+        history.insert(AgentHistoryEntry(id: request.id, agentID: agent.id, agent: agent.name, date: .now, action: request.action, items: items,
+                                         isApproved: question != nil), at: 0)
+        saveHistory()
+        return AgentAnswer(succeeded: true, message: "", ids: items.map(\.transaction))
     }
 
     // MARK: Checking
 
-    private func checked(amount: Double) throws -> Double {
+    func checked(amount: Double) throws -> Double {
         guard amount.isFinite, amount > 0, amount < 1_000_000_000_000 else { throw AgentToolError("amount must be more than 0. Use type for the direction.") }
         return amount
     }
 
-    private func checked(name: String) throws -> String {
+    func checked(name: String) throws -> String {
         // One line of ordinary text: nothing hidden in a name can be passed on to whoever reads it next.
         let hidden = CharacterSet.controlCharacters.subtracting(CharacterSet(charactersIn: "\u{200C}\u{200D}"))
         guard name.count <= 200, name.rangeOfCharacter(from: hidden) == nil, name.rangeOfCharacter(from: .newlines) == nil else {
@@ -422,19 +495,19 @@ final class AgentChanges: ObservableObject {
         return name.trimmingCharacters(in: .whitespaces)
     }
 
-    private func checked(currency: String) throws -> String {
+    func checked(currency: String) throws -> String {
         guard let code = Currency.knownCode(currency) else { throw AgentToolError("currency must be a code such as USD.") }
         return code
     }
 
-    private func checked(date text: String) throws -> Date {
+    func checked(date text: String) throws -> Date {
         guard let date = AgentTools.moment(text) else { throw AgentToolError("date must be such as 2026-03-31 or 2026-03-31 18:30.") }
         guard let oldest = Calendar.current.date(byAdding: .year, value: -50, to: .now), let latest = Calendar.current.date(byAdding: .year, value: 5, to: .now),
               (oldest ... latest).contains(date) else { throw AgentToolError("date is too far away.") }
         return date
     }
 
-    private func account(named name: String) throws -> AccountChoice {
+    func account(named name: String) throws -> AccountChoice {
         let request = NSFetchRequest<Account>(entityName: "Account")
         let choices = [.main] + Account.sortedForDisplay(try context.fetch(request).filter { !$0.isGone && $0.closedAt == nil }).map(AccountChoice.account)
         let found = choices.filter { AgentTools.same($0.name, name) }
@@ -444,7 +517,7 @@ final class AgentChanges: ObservableObject {
     }
 
     /// Nil for "No Category".
-    private func category(named name: String, income: Bool) throws -> Category? {
+    func category(named name: String, income: Bool) throws -> Category? {
         if AgentTools.same(name, Uncategorised.name) || AgentTools.same(name, "No Category") { return nil }
         let choices = CategoryGroups.resolve(in: context).flattenedCategories.filter { $0.income == income }
         let found = choices.filter { AgentTools.same($0.wrappedName, name) }
@@ -456,24 +529,24 @@ final class AgentChanges: ObservableObject {
     }
 
     /// Nil when it's gone, or when sync left copies of it and it isn't clear which is meant.
-    private func transaction(_ id: UUID) throws -> Transaction? {
+    func transaction(_ id: UUID) throws -> Transaction? {
         let request = NSFetchRequest<Transaction>(entityName: "Transaction")
         request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
         let found = try context.fetch(request).filter { !$0.isGone }
         return found.count == 1 ? found[0] : nil
     }
 
-    private func values(_ transaction: Transaction) -> AgentHistoryEntry.Values {
+    func values(_ transaction: Transaction) -> AgentHistoryEntry.Values {
         .init(note: transaction.wrappedNote, amount: transaction.amount, currency: transaction.currencyCode, date: transaction.wrappedDate,
               category: transaction.category?.objectID.uriRepresentation(), account: transaction.account?.objectID.uriRepresentation())
     }
 
-    private func amountText(_ transaction: Transaction) -> String {
+    func amountText(_ transaction: Transaction) -> String {
         MoneyText.string(transaction.wrappedAmount, currencyCode: transaction.currencyCode ?? data.mainCurrency)
     }
 
     /// What the history shows of a transaction, always in this order.
-    private func facts(_ transaction: Transaction) -> [String] {
+    func facts(_ transaction: Transaction) -> [String] {
         [transaction.displayTitle, amountText(transaction), transaction.wrappedDate.formatted(date: .abbreviated, time: .shortened),
          transaction.wrappedCategoryName, transaction.accountName]
     }
@@ -482,12 +555,18 @@ final class AgentChanges: ObservableObject {
 
     /// Not once any of it was changed or deleted since: putting old values back would lose that.
     func canUndo(_ entry: AgentHistoryEntry) -> Bool {
-        !entry.isUndone && entry.items.allSatisfy { item in (try? transaction(item.transaction))?.agentVersion == item.version }
+        !entry.isUndone && entry.items.allSatisfy { item in
+            item.kept.map { $0.allSatisfy(canPutBack) } ?? ((try? transaction(item.transaction))?.agentVersion == item.version)
+        }
     }
 
     func undo(_ entry: AgentHistoryEntry) {
         guard canUndo(entry), let index = history.firstIndex(where: { $0.id == entry.id }) else { return }
         for item in entry.items {
+            if let kept = item.kept {
+                kept.forEach(putBack)
+                continue
+            }
             guard let transaction = try? self.transaction(item.transaction) else { continue }
             guard let before = item.before else {
                 data.deleteTransaction(transaction)
@@ -506,7 +585,7 @@ final class AgentChanges: ObservableObject {
         saveHistory()
     }
 
-    private func object<Object: NSManagedObject>(_ uri: URL?) -> Object? {
+    func object<Object: NSManagedObject>(_ uri: URL?) -> Object? {
         guard let uri, let id = data.container.persistentStoreCoordinator.managedObjectID(forURIRepresentation: uri),
               let object = try? context.existingObject(with: id), !object.isGone else { return nil }
         return object as? Object

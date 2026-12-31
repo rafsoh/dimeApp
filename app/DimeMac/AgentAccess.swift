@@ -13,7 +13,7 @@ struct ConnectedAgent: Codable, Identifiable, Equatable {
     let id: UUID
     let name: String
     let keyHash: String
-    /// Whether it can add and edit. Not until the person says so.
+    /// Whether it can make changes. Not until the person says so.
     var canWrite: Bool?
 }
 

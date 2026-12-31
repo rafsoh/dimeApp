@@ -65,7 +65,7 @@ final class AgentTools {
 
     static let names = Set((definitions + writing).compactMap { $0["name"] as? String })
 
-    /// For agents the person lets add and edit.
+    /// For agents the person lets make changes.
     static let writing: [[String: Any]] = {
         let date: [String: Any] = ["type": "string", "description": "YYYY-MM-DD, or YYYY-MM-DD HH:MM, in the user's time zone."]
         let amount: [String: Any] = ["type": "number", "exclusiveMinimum": 0]
@@ -73,29 +73,74 @@ final class AgentTools {
         let currency: [String: Any] = ["type": "string", "description": "A code such as USD."]
         let category: [String: Any] = ["type": "string", "description": "An existing category's name, of the same type. \"No Category\" for none."]
         let account: [String: Any] = ["type": "string", "description": "An existing account's name."]
+        let id: [String: Any] = ["type": "string", "description": "From search_transactions."]
+        let version: [String: Any] = ["type": "string", "description": "From the same search. It guards against changing something the user has edited since."]
+        let asks = " Dime asks the user first."
+        func annotations(_ title: String, destructive: Bool, readOnly: Bool = false) -> [String: Any] {
+            ["title": title, "readOnlyHint": readOnly, "destructiveHint": destructive, "idempotentHint": false, "openWorldHint": false]
+        }
         func tool(_ name: String, _ title: String, _ description: String, list: String, _ properties: [String: [String: Any]], required: [String], destructive: Bool) -> [String: Any] {
             let item: [String: Any] = ["type": "object", "properties": properties, "required": required, "additionalProperties": false]
-            let items: [String: Any] = ["type": "array", "items": item, "minItems": 1, "maxItems": AgentChanges.mostAtOnce]
+            let items: [String: Any] = ["type": "array", "items": item, "minItems": 1, "maxItems": AgentChanges.mostInRequest]
             return ["name": name, "title": title, "description": description,
                     "inputSchema": ["type": "object", "properties": [list: items], "required": [list], "additionalProperties": false] as [String: Any],
-                    "annotations": ["title": title, "readOnlyHint": false, "destructiveHint": destructive, "idempotentHint": false, "openWorldHint": false] as [String: Any]]
+                    "annotations": annotations(title, destructive: destructive)]
+        }
+        func single(_ name: String, _ title: String, _ description: String, _ properties: [String: [String: Any]], required: [String], destructive: Bool = true, readOnly: Bool = false) -> [String: Any] {
+            ["name": name, "title": title, "description": description,
+             "inputSchema": ["type": "object", "properties": properties, "required": required, "additionalProperties": false] as [String: Any],
+             "annotations": annotations(title, destructive: destructive, readOnly: readOnly)]
         }
         return [
             tool("add_transactions", "Add transactions",
-                 "Adds up to \(AgentChanges.mostAtOnce) expenses, income or transfers between the user's accounts. All are added, or none. Check with search_transactions that they aren't there already.",
+                 "Adds expenses, income or transfers between the user's accounts. All are added, or none. Check with search_transactions that they aren't there already. Dime asks the user first about more than \(AgentChanges.mostAtOnce) at once, or any that repeat.",
                  list: "transactions",
                  ["name": name, "amount": amount, "type": ["type": "string", "enum": ["expense", "income", "transfer"], "default": "expense"],
                   "date": date.merging(["description": "YYYY-MM-DD, or YYYY-MM-DD HH:MM, in the user's time zone. Leave out for now."]) { $1 },
                   "currency": currency.merging(["description": "A code such as USD. Leave out for the account's own."]) { $1 }, "category": category,
                   "account": account.merging(["description": "An existing account's name. For a transfer, where it comes from. Leave out for the main one."]) { $1 },
-                  "to_account": ["type": "string", "description": "For a transfer only: where it goes."]],
+                  "to_account": ["type": "string", "description": "For a transfer only: where it goes."],
+                  "repeats": ["type": "string", "enum": ["day", "week", "month"], "description": "For one that repeats from its date on, which must be today or later. Leave out for once."],
+                  "repeat_every": ["type": "integer", "minimum": 1, "maximum": 365, "default": 1, "description": "Every how many. 12 with month is every year."],
+                  "repeat_ends": ["type": "string", "description": "Last day it can repeat, YYYY-MM-DD. Leave out for no end."]],
                  required: ["amount"], destructive: false),
             tool("edit_transactions", "Edit transactions",
-                 "Changes up to \(AgentChanges.mostAtOnce) transactions. Give only what changes. All are changed, or none.",
+                 "Changes transactions. Give only what changes. All are changed, or none. Not transfers or repeating ones. Dime asks the user first about more than \(AgentChanges.mostAtOnce) at once.",
                  list: "changes",
-                 ["id": ["type": "string", "description": "From search_transactions."], "version": ["type": "string", "description": "From the same search. It guards against changing something the user has edited since."],
+                 ["id": id, "version": version,
                   "name": name, "amount": amount, "date": date, "currency": currency, "category": category, "account": account],
                  required: ["id", "version"], destructive: true),
+            tool("delete_transactions", "Delete transactions",
+                 "Deletes transactions. A transfer goes with both its sides. All are deleted, or none." + asks,
+                 list: "transactions", ["id": id, "version": version], required: ["id", "version"], destructive: true),
+            tool("stop_recurring", "Stop recurring transactions",
+                 "Stops transactions repeating. What's logged already stays." + asks,
+                 list: "transactions", ["id": ["type": "string", "description": "From get_recurring."], "version": ["type": "string", "description": "From the same answer."]],
+                 required: ["id", "version"], destructive: true),
+            single("set_budget", "Add or change a budget",
+                   "Sets the one budget for everything, or for a category or group. Give only what changes. Amounts are in the primary currency." + asks,
+                   ["for": ["type": "string", "description": "\"Overall\", or the name of an expense category or group."], "amount": amount,
+                    "period": ["type": "string", "enum": ["day", "week", "month", "year"], "description": "How often it starts again. A new budget is monthly."],
+                    "rollover": ["type": "boolean", "description": "Whether what's left carries into the next period."]], required: ["for"]),
+            single("delete_budget", "Delete a budget", "Deletes a budget. Its category and transactions stay." + asks,
+                   ["for": ["type": "string", "description": "\"Overall\", or the name of a category or group, from get_budgets."]], required: ["for"]),
+            single("set_goal", "Add or change a goal",
+                   "Changes the saving goal with this name, or adds one. Give only what changes. To put money in or take it out, use add_transactions with a transfer." + asks,
+                   ["name": name, "new_name": ["type": "string", "maxLength": 200, "description": "To rename it."], "target": amount,
+                    "monthly": ["type": "boolean", "description": "Whether the target is for each month."],
+                    "deadline": ["type": "string", "description": "YYYY-MM-DD, or \"none\"."],
+                    "saved": ["type": "number", "minimum": 0, "description": "For a new one: what's in it already."],
+                    "currency": ["type": "string", "description": "For a new one: a code such as USD. Leave out for the primary one."]], required: ["name"]),
+            single("set_debt", "Add or change a debt",
+                   "Changes the debt with this name, or adds one. Give only what changes. To pay some of it, use add_transactions with a transfer to it." + asks,
+                   ["name": name, "new_name": ["type": "string", "maxLength": 200, "description": "To rename it."],
+                    "owed": ["type": "number", "exclusiveMinimum": 0, "description": "For a new one: what's owed today."],
+                    "interest_rate": ["type": "number", "minimum": 0, "description": "Percent a year, such as 4.5."],
+                    "monthly_payment": ["type": "number", "minimum": 0],
+                    "currency": ["type": "string", "description": "For a new one: a code such as USD. Leave out for the primary one."]], required: ["name"]),
+            single(checking, "Check on a question to the user",
+                   "Waits for the user's answer to a change that Dime is asking them about. Only for a request_id that another tool gave.",
+                   ["request_id": ["type": "string"]], required: ["request_id"], destructive: false, readOnly: true),
         ]
     }()
 
@@ -145,8 +190,15 @@ final class AgentTools {
         if Self.changing.contains(name) {
             // Only the demo gets here: with real data the connector passes these to the app.
             let request = try Self.request(name, arguments, from: agent)
-            return try Self.result(of: request, AgentChanges.shared.answer(request, from: agent))
+            return try Self.result(of: request, .answered(AgentChanges.shared.answerInDemo(request, from: agent)))
         }
+        #if DEBUG
+        // For the check of Undo, which otherwise needs a click in Settings. Not listed, and only over made-up data.
+        if name == "undo_newest", MacDemo.isRequested, let entry = AgentChanges.shared.history.first(where: { !$0.isUndone }) {
+            AgentChanges.shared.undo(entry)
+            return ["undone": AgentChanges.shared.history.first { $0.id == entry.id }?.isUndone == true]
+        }
+        #endif
         if let storeURL { try Self.checkVersion(of: storeURL, model: container.managedObjectModel) }
         // Nothing is kept between calls, and nothing is ever saved. The demo's store is in memory, and saved already.
         context.reset()
@@ -157,41 +209,65 @@ final class AgentTools {
         case "summarize_transactions": return try summary(query)
         case "get_budgets": return try budgets()
         case "get_goals_and_debts": return try goalsAndDebts()
-        case "get_recurring": return try recurring()
+        case "get_recurring": return try recurring(for: agent)
+        case Self.checking: throw AgentToolError("There is no such request.")
         default: throw AgentToolError("Unknown tool.")
         }
     }
 
     // MARK: Writing
 
-    static let changing: Set<String> = ["add_transactions", "edit_transactions"]
+    static let checking = "check_request"
+    static let changing = Set(changes.keys)
+
+    /// Each tool that changes something: what it asks for, the list its rows are in, if any, and what can be in one.
+    private static let changes: [String: (action: AgentRequest.Action, list: String?, known: Set<String>)] = [
+        "add_transactions": (.add, "transactions", ["name", "amount", "currency", "date", "type", "category", "account", "to_account", "repeats", "repeat_every", "repeat_ends"]),
+        "edit_transactions": (.edit, "changes", ["id", "version", "name", "amount", "currency", "date", "category", "account"]),
+        "delete_transactions": (.delete, "transactions", ["id", "version"]),
+        "stop_recurring": (.stop, "transactions", ["id", "version"]),
+        "set_budget": (.setBudget, nil, ["for", "amount", "period", "rollover"]),
+        "delete_budget": (.deleteBudget, nil, ["for"]),
+        "set_goal": (.setGoal, nil, ["name", "new_name", "target", "monthly", "deadline", "saved", "currency"]),
+        "set_debt": (.setDebt, nil, ["name", "new_name", "owed", "interest_rate", "monthly_payment", "currency"]),
+    ]
 
     /// What the app is asked to do. It checks the values itself.
     static func request(_ name: String, _ arguments: [String: Any], from agent: ConnectedAgent) throws -> AgentRequest {
-        let action: AgentRequest.Action = name == "edit_transactions" ? .edit : .add
-        let list = action == .edit ? "changes" : "transactions"
+        guard let (action, list, known) = changes[name] else { throw AgentToolError("Unknown tool.") }
         guard agent.canWrite == true else {
             throw AgentToolError("The user lets this agent read Dime, not change it. They can change that in Dime, in Settings, then Agents.")
         }
-        guard let rows = arguments[list] as? [[String: Any]] else { throw AgentToolError("\(list) must be a list.") }
-        let known: Set<String> = action == .add ? ["name", "amount", "currency", "date", "type", "category", "account", "to_account"]
-            : ["id", "version", "name", "amount", "currency", "date", "category", "account"]
+        var rows = [arguments]
+        if let list {
+            guard let listed = arguments[list] as? [[String: Any]] else { throw AgentToolError("\(list) must be a list.") }
+            rows = listed
+        }
         if let unknown = rows.flatMap(\.keys).first(where: { !known.contains($0) }) {
             throw AgentToolError("\(unknown) can't be set. There are: \(known.sorted().joined(separator: ", ")).")
         }
-        let changes: [AgentChange]
         do {
-            changes = try JSONDecoder().decode([AgentChange].self, from: JSONSerialization.data(withJSONObject: rows))
+            let changes = try JSONDecoder().decode([AgentChange].self, from: JSONSerialization.data(withJSONObject: rows))
+            return AgentRequest(id: UUID(), made: .now, action: action, changes: changes)
         } catch let DecodingError.typeMismatch(_, context), let DecodingError.dataCorrupted(context) {
-            throw AgentToolError("\(context.codingPath.last?.stringValue ?? list) isn't the right kind of value.")
+            throw AgentToolError("\(context.codingPath.last?.stringValue ?? list ?? "This") isn't the right kind of value.")
         }
-
-        return AgentRequest(id: UUID(), made: .now, action: action, changes: changes)
     }
 
-    static func result(of request: AgentRequest, _ answer: AgentAnswer) throws -> [String: Any] {
+    static func result(of request: AgentRequest, _ outcome: AgentMailbox.Outcome) throws -> [String: Any] {
+        guard case .answered(let answer) = outcome else {
+            return ["status": "waiting_for_user", "request_id": request.id.uuidString,
+                    "next": "Dime is asking the user in a window on this Mac. Nothing has changed yet. Tell them, then call \(checking) with this request_id."]
+        }
         guard answer.succeeded else { throw AgentToolError(answer.message) }
-        return [request.action == .add ? "added" : "edited": answer.ids.map(\.uuidString)]
+        switch request.action {
+        case .add: return ["added": answer.ids.map(\.uuidString)]
+        case .edit: return ["edited": answer.ids.map(\.uuidString)]
+        case .delete: return ["deleted": answer.ids.count]
+        case .stop: return ["stopped": answer.ids.count]
+        case .deleteBudget: return ["deleted": 1]
+        case .setBudget, .setGoal, .setDebt: return ["saved": true]
+        }
     }
 
     /// A day or a time as an agent writes it. A day alone is now for today, and noon for any other.
@@ -506,8 +582,8 @@ final class AgentTools {
                 let currency = (transaction.currencyCode ?? primary).uppercased()
                 var row: [String: Any] = ["date": Self.timeFormatter.string(from: transaction.wrappedDate), "name": transaction.displayTitle,
                                           "type": Kind(transaction).rawValue, "amount": money(transaction.wrappedAmount, currency), "currency": currency]
-                // Only what can be edited has an id.
-                if agent.canWrite == true, transaction.isEditableByAgents, let id = transaction.id {
+                // Only what can be edited or deleted has an id.
+                if agent.canWrite == true, transaction.isDeletableByAgents, let id = transaction.id {
                     row["id"] = id.uuidString
                     row["version"] = transaction.agentVersion
                 }
@@ -688,7 +764,7 @@ final class AgentTools {
         return ["goals": goals, "debts": debts]
     }
 
-    private func recurring() throws -> [String: Any] {
+    private func recurring(for agent: ConnectedAgent) throws -> [String: Any] {
         let now = Date.now
         let converter = CurrencyConverter.current()
         let primary = converter.mainCurrency
@@ -723,6 +799,10 @@ final class AgentTools {
                 }
                 if let category = transaction.category { row["category"] = category.wrappedName }
                 if let end = transaction.recurrenceEnd { row["ends"] = day(end) }
+                if agent.canWrite == true, let id = transaction.id {
+                    row["id"] = id.uuidString
+                    row["version"] = transaction.agentVersion
+                }
                 return (next, row)
             }
             .sorted { $0.next < $1.next }

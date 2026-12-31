@@ -1725,7 +1725,13 @@
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Το συνηθισμένο είναι το μέσο των πρόσφατων περιόδων σας: οι μισές ήταν υψηλότερες και οι μισές χαμηλότερες.";
 "Agents" = "Πράκτορες";
 "Connected agents" = "Συνδεδεμένοι πράκτορες";
-"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Οι πράκτορες διαβάζουν τις συναλλαγές, τους λογαριασμούς και τους προϋπολογισμούς σας. Όσοι έχουν την άδειά σας μπορούν επίσης να προσθέτουν και να επεξεργάζονται συναλλαγές, αλλά ποτέ να τις διαγράφουν. Ό,τι διαβάζουν στέλνεται στην εταιρεία του πράκτορα.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also make changes. Dime asks you first about bigger ones, such as deleting. What they read goes to the company behind the agent." = "Οι πράκτορες διαβάζουν τις συναλλαγές, τους λογαριασμούς και τους προϋπολογισμούς σας. Όσοι έχουν την άδειά σας μπορούν επίσης να κάνουν αλλαγές. Για τις μεγαλύτερες, όπως η διαγραφή, το Dime σας ρωτά πρώτα. Ό,τι διαβάζουν στέλνεται στην εταιρεία του πράκτορα.";
+"Don’t Allow" = "Να μην επιτραπεί";
+"Deleted" = "Διαγράφηκε";
+"Add Transactions?" = "Προσθήκη συναλλαγών;";
+"Save Changes?" = "Αποθήκευση αλλαγών;";
+"Delete Transactions?" = "Διαγραφή συναλλαγών;";
+"Asked by %@. You can undo it in Settings, under Agents." = "Το ζητά: %@. Μπορείτε να το αναιρέσετε στις Ρυθμίσεις, στην ενότητα Πράκτορες.";
 "Can read" = "Μπορεί να διαβάζει";
 "Can read and edit" = "Μπορεί να διαβάζει και να επεξεργάζεται";
 "Changes by agents" = "Αλλαγές από πράκτορες";

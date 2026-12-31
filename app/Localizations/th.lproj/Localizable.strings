@@ -1725,7 +1725,13 @@
 "Usual is the middle of your recent periods: half were higher and half were lower." = "ค่าปกติคือค่ากลางของช่วงเวลาล่าสุดของคุณ ครึ่งหนึ่งสูงกว่าและอีกครึ่งหนึ่งต่ำกว่า";
 "Agents" = "เอเจนต์";
 "Connected agents" = "เอเจนต์ที่เชื่อมต่อ";
-"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "เอเจนต์อ่านรายการ บัญชี และงบประมาณของคุณ เอเจนต์ที่คุณอนุญาตยังเพิ่มและแก้ไขรายการได้ด้วย แต่จะลบไม่ได้เลย สิ่งที่อ่านจะถูกส่งไปยังบริษัทเจ้าของเอเจนต์";
+"Agents read your transactions, accounts and budgets. The ones you allow can also make changes. Dime asks you first about bigger ones, such as deleting. What they read goes to the company behind the agent." = "เอเจนต์อ่านรายการ บัญชี และงบประมาณของคุณ เอเจนต์ที่คุณอนุญาตยังทำการเปลี่ยนแปลงได้ด้วย ถ้าเป็นเรื่องใหญ่ เช่น การลบ Dime จะถามคุณก่อน สิ่งที่อ่านจะถูกส่งไปยังบริษัทเจ้าของเอเจนต์";
+"Don’t Allow" = "ไม่อนุญาต";
+"Deleted" = "ลบแล้ว";
+"Add Transactions?" = "เพิ่มรายการไหม";
+"Save Changes?" = "บันทึกการเปลี่ยนแปลงไหม";
+"Delete Transactions?" = "ลบรายการไหม";
+"Asked by %@. You can undo it in Settings, under Agents." = "ขอโดย %@ คุณเลิกทำได้ในการตั้งค่า ที่เอเจนต์";
 "Can read" = "อ่านได้";
 "Can read and edit" = "อ่านและแก้ไขได้";
 "Changes by agents" = "การเปลี่ยนแปลงโดยเอเจนต์";

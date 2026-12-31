@@ -1725,7 +1725,13 @@
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Vanligt är mitten av dina senaste perioder: hälften var högre och hälften lägre.";
 "Agents" = "Agenter";
 "Connected agents" = "Anslutna agenter";
-"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Agenter läser dina transaktioner, konton och budgetar. De du tillåter kan också lägga till och redigera transaktioner, men aldrig radera dem. Det de läser skickas till företaget bakom agenten.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also make changes. Dime asks you first about bigger ones, such as deleting. What they read goes to the company behind the agent." = "Agenter läser dina transaktioner, konton och budgetar. De du tillåter kan också göra ändringar. Dime frågar dig först om de större, som att radera. Det de läser skickas till företaget bakom agenten.";
+"Don’t Allow" = "Tillåt inte";
+"Deleted" = "Raderad";
+"Add Transactions?" = "Lägga till transaktioner?";
+"Save Changes?" = "Spara ändringar?";
+"Delete Transactions?" = "Radera transaktioner?";
+"Asked by %@. You can undo it in Settings, under Agents." = "%@ ber om detta. Du kan ångra det i Inställningar, under Agenter.";
 "Can read" = "Kan läsa";
 "Can read and edit" = "Kan läsa och redigera";
 "Changes by agents" = "Ändringar av agenter";

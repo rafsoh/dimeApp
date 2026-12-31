@@ -1725,7 +1725,13 @@
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Звичайне значення — це середина ваших останніх періодів: половина була вищою, половина нижчою.";
 "Agents" = "Агенти";
 "Connected agents" = "Підключені агенти";
-"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Агенти читають ваші транзакції, рахунки та бюджети. Ті, кому ви дозволите, можуть також додавати й редагувати транзакції, але ніколи не видаляти їх. Прочитане надсилається компанії, що стоїть за агентом.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also make changes. Dime asks you first about bigger ones, such as deleting. What they read goes to the company behind the agent." = "Агенти читають ваші транзакції, рахунки та бюджети. Ті, кому ви дозволите, можуть також вносити зміни. Про більші, як-от видалення, Dime спершу запитає вас. Прочитане надсилається компанії, що стоїть за агентом.";
+"Don’t Allow" = "Не дозволяти";
+"Deleted" = "Видалено";
+"Add Transactions?" = "Додати транзакції?";
+"Save Changes?" = "Зберегти зміни?";
+"Delete Transactions?" = "Видалити транзакції?";
+"Asked by %@. You can undo it in Settings, under Agents." = "Запит від %@. Це можна скасувати в Налаштуваннях, у розділі «Агенти».";
 "Can read" = "Може читати";
 "Can read and edit" = "Може читати й редагувати";
 "Changes by agents" = "Зміни від агентів";

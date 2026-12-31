@@ -1725,7 +1725,13 @@
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Biasa ialah nilai tengah tempoh terkini anda: separuh lebih tinggi dan separuh lebih rendah.";
 "Agents" = "Ejen";
 "Connected agents" = "Ejen disambungkan";
-"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Ejen membaca transaksi, akaun dan bajet anda. Ejen yang anda benarkan juga boleh menambah dan mengedit transaksi, tetapi tidak sekali-kali memadamkannya. Apa yang dibaca dihantar kepada syarikat di sebalik ejen itu.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also make changes. Dime asks you first about bigger ones, such as deleting. What they read goes to the company behind the agent." = "Ejen membaca transaksi, akaun dan bajet anda. Ejen yang anda benarkan juga boleh membuat perubahan. Untuk perubahan yang lebih besar, seperti memadam, Dime bertanya kepada anda dahulu. Apa yang dibaca dihantar kepada syarikat di sebalik ejen itu.";
+"Don’t Allow" = "Jangan Benarkan";
+"Deleted" = "Dipadamkan";
+"Add Transactions?" = "Tambah transaksi?";
+"Save Changes?" = "Simpan perubahan?";
+"Delete Transactions?" = "Padam transaksi?";
+"Asked by %@. You can undo it in Settings, under Agents." = "Diminta oleh %@. Anda boleh membuat asalnya dalam Seting, di bawah Ejen.";
 "Can read" = "Boleh membaca";
 "Can read and edit" = "Boleh membaca dan mengedit";
 "Changes by agents" = "Perubahan oleh ejen";

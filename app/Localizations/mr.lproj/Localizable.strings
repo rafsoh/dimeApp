@@ -1724,7 +1724,13 @@
 "Usual is the middle of your recent periods: half were higher and half were lower." = "नेहमीचे म्हणजे तुमच्या अलीकडील कालावधींचा मध्य: अर्धे जास्त होते आणि अर्धे कमी.";
 "Agents" = "एजंट";
 "Connected agents" = "जोडलेले एजंट";
-"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "एजंट तुमचे व्यवहार, खाती आणि बजेट वाचतात. तुम्ही परवानगी दिलेले एजंट व्यवहार जोडू आणि संपादित करू शकतात, पण कधीही हटवू शकत नाहीत. ते जे वाचतात ते एजंटच्या कंपनीकडे जाते.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also make changes. Dime asks you first about bigger ones, such as deleting. What they read goes to the company behind the agent." = "एजंट तुमचे व्यवहार, खाती आणि बजेट वाचतात. तुम्ही परवानगी दिलेले एजंट बदलही करू शकतात. हटवण्यासारख्या मोठ्या बदलांपूर्वी Dime तुम्हाला विचारते. ते जे वाचतात ते एजंटच्या कंपनीकडे जाते.";
+"Don’t Allow" = "परवानगी देऊ नका";
+"Deleted" = "हटवले";
+"Add Transactions?" = "व्यवहार जोडायचे?";
+"Save Changes?" = "बदल जतन करायचे?";
+"Delete Transactions?" = "व्यवहार हटवायचे?";
+"Asked by %@. You can undo it in Settings, under Agents." = "%@ ने विनंती केली आहे. तुम्ही हे सेटिंग्जमध्ये, एजंट खाली पूर्ववत करू शकता.";
 "Can read" = "वाचू शकतो";
 "Can read and edit" = "वाचू आणि संपादित करू शकतो";
 "Changes by agents" = "एजंटने केलेले बदल";

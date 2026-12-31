@@ -210,7 +210,8 @@ def writes():
 
     agent = Agent(DEMO, key="demo-write")
     agent.start()
-    check("one that may write is offered both", len(agent.request("tools/list")["result"]["tools"]) == 8)
+    tools = agent.request("tools/list")["result"]["tools"]
+    check("one that may write is offered the rest", len(tools) == 15 and all(t["annotations"]["readOnlyHint"] is (t["name"][:4] in ("get_", "sear", "summ", "chec")) for t in tools), tools)
     before = agent.tool("get_overview")["transaction_count"]
     added = agent.tool("add_transactions", transactions=[
         {"name": "Agent lunch", "amount": 12.5, "category": "food", "account": "Card", "date": "2026-12-01"},
@@ -218,7 +219,8 @@ def writes():
     check("adds an expense and a transfer", isinstance(added, dict) and len(added["added"]) == 2 and agent.tool("get_overview")["transaction_count"] == before + 2, added)
     lunch = agent.tool("search_transactions", text="Agent lunch")["transactions"][0]
     check("as asked", (lunch["amount"], lunch["category"], lunch["account"], lunch["date"]) == (12.5, "Food", "Card", "2026-12-01 12:00"), lunch)
-    check("a transfer can't be edited", "id" not in agent.tool("search_transactions", text="Agent transfer")["transactions"][0])
+    transfer = agent.tool("search_transactions", text="Agent transfer")["transactions"][0]
+    check("a transfer can't be edited", "only be edited in Dime" in str(agent.tool("edit_transactions", changes=[{"id": transfer["id"], "version": transfer["version"], "amount": 5}])))
     edit = {"id": lunch["id"], "version": lunch["version"], "amount": 14, "name": "Agent dinner"}
     edited = agent.tool("edit_transactions", changes=[edit])
     dinner = agent.tool("search_transactions", text="Agent dinner")["transactions"]
@@ -229,10 +231,83 @@ def writes():
         answer = agent.tool("add_transactions", transactions=[{"amount": 1, "name": "Fine"}, wrong])
         check(f"refuses {wrong}", isinstance(answer, str) and words in answer, answer)
     check("and adds none of that request", agent.tool("search_transactions", text="Fine")["total_count"] == 0)
-    check("at most 10 at once", "At most 10" in str(agent.tool("add_transactions", transactions=[{"amount": 1}] * 11)))
+    check("more than 200 at once is refused", "At most 200" in str(agent.tool("add_transactions", transactions=[{"amount": 1}] * 201)))
+    # In this demo the person says no to everything.
+    dinner = dinner[0]
+    before = agent.tool("get_overview")
+    for name, arguments in [("add_transactions", {"transactions": [{"amount": 1}] * 11}), ("add_transactions", {"transactions": [{"amount": 1, "repeats": "month"}]}),
+                            ("delete_transactions", {"transactions": [{"id": dinner["id"], "version": dinner["version"]}]}), ("set_budget", {"for": "Food", "amount": 321}),
+                            ("delete_budget", {"for": "overall"}), ("set_goal", {"name": "Agent goal", "target": 500}), ("set_debt", {"name": "Agent debt", "owed": 500})]:
+        answer = agent.tool(name, **arguments)
+        check(f"{name} waits for a yes", "user said no" in str(answer), answer)
+    check("and nothing changed after a no", agent.tool("get_overview") == before)
     for _ in range(4):
         agent.tool("add_transactions", transactions=[{"amount": 1}] * 10)
-    check("at most 50 an hour", "50 transactions an hour" in str(agent.tool("add_transactions", transactions=[{"amount": 1}] * 10)))
+    check("more than 50 an hour waits for a yes", "user said no" in str(agent.tool("add_transactions", transactions=[{"amount": 1}] * 10)))
+    check("a made-up request can't be checked", "no such request" in str(agent.tool("check_request", request_id="6B1F0D1C-0000-4000-8000-000000000001")))
+    agent.stop()
+
+    allowed()
+
+
+def allowed():
+    """What needs the person's yes, in a demo where they say yes, and Undo for each."""
+    agent = Agent([*DEMO, "-demoAnswer", "yes"], key="demo-write")
+    agent.start()
+    overview = lambda: agent.tool("get_overview")
+    # Only in this build, over the demo's data: as clicking Undo on the newest change in Settings.
+    undo = lambda: agent.tool("undo_newest")
+
+    before = overview()
+    many = agent.tool("add_transactions", transactions=[{"name": f"Agent bulk {n}", "amount": 1} for n in range(30)])
+    check("adds many at once", isinstance(many, dict) and len(many["added"]) == 30, many)
+    found = agent.tool("search_transactions", text="Agent bulk", limit=100)["transactions"]
+    refs = [{"id": t["id"], "version": t["version"]} for t in found]
+    edited = agent.tool("edit_transactions", changes=[{**ref, "category": "Food"} for ref in refs])
+    check("edits many at once", isinstance(edited, dict) and all(t["category"] == "Food" for t in agent.tool("search_transactions", text="Agent bulk", limit=100)["transactions"]), edited)
+    check("undoes that", undo() == {"undone": True} and not any(t["category"] == "Food" for t in agent.tool("search_transactions", text="Agent bulk", limit=100)["transactions"]))
+    check("undoes adding them", undo() == {"undone": True} and overview() == before, (overview(), before))
+
+    transfer = agent.tool("search_transactions", type="transfer")["transactions"][0]
+    expense = agent.tool("search_transactions", text="thai")["transactions"][0]
+    gone = agent.tool("delete_transactions", transactions=[{"id": t["id"], "version": t["version"]} for t in (transfer, expense)])
+    check("deletes an expense and a transfer", gone == {"deleted": 2} and agent.tool("search_transactions", text="thai")["total_count"] == 0, gone)
+    check("puts both back", undo() == {"undone": True} and overview() == before
+          and agent.tool("search_transactions", type="transfer")["transactions"][0] == transfer and agent.tool("search_transactions", text="thai")["transactions"][0] == expense, (overview(), before))
+
+    repeating = agent.tool("add_transactions", transactions=[{"name": "Agent gym", "amount": 30, "repeats": "week", "repeat_every": 2}])
+    listed = [r for r in agent.tool("get_recurring")["recurring"] if r["name"] == "Agent gym"]
+    print(json.dumps(listed), flush=True)
+    check("adds one that repeats", isinstance(repeating, dict) and len(listed) == 1, (repeating, listed))
+    ref = {"id": listed[0]["id"], "version": listed[0]["version"]}
+    check("a repeating one is stopped before it's deleted", "stop_recurring first" in str(agent.tool("delete_transactions", transactions=[ref])))
+    stopped = agent.tool("stop_recurring", transactions=[ref])
+    recurring = lambda: [r["name"] for r in agent.tool("get_recurring")["recurring"]]
+    check("stops it", stopped == {"stopped": 1} and "Agent gym" not in recurring(), stopped)
+    check("undoes stopping it", undo() == {"undone": True} and "Agent gym" in recurring())
+    check("undoes adding it", undo() == {"undone": True} and "Agent gym" not in recurring())
+    check("doesn't repeat from the past", "today or later" in str(agent.tool("add_transactions", transactions=[{"amount": 1, "repeats": "day", "date": "2025-01-01"}])))
+
+    budgets = agent.tool("get_budgets")
+    for target in ("Overall", "Food", "Shopping"):
+        saved = agent.tool("set_budget", **{"for": target, "amount": 777, "period": "week"})
+        now = agent.tool("get_budgets")["budgets"]
+        check(f"saves a budget for {target}", saved == {"saved": True} and any(b["amount"] == 777 for b in now), (saved, now))
+        check("and undoes it", undo() == {"undone": True} and agent.tool("get_budgets") == budgets, agent.tool("get_budgets"))
+    removed = agent.tool("delete_budget", **{"for": "Overall"})
+    check("deletes a budget", removed == {"deleted": 1} and not any(b["kind"] == "overall" for b in agent.tool("get_budgets")["budgets"]), removed)
+    check("and puts it back", undo() == {"undone": True} and agent.tool("get_budgets") == budgets, (agent.tool("get_budgets"), budgets))
+
+    savings = agent.tool("get_goals_and_debts")
+    goal = savings["goals"][0]["name"]
+    for name, arguments in [("set_goal", {"name": "Agent goal", "target": 500, "saved": 50}), ("set_goal", {"name": goal, "target": 4321, "new_name": "Agent renamed"}),
+                            ("set_debt", {"name": "Agent debt", "owed": 900, "interest_rate": 5, "monthly_payment": 40}), ("set_debt", {"name": "Car loan", "monthly_payment": 444})]:
+        saved = agent.tool(name, **arguments)
+        now = agent.tool("get_goals_and_debts")
+        check(f"{name} {arguments['name']}", saved == {"saved": True} and now != savings, (saved, now))
+        check("and undoes it", undo() == {"undone": True} and agent.tool("get_goals_and_debts") == savings, (agent.tool("get_goals_and_debts"), savings))
+    check("a goal isn't a debt", "another kind" in str(agent.tool("set_debt", name=goal, monthly_payment=5)))
+    check("everything is as it was", overview() == before, (overview(), before))
     agent.stop()
 
 
@@ -283,7 +358,8 @@ def real_store():
     # given as an argument: an argument is text, and the app only takes a Boolean.
     subprocess.run(["defaults", "write", PREFERENCES[1], "iCloudSyncEnabled", "-bool", "NO"], check=True)
     log = tempfile.TemporaryFile()
-    dime = subprocess.Popen([BINARY], stdout=log, stderr=log)
+    # Says yes by itself after 50 seconds, longer than an agent waits for one answer. Only a Debug build can.
+    dime = subprocess.Popen([BINARY, "-agentsAnswer", "50"], stdout=log, stderr=log)
     try:
         for _ in range(90):
             if os.path.exists(STORE):
@@ -302,12 +378,21 @@ def real_store():
         add_expense("Written by the check", 12.34)
         after = agent.tool("search_transactions", text="Written by the check")
         check("sees what was added since it started", isinstance(after, dict) and after["total_spent"] == 12.34, after)
-        dimes = lambda: subprocess.run(["pgrep", "-f", "^" + re.escape(BINARY) + "$"], capture_output=True, text=True).stdout.split()
+        dimes = lambda: subprocess.run(["pgrep", "-f", "^" + re.escape(BINARY) + "( -agentsAnswer 50)?$"], capture_output=True, text=True).stdout.split()
         running = dimes()
         added = agent.tool("add_transactions", transactions=[{"name": "Through the app", "amount": 3.21}])
         check("the open app adds it", isinstance(added, dict), added)
         check("and it's in the store", agent.tool("search_transactions", text="Through the app")["total_spent"] == 3.21)
         check("without starting another Dime", dimes() == running, (running, dimes()))
+        through = agent.tool("search_transactions", text="Through the app")["transactions"][0]
+        asked = agent.tool("delete_transactions", transactions=[{"id": through["id"], "version": through["version"]}])
+        check("deleting waits for the person", isinstance(asked, dict) and asked.get("status") == "waiting_for_user", asked)
+        check("and nothing is deleted meanwhile", agent.tool("search_transactions", text="Through the app")["total_count"] == 1)
+        if isinstance(asked, dict):
+            answered = agent.tool("check_request", request_id=asked["request_id"])
+            check("once they say yes, it's deleted", answered == {"deleted": 1} and agent.tool("search_transactions", text="Through the app")["total_count"] == 0, answered)
+        left = [name for name in os.listdir(os.path.join(os.path.dirname(STORE), "Agents")) if not name.endswith(".lock")]
+        check("no request is left behind", not left, left)
         forged = os.path.join(os.path.dirname(STORE), "Agents", "6B1F0D1C-0000-4000-8000-0000000000AA.request")
         with open(forged, "w") as file:
             json.dump({"agent": "6B1F0D1C-0000-4000-8000-000000000001", "body": "e30=", "signature": "AAAA"}, file)

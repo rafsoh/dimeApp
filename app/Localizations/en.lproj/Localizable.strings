@@ -1725,7 +1725,13 @@
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Usual is the middle of your recent periods: half were higher and half were lower.";
 "Agents" = "Agents";
 "Connected agents" = "Connected agents";
-"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also make changes. Dime asks you first about bigger ones, such as deleting. What they read goes to the company behind the agent." = "Agents read your transactions, accounts and budgets. The ones you allow can also make changes. Dime asks you first about bigger ones, such as deleting. What they read goes to the company behind the agent.";
+"Don’t Allow" = "Don’t Allow";
+"Deleted" = "Deleted";
+"Add Transactions?" = "Add Transactions?";
+"Save Changes?" = "Save Changes?";
+"Delete Transactions?" = "Delete Transactions?";
+"Asked by %@. You can undo it in Settings, under Agents." = "Asked by %@. You can undo it in Settings, under Agents.";
 "Can read" = "Can read";
 "Can read and edit" = "Can read and edit";
 "Changes by agents" = "Changes by agents";

@@ -35,7 +35,7 @@ import CoreGraphics
 let windows = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[String: Any]] ?? []
 for window in windows where window[kCGWindowOwnerPID as String] as? Int32 == Int32(CommandLine.arguments[1]) {
     let bounds = window[kCGWindowBounds as String] as? [String: Double] ?? [:]
-    if bounds["Width"] == 700, let number = window[kCGWindowNumber as String] as? Int { print(number); break }
+    if bounds["Width"] == Double(CommandLine.arguments.dropFirst(2).first ?? "700"), let number = window[kCGWindowNumber as String] as? Int { print(number); break }
 }
 SWIFT
 swiftc -o "$OUT/window" "$OUT/window.swift"
@@ -46,6 +46,14 @@ for language in en de ru nl ml th ar; do
   screencapture -x -o "-l$("$OUT/window" "$app")" "$OUT/agents-$language.png"
   kill "$app" 2> /dev/null
   grep "DEMO AGENTS" "$OUT/agents-$language.txt"
+done
+# The question before an agent deletes something.
+for language in en de ar; do
+  "$BINARY" -demoData empty -macDemo YES -demoColourScheme 1 -macSettings YES -macSettingsTab 5 -demoAgents -demoQuestion -AppleLanguages "($language)" > "$OUT/question-$language.txt" 2>&1 &
+  app=$!
+  sleep 12
+  screencapture -x -o "-l$("$OUT/window" "$app" 440)" "$OUT/question-$language.png"
+  kill "$app" 2> /dev/null
 done
 rm -f "$OUT/window" "$OUT/window.swift"
 ls -lR "$OUT"

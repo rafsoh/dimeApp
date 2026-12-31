@@ -1725,7 +1725,13 @@
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Thường lệ là mức giữa của các kỳ gần đây: một nửa cao hơn và một nửa thấp hơn.";
 "Agents" = "Tác nhân";
 "Connected agents" = "Tác nhân đã kết nối";
-"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Tác nhân đọc giao dịch, tài khoản và ngân sách của bạn. Những tác nhân bạn cho phép cũng có thể thêm và sửa giao dịch, nhưng không bao giờ xóa được. Những gì chúng đọc sẽ được gửi đến công ty đứng sau tác nhân.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also make changes. Dime asks you first about bigger ones, such as deleting. What they read goes to the company behind the agent." = "Tác nhân đọc giao dịch, tài khoản và ngân sách của bạn. Những tác nhân bạn cho phép cũng có thể thực hiện thay đổi. Với thay đổi lớn hơn, như xóa, Dime sẽ hỏi bạn trước. Những gì chúng đọc sẽ được gửi đến công ty đứng sau tác nhân.";
+"Don’t Allow" = "Không cho phép";
+"Deleted" = "Đã xóa";
+"Add Transactions?" = "Thêm giao dịch?";
+"Save Changes?" = "Lưu thay đổi?";
+"Delete Transactions?" = "Xóa giao dịch?";
+"Asked by %@. You can undo it in Settings, under Agents." = "%@ yêu cầu. Bạn có thể hoàn tác trong Cài đặt, mục Tác nhân.";
 "Can read" = "Có thể đọc";
 "Can read and edit" = "Có thể đọc và sửa";
 "Changes by agents" = "Thay đổi của tác nhân";

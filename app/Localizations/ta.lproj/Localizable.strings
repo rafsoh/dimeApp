@@ -1724,7 +1724,13 @@
 "Usual is the middle of your recent periods: half were higher and half were lower." = "வழக்கம் என்பது உங்கள் சமீபத்திய காலங்களின் நடுப்பகுதி: பாதி அதிகமாகவும் பாதி குறைவாகவும் இருந்தன.";
 "Agents" = "முகவர்கள்";
 "Connected agents" = "இணைக்கப்பட்ட முகவர்கள்";
-"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "முகவர்கள் உங்கள் பரிவர்த்தனைகள், கணக்குகள், பட்ஜெட்களைப் படிக்கும். நீங்கள் அனுமதிப்பவை பரிவர்த்தனைகளைச் சேர்க்கவும் திருத்தவும் முடியும், ஆனால் ஒருபோதும் நீக்க முடியாது. அவை படிப்பது முகவரின் நிறுவனத்திற்குச் செல்லும்.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also make changes. Dime asks you first about bigger ones, such as deleting. What they read goes to the company behind the agent." = "முகவர்கள் உங்கள் பரிவர்த்தனைகள், கணக்குகள், பட்ஜெட்களைப் படிக்கும். நீங்கள் அனுமதிப்பவை மாற்றங்களையும் செய்ய முடியும். நீக்குதல் போன்ற பெரிய மாற்றங்களுக்கு முன் Dime உங்களிடம் கேட்கும். அவை படிப்பது முகவரின் நிறுவனத்திற்குச் செல்லும்.";
+"Don’t Allow" = "அனுமதிக்க வேண்டாம்";
+"Deleted" = "நீக்கப்பட்டது";
+"Add Transactions?" = "பரிவர்த்தனைகளைச் சேர்க்கவா?";
+"Save Changes?" = "மாற்றங்களைச் சேமிக்கவா?";
+"Delete Transactions?" = "பரிவர்த்தனைகளை நீக்கவா?";
+"Asked by %@. You can undo it in Settings, under Agents." = "%@ கேட்டுள்ளது. அமைப்புகளில், முகவர்கள் பகுதியில் இதைச் செயல்தவிர்க்கலாம்.";
 "Can read" = "படிக்கலாம்";
 "Can read and edit" = "படிக்கலாம், திருத்தலாம்";
 "Changes by agents" = "முகவர்கள் செய்த மாற்றங்கள்";

@@ -1725,7 +1725,13 @@
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Normalt er midten af dine seneste perioder: halvdelen var højere, og halvdelen var lavere.";
 "Agents" = "Agenter";
 "Connected agents" = "Tilsluttede agenter";
-"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Agenter læser dine transaktioner, konti og budgetter. Dem, du giver lov, kan også tilføje og redigere transaktioner, men aldrig slette dem. Det, de læser, sendes til firmaet bag agenten.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also make changes. Dime asks you first about bigger ones, such as deleting. What they read goes to the company behind the agent." = "Agenter læser dine transaktioner, konti og budgetter. Dem, du giver lov, kan også foretage ændringer. Dime spørger dig først om de større, f.eks. sletning. Det, de læser, sendes til firmaet bag agenten.";
+"Don’t Allow" = "Tillad ikke";
+"Deleted" = "Slettet";
+"Add Transactions?" = "Tilføj transaktioner?";
+"Save Changes?" = "Gem ændringer?";
+"Delete Transactions?" = "Slet transaktioner?";
+"Asked by %@. You can undo it in Settings, under Agents." = "%@ beder om det. Du kan fortryde det i Indstillinger under Agenter.";
 "Can read" = "Kan læse";
 "Can read and edit" = "Kan læse og redigere";
 "Changes by agents" = "Ændringer fra agenter";

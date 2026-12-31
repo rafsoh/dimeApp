@@ -1725,7 +1725,13 @@
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Uobičajeno je sredina vaših nedavnih razdoblja: polovica je bila viša, a polovica niža.";
 "Agents" = "Agenti";
 "Connected agents" = "Povezani agenti";
-"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Agenti čitaju vaše transakcije, račune i budžete. Oni kojima dopustite mogu i dodavati i uređivati transakcije, ali ih nikad ne mogu izbrisati. Ono što pročitaju šalje se tvrtki koja stoji iza agenta.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also make changes. Dime asks you first about bigger ones, such as deleting. What they read goes to the company behind the agent." = "Agenti čitaju vaše transakcije, račune i budžete. Oni kojima dopustite mogu i unositi promjene. Za veće, poput brisanja, Dime vas najprije pita. Ono što pročitaju šalje se tvrtki koja stoji iza agenta.";
+"Don’t Allow" = "Nemoj dopustiti";
+"Deleted" = "Izbrisano";
+"Add Transactions?" = "Dodati transakcije?";
+"Save Changes?" = "Spremiti promjene?";
+"Delete Transactions?" = "Izbrisati transakcije?";
+"Asked by %@. You can undo it in Settings, under Agents." = "Traži %@. To možete poništiti u Postavkama, pod Agenti.";
 "Can read" = "Može čitati";
 "Can read and edit" = "Može čitati i uređivati";
 "Changes by agents" = "Promjene agenata";

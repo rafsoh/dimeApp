@@ -1723,7 +1723,13 @@
 "Usual is the middle of your recent periods: half were higher and half were lower." = "평소는 최근 기간의 중간값입니다. 절반은 더 높았고 절반은 더 낮았습니다.";
 "Agents" = "에이전트";
 "Connected agents" = "연결된 에이전트";
-"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "에이전트는 거래, 계좌, 예산을 읽습니다. 허용한 에이전트는 거래를 추가하고 편집할 수도 있지만, 삭제는 절대 할 수 없습니다. 읽은 내용은 에이전트를 제공하는 회사로 전송됩니다.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also make changes. Dime asks you first about bigger ones, such as deleting. What they read goes to the company behind the agent." = "에이전트는 거래, 계좌, 예산을 읽습니다. 허용한 에이전트는 변경도 할 수 있습니다. 삭제처럼 큰 변경은 Dime이 먼저 물어봅니다. 읽은 내용은 에이전트를 제공하는 회사로 전송됩니다.";
+"Don’t Allow" = "허용 안 함";
+"Deleted" = "삭제됨";
+"Add Transactions?" = "거래를 추가할까요?";
+"Save Changes?" = "변경 사항을 저장할까요?";
+"Delete Transactions?" = "거래를 삭제할까요?";
+"Asked by %@. You can undo it in Settings, under Agents." = "%@의 요청입니다. 설정의 에이전트에서 실행 취소할 수 있습니다.";
 "Can read" = "읽기 가능";
 "Can read and edit" = "읽기 및 편집 가능";
 "Changes by agents" = "에이전트의 변경 사항";

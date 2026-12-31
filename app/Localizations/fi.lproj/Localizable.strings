@@ -1723,7 +1723,13 @@
 "Usual is the middle of your recent periods: half were higher and half were lower." = "Tavallinen on viimeaikaisten jaksojesi keskikohta: puolet oli suurempia ja puolet pienempiä.";
 "Agents" = "Agentit";
 "Connected agents" = "Yhdistetyt agentit";
-"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "Agentit lukevat tapahtumiasi, tilejäsi ja budjettejasi. Sallimasi agentit voivat myös lisätä ja muokata tapahtumia, mutta eivät koskaan poistaa niitä. Niiden lukemat tiedot lähetetään agentin yritykselle.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also make changes. Dime asks you first about bigger ones, such as deleting. What they read goes to the company behind the agent." = "Agentit lukevat tapahtumiasi, tilejäsi ja budjettejasi. Sallimasi agentit voivat myös tehdä muutoksia. Suuremmista, kuten poistamisesta, Dime kysyy sinulta ensin. Niiden lukemat tiedot lähetetään agentin yritykselle.";
+"Don’t Allow" = "Älä salli";
+"Deleted" = "Poistettu";
+"Add Transactions?" = "Lisätäänkö tapahtumat?";
+"Save Changes?" = "Tallennetaanko muutokset?";
+"Delete Transactions?" = "Poistetaanko tapahtumat?";
+"Asked by %@. You can undo it in Settings, under Agents." = "Pyytäjä: %@. Voit kumota tämän Asetusten kohdassa Agentit.";
 "Can read" = "Voi lukea";
 "Can read and edit" = "Voi lukea ja muokata";
 "Changes by agents" = "Agenttien muutokset";

@@ -1723,7 +1723,13 @@
 "Usual is the middle of your recent periods: half were higher and half were lower." = "「平時」是您最近各時段的中間值：一半較高，一半較低。";
 "Agents" = "代理程式";
 "Connected agents" = "已連接的代理程式";
-"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "代理程式會讀取你的交易、帳戶和預算。獲得你允許的代理程式還可以新增和編輯交易，但絕不能刪除。它們讀取的內容會傳送給提供該代理程式的公司。";
+"Agents read your transactions, accounts and budgets. The ones you allow can also make changes. Dime asks you first about bigger ones, such as deleting. What they read goes to the company behind the agent." = "代理程式會讀取你的交易、帳戶和預算。獲得你允許的代理程式還可以進行變更。對於刪除等較大的變更，Dime 會先詢問你。它們讀取的內容會傳送給提供該代理程式的公司。";
+"Don’t Allow" = "不允許";
+"Deleted" = "已刪除";
+"Add Transactions?" = "新增交易？";
+"Save Changes?" = "儲存變更？";
+"Delete Transactions?" = "刪除交易？";
+"Asked by %@. You can undo it in Settings, under Agents." = "由 %@ 要求。你可以在「設定」的「代理程式」中還原。";
 "Can read" = "可讀取";
 "Can read and edit" = "可讀取和編輯";
 "Changes by agents" = "代理程式所做的更改";

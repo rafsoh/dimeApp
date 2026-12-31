@@ -1722,7 +1722,13 @@
 "Usual is the middle of your recent periods: half were higher and half were lower." = "പതിവ് എന്നത് നിങ്ങളുടെ സമീപകാല കാലയളവുകളുടെ മധ്യമാണ്: പകുതി കൂടുതലും പകുതി കുറവുമായിരുന്നു.";
 "Agents" = "ഏജന്റുകൾ";
 "Connected agents" = "കണക്റ്റ് ചെയ്ത ഏജന്റുകൾ";
-"Agents read your transactions, accounts and budgets. The ones you allow can also add and edit transactions, but never delete them. What they read goes to the company behind the agent." = "ഏജന്റുകൾ നിങ്ങളുടെ ഇടപാടുകളും അക്കൗണ്ടുകളും ബജറ്റുകളും വായിക്കുന്നു. നിങ്ങൾ അനുവദിക്കുന്നവയ്ക്ക് ഇടപാടുകൾ ചേർക്കാനും എഡിറ്റ് ചെയ്യാനും കഴിയും, പക്ഷേ ഒരിക്കലും ഇല്ലാതാക്കാനാവില്ല. അവ വായിക്കുന്നത് ഏജന്റിന്റെ കമ്പനിയിലേക്ക് പോകുന്നു.";
+"Agents read your transactions, accounts and budgets. The ones you allow can also make changes. Dime asks you first about bigger ones, such as deleting. What they read goes to the company behind the agent." = "ഏജന്റുകൾ നിങ്ങളുടെ ഇടപാടുകളും അക്കൗണ്ടുകളും ബജറ്റുകളും വായിക്കുന്നു. നിങ്ങൾ അനുവദിക്കുന്നവയ്ക്ക് മാറ്റങ്ങൾ വരുത്താനും കഴിയും. ഇല്ലാതാക്കൽ പോലുള്ള വലിയ മാറ്റങ്ങൾക്ക് മുമ്പ് Dime നിങ്ങളോട് ചോദിക്കും. അവ വായിക്കുന്നത് ഏജന്റിന്റെ കമ്പനിയിലേക്ക് പോകുന്നു.";
+"Don’t Allow" = "അനുവദിക്കരുത്";
+"Deleted" = "ഇല്ലാതാക്കി";
+"Add Transactions?" = "ഇടപാടുകൾ ചേർക്കണോ?";
+"Save Changes?" = "മാറ്റങ്ങൾ സംരക്ഷിക്കണോ?";
+"Delete Transactions?" = "ഇടപാടുകൾ ഇല്ലാതാക്കണോ?";
+"Asked by %@. You can undo it in Settings, under Agents." = "%@ ആവശ്യപ്പെട്ടു. ക്രമീകരണത്തിൽ, ഏജന്റുകൾ എന്നതിൽ നിങ്ങൾക്ക് ഇത് പഴയപടിയാക്കാം.";
 "Can read" = "വായിക്കാം";
 "Can read and edit" = "വായിക്കാം, എഡിറ്റ് ചെയ്യാം";
 "Changes by agents" = "ഏജന്റുകൾ വരുത്തിയ മാറ്റങ്ങൾ";
