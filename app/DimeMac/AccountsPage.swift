@@ -767,23 +767,36 @@ struct AccountIconGrid: View {
 
     var body: some View {
         let extra = [original ?? selection].filter { !AccountIcons.all.contains($0) }
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 8), spacing: 6) {
-            ForEach(extra + AccountIcons.all, id: \.self) { item in
-                let isOn = selection == item
-                Button { onPick(item) } label: {
-                    AccountSymbol(symbol: item)
-                        .foregroundStyle(isOn ? DM.inkReversed : DM.secondary)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 32)
-                        .background(isOn ? DM.ink : DM.fillOnCard, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
-                        .contentShape(Rectangle())
+        let items = extra + AccountIcons.all
+        // Three rows either way, so nothing below moves.
+        let columns = extra.isEmpty ? 8 : 9
+        // Not a lazy grid: inside a sheet's grid of fields that takes one row's height and draws over its neighbours.
+        VStack(spacing: 6) {
+            ForEach(Array(stride(from: 0, to: items.count, by: columns)), id: \.self) { start in
+                HStack(spacing: 6) {
+                    ForEach(start ..< start + columns, id: \.self) { index in
+                        if index < items.count { button(items[index]) } else { Color.clear.frame(maxWidth: .infinity).frame(height: 32) }
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(item)
-                .accessibilityAddTraits(isOn ? .isSelected : [])
             }
         }
         .onAppear { if original == nil { original = selection } }
+    }
+
+    private func button(_ item: String) -> some View {
+        let isOn = selection == item
+        return Button { onPick(item) } label: {
+            AccountSymbol(symbol: item)
+                .foregroundStyle(isOn ? DM.inkReversed : DM.secondary)
+                .frame(maxWidth: .infinity)
+                .frame(height: 32)
+                .background(isOn ? DM.ink : DM.fillOnCard, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(item)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .clickProbe("accountIcon-\(item)")
     }
 }
 

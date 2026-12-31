@@ -205,6 +205,11 @@ enum EditorWalk {
             guard let sheet = window.attachedSheet else { continue }
             await wait(0.6)
             await picture(isGoal ? "goal-edit" : "account-edit", folder)
+            // The icons keep clear of the fields around them.
+            await expect("\(name)'s icons stay above its currency") {
+                guard let last = ClickProbe.place("accountIcon-pawprint"), let field = ClickProbe.place("currencyField") else { return false }
+                return last.minY >= field.maxY
+            }
             await pick("EUR", isGoal ? "goal" : "account", in: sheet)
             // The goal's amounts are on show, so it asks at once. An account's aren't, so it asks when it's saved.
             if isGoal, rate != nil { await answer("Convert to EUR", in: sheet) }

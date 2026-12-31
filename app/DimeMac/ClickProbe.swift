@@ -1246,6 +1246,9 @@ enum ClickProbe {
 
     // MARK: Clicking
 
+    /// Where a control is in its window.
+    static func place(_ name: String) -> NSRect? { marker(name).map { $0.convert($0.bounds, to: nil) } }
+
     private static func marker(_ name: String) -> NSView? {
         // The top row of a list, which may be reached after a row further down was drawn.
         let shown = markers.filter { $0.name == name && $0.view.view?.window != nil }.compactMap(\.view.view)
