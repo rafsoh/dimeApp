@@ -208,9 +208,14 @@ enum EditorWalk {
             request.predicate = NSPredicate(format: "note == %@", note)
             return try? model.data.container.viewContext.fetch(request).first
         }
+        dimeDefaults?.set(true, forKey: Celebration.enabledKey)
+        let celebrated = model.celebrations
         guard let known = add("Train ticket") else { return print("DEAD: Editor, Auto-Categorise's first transaction") }
         await expect("Auto-Categorise starts on a new one") { AutoCategorizer.shared.pending.contains(known.objectID) }
+        print("TOUR: Reduce Motion \(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion), Celebrate Expenses \(Celebration.isOn)")
+        await expect("a new one is celebrated") { model.celebrations == celebrated + 1 }
         await picture("log-categorising", folder)
+        dimeDefaults?.set(false, forKey: Celebration.enabledKey)
         guard let unknown = add("Qwzx") else { return print("DEAD: Editor, Auto-Categorise's second transaction") }
         await wait(3)
         await expect("it's filed under Transport") { known.category?.wrappedName == "Transport" }
@@ -286,6 +291,7 @@ enum EditorWalk {
         await expect("the receipt is logged once, with its total and category") {
             logged().count == 1 && logged()[0].wrappedAmount == 12.5 && logged()[0].category?.wrappedName == "Coffee"
         }
+        await expect("and it's the one selected, in sight") { logged().first.map { model.selection == [$0.objectID] } ?? false }
         await expect("the empty page says so") { ReceiptScanner.shared.jobs.map(\.phase) == [.failed(.noReceipt)] }
         await picture("log-receipts-done", folder)
         ReceiptScanner.shared.jobs.forEach { ReceiptScanner.shared.dismiss($0.id) }
@@ -320,7 +326,13 @@ enum EditorWalk {
             }
             await picture("settings-\(name)-end", folder)
         }
-        print("TOUR: Help menu \(NSApp.mainMenu?.items.last?.submenu?.items.map(\.title) ?? [])")
+        let help = NSApp.mainMenu?.items.last?.submenu
+        print("TOUR: Help menu \(help?.items.map(\.title) ?? [])")
+        if let help, let index = help.items.firstIndex(where: { $0.title == "Tip Jar" }) { help.performActionForItem(at: index) }
+        await expect("the Tip Jar opens from Help") { NSApp.windows.contains { $0.isVisible && $0.title == "Tip Jar" } }
+        await wait(3)
+        await picture("tip-jar", folder)
+        NSApp.windows.first { $0.title == "Tip Jar" }?.close()
         fflush(stdout)
     }
 

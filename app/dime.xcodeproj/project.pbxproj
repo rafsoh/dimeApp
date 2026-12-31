@@ -454,6 +454,9 @@
 		C4B1D2E3F4A5061728395D12 /* ExportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D11 /* ExportSheet.swift */; };
 		C4B1D2E3F4A5061728395D27 /* DayPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D28 /* DayPicture.swift */; };
 		C4B1D2E3F4A5061728395D2C /* ReceiptScans.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D2D /* ReceiptScans.swift */; };
+		C4B1D2E3F4A5061728395D2E /* Celebration.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D2F /* Celebration.swift */; };
+		C4B1D2E3F4A5061728395D30 /* TipJarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395D31 /* TipJarView.swift */; };
+		C4B1D2E3F4A5061728395D32 /* UnlockManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53A839B928D33840006F227C /* UnlockManager.swift */; };
 		C4B1D2E3F4A5061728395D2B /* ReceiptScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75264F9A78086631D87B51FF /* ReceiptScanner.swift */; };
 		C4B1D2E3F4A5061728395D29 /* AutoCategorizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41D9F009939E5BE8F8BB81D /* AutoCategorizer.swift */; };
 		C4B1D2E3F4A5061728395D2A /* AutoCategoryGlimmer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 853DF0C1C86E7AA78EC67A98 /* AutoCategoryGlimmer.swift */; };
@@ -1074,6 +1077,8 @@
 		C4B1D2E3F4A5061728395D11 /* ExportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportSheet.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395D28 /* DayPicture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayPicture.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395D2D /* ReceiptScans.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptScans.swift; sourceTree = "<group>"; };
+		C4B1D2E3F4A5061728395D2F /* Celebration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Celebration.swift; sourceTree = "<group>"; };
+		C4B1D2E3F4A5061728395D31 /* TipJarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TipJarView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1670,6 +1675,8 @@
 				C4B1D2E3F4A5061728395D11 /* ExportSheet.swift */,
 				C4B1D2E3F4A5061728395D28 /* DayPicture.swift */,
 				C4B1D2E3F4A5061728395D2D /* ReceiptScans.swift */,
+				C4B1D2E3F4A5061728395D2F /* Celebration.swift */,
+				C4B1D2E3F4A5061728395D31 /* TipJarView.swift */,
 				C4B1D2E3F4A5061728395B05 /* QuickAddTemplates.swift */,
 				C4B1D2E3F4A5061728395D16 /* ExchangeRatesSettings.swift */,
 				C4B1D2E3F4A5061728395D18 /* NameSuggestions.swift */,
@@ -2609,6 +2616,9 @@
 				C4B1D2E3F4A5061728395D12 /* ExportSheet.swift in Sources */,
 				C4B1D2E3F4A5061728395D27 /* DayPicture.swift in Sources */,
 				C4B1D2E3F4A5061728395D2C /* ReceiptScans.swift in Sources */,
+				C4B1D2E3F4A5061728395D2E /* Celebration.swift in Sources */,
+				C4B1D2E3F4A5061728395D30 /* TipJarView.swift in Sources */,
+				C4B1D2E3F4A5061728395D32 /* UnlockManager.swift in Sources */,
 				C4B1D2E3F4A5061728395D2B /* ReceiptScanner.swift in Sources */,
 				C4B1D2E3F4A5061728395D29 /* AutoCategorizer.swift in Sources */,
 				C4B1D2E3F4A5061728395D2A /* AutoCategoryGlimmer.swift in Sources */,
