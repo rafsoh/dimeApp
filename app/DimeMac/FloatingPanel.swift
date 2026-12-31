@@ -90,6 +90,9 @@ final class FloatingPanel {
 
     var frame: NSRect { window.frame }
 
+    /// Whether the event is in this panel rather than the window under it.
+    func owns(_ event: NSEvent) -> Bool { event.window === window }
+
     static func closeCurrent() { current?.close() }
 
     @discardableResult
