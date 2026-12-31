@@ -678,7 +678,7 @@ struct AccountsView: View {
                         .glassBackground(in: Capsule(), tint: .glassTint)
                         .accessibilityLabel("New Account")
                     }
-                    .settingsBarInset(isUnderAddButton: mode == .settings)
+                    .padding(.horizontal, .settingsPageInset)
                     .padding(.top, 8)
                     .padding(.bottom, 12)
                 }

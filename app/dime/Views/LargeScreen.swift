@@ -188,7 +188,7 @@ struct LargeScreenSidebar: View {
 }
 
 /// New Transaction on a wide screen with the app's own sidebar: a round button floating at the page's bottom trailing
-/// corner on every tab, true black (white in dark mode).
+/// corner on every tab but Settings, true black (white in dark mode).
 struct FloatingAddButton: View {
     static let size: CGFloat = 56
     static let trailingInset: CGFloat = 32
@@ -215,26 +215,7 @@ struct FloatingAddButton: View {
     }
 }
 
-private struct SettingsBarInsetModifier: ViewModifier {
-    let isUnderAddButton: Bool
-
-    @Environment(\.largeScreen) private var largeScreen
-
-    func body(content: Content) -> some View {
-        let clearsButton = isUnderAddButton && largeScreen.sidebar != nil
-        content
-            .padding(.leading, .settingsPageInset)
-            .padding(.trailing, clearsButton ? FloatingAddButton.trailingInset + FloatingAddButton.size + 12 : CGFloat.settingsPageInset)
-    }
-}
-
 extension View {
-    /// The side margins of a settings page's bottom bar, which stops short of the iPad's floating New Transaction
-    /// button. A page in a sheet covers that button, so it passes false.
-    func settingsBarInset(isUnderAddButton: Bool) -> some View {
-        modifier(SettingsBarInsetModifier(isUnderAddButton: isUnderAddButton))
-    }
-
     /// Keeps the system's tab bar out of the way where the app shows its own sidebar: iPadOS floats one over the top
     /// of the page, which hiding UITabBar doesn't reach.
     @ViewBuilder

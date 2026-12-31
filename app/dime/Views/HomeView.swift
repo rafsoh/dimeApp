@@ -88,6 +88,13 @@ struct HomeView: View {
     @State private var tabBarTop: CGFloat?
 
     @State private var addTransaction = false
+
+    /// Whether the + button shows on iPad and the Duo: Settings and its pages have nothing to log, and buttons of
+    /// their own at the bottom.
+    private var showsLargeAddButton: Bool {
+        currentTab != "Settings"
+    }
+
     @State private var usesVerticalBar = false
 
     // iPad and the unfolded Duo.
@@ -179,7 +186,7 @@ struct HomeView: View {
                 Tab("Settings", image: "Settings", value: "Settings") { tabContent { SettingsView() } }
 
                 // The prominent role sets the add button apart from the tabs in the Duo's vertical bar.
-                if usesVerticalBar {
+                if usesVerticalBar && showsLargeAddButton {
                     Tab("Add New Transaction", systemImage: "plus", value: Self.addTab, role: .prominent) {
                         Color.PrimaryBackground
                     }
@@ -273,13 +280,26 @@ struct HomeView: View {
                 }
             }
 
-            if largeScreen.sidebar != nil && !showsReceiptCamera && !tabBarManager.showsLogFilters {
-                FloatingAddButton(action: startNewTransaction)
-                    .id(appFont)
-                    // Up and in from the corner, clear of iPadOS's window resize handle there.
-                    .padding(.trailing, FloatingAddButton.trailingInset)
-                    .padding(.bottom, 48)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            if largeScreen.sidebar != nil && !showsReceiptCamera {
+                // The filters have its corner while they're open.
+                if showsLargeAddButton && !tabBarManager.showsLogFilters {
+                    FloatingAddButton(action: startNewTransaction)
+                        .id(appFont)
+                        // Up and in from the corner, clear of iPadOS's window resize handle there.
+                        .padding(.trailing, FloatingAddButton.trailingInset)
+                        .padding(.bottom, 48)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                } else {
+                    // Nothing to see: only keeps ⌘N, which the + button holds, working in Settings and while
+                    // the filters are open.
+                    Button(action: startNewTransaction) {
+                        Color.clear.frame(width: 1, height: 1)
+                    }
+                    .keyboardShortcut("n", modifiers: .command)
+                    .opacity(0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
             }
 
             if !usesVerticalBar && largeScreen.sidebar == nil {
