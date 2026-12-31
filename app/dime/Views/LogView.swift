@@ -92,7 +92,8 @@ struct LogView: View {
     /// A week or month picked before the setting for where it starts changed isn't one any more.
     private func realignDates() {
         guard case .period = filters.dates, let frame = filters.dates?.frame, let type = frame.periodType else { return }
-        filterModel.show(LogDateFilter(InsightsPeriod(type: type, start: dateBounds(frame).upperBound)))
+        // Still suggested, if they were.
+        filterModel.filters.show(LogDateFilter(InsightsPeriod(type: type, start: dateBounds(frame).upperBound)))
     }
 
     private var filterSummary: LogFilters.Summary {
@@ -156,14 +157,8 @@ struct LogView: View {
             }
             .animation(.easeInOut(duration: 0.2), value: searchMode)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .floatingAboveTabBar {
-                ZStack {
-                    if showsDateBar {
-                        LogDateBar(model: filterModel, firstLoggedDate: firstDatedTransaction.first?.date, dateBounds: dateBounds)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
-                    }
-                }
-                .animation(LogFilterMotion.spring, value: showsDateBar)
+            .floatingAboveTabBar(isShown: showsDateBar) {
+                LogDateBar(model: filterModel, firstLoggedDate: firstDatedTransaction.first?.date, dateBounds: dateBounds, isShown: showsDateBar)
             }
             .tabHeader {
                 headerRow
@@ -254,7 +249,7 @@ struct LogView: View {
         if !suggestions.isEmpty {
             LogFilterSuggestionRow(suggestions: suggestions) { suggestion in
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-                    filterModel.filters = suggestion.filters
+                    filterModel.apply(suggestion.filters)
                     searchQuery = ""
                     searchResults = nil
                     suggestions = []
@@ -288,7 +283,7 @@ struct LogView: View {
         if searchMode { tags = NoteTags.all(in: moc) }
         guard !filters.base.isEmpty else { return }
         let kept = filters.withoutMissing(in: moc, accounts: Array(accounts))
-        if kept != filters { filterModel.filters = kept }
+        if kept != filters { filterModel.apply(kept) }
     }
 
     /// Shows only `account`'s logs, as picking it in the account filter does.

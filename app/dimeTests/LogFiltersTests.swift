@@ -267,6 +267,68 @@ final class LogFiltersTests: XCTestCase {
         XCTAssertTrue(model.filters.isEmpty)
     }
 
+    /// The dates from before a filter are still there after it, however it's removed.
+    @MainActor
+    func testRemovingFiltersKeepsTheDates() {
+        let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
+        let saved = defaults?.object(forKey: "logInsightsTimeFrame")
+        defer { defaults?.set(saved, forKey: "logInsightsTimeFrame") }
+        defaults?.set(5, forKey: "logInsightsTimeFrame")
+        let month = LogDateFilter(InsightsPeriod(type: 2, start: InsightsPeriod.start(containing: .now, type: 2, firstDayOfMonth: 1)))
+
+        let model = LogFilterModel()
+        model.open()
+        model.show(month)
+        model.filters.base.tags = ["ztrip"]
+        model.clear(keepsDates: true)
+        XCTAssertTrue(model.filters.base.isEmpty)
+        XCTAssertEqual(model.filters.dates, month)
+        // With nothing else left to clear, they go as well.
+        model.clear(keepsDates: true)
+        XCTAssertTrue(model.filters.isEmpty)
+
+        // Upcoming has none, and gives them back.
+        model.show(month)
+        model.toggleUpcoming()
+        XCTAssertNil(model.filters.dates)
+        model.toggleUpcoming()
+        XCTAssertEqual(model.filters.dates, month)
+        model.toggleUpcoming()
+        model.clear(keepsDates: true)
+        XCTAssertEqual(model.filters.dates, month)
+
+        // Suggested ones still don't count by themselves, after closing and opening again too.
+        defaults?.set(2, forKey: "logInsightsTimeFrame")
+        model.clear()
+        XCTAssertEqual(model.filters.dates?.frame, .week)
+        model.filters.base.tags = ["ztrip"]
+        model.close()
+        model.open()
+        model.filters.base.tags = []
+        XCTAssertEqual(model.filters.dates?.frame, .week)
+        XCTAssertFalse(model.isFiltering)
+        model.close()
+        XCTAssertTrue(model.filters.isEmpty)
+    }
+
+    func testHeadlinePicturesCategories() throws {
+        let food = category("zfood"), coffee = category("zcoffee"), rent = category("zrent")
+        try context.save()
+        func headline(_ filters: LogFilters) -> LogFilters.Headline {
+            filters.headline(in: context, accounts: [.main], currency: "USD")
+        }
+        var filters = LogFilters()
+        filters.base.categories = [.category(food.objectID), .category(coffee.objectID)]
+        filters.show(.day(.now))
+        XCTAssertEqual(headline(filters).text, "zcoffee, zfood")
+        XCTAssertEqual(headline(filters).categories.map(\.name), ["zcoffee", "zfood"])
+        filters.base.categories.insert(.category(rent.objectID))
+        filters.base.accounts = [MainAccount.key]
+        XCTAssertEqual(headline(filters).text, "3 categories · \(MainAccount.name)")
+        filters.base.categories = []
+        XCTAssertEqual(headline(filters).text, MainAccount.name)
+    }
+
     // MARK: Insights
 
     func testInsightsKeepsOneAccountApart() {

@@ -262,6 +262,38 @@ extension LogFilters {
         return words.count > 2 ? "\(shown) +\(words.count - 2)" : shown
     }
 
+    /// What's on, to go above the total: the picked categories to picture, and everything but the dates in words.
+    struct Headline: Equatable {
+        var categories: [CategorySlice] = []
+        var text = ""
+    }
+
+    func headline(in context: NSManagedObjectContext, accounts: [AccountChoice], currency: String, calendar: Calendar = .current) -> Headline {
+        var categories: [CategorySlice] = []
+        for filter in base.categories {
+            switch filter {
+            case let .category(id):
+                if let category = Self.object(id, in: context, as: Category.self) { categories.append(.categorised(category)) }
+            case let .group(id):
+                guard let group = Self.object(id, in: context, as: CategoryGroup.self) else { continue }
+                categories.append(.group(group, members: CategoryGroups.resolve(in: context, income: group.income).members(of: group)))
+            case .uncategorised, .uncategorisedOnly:
+                categories.append(.uncategorised(income: false))
+            }
+        }
+        categories.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+
+        var rest = self
+        rest.base.categories = []
+        var words = [rest.caption(in: context, accounts: accounts, currency: currency, calendar: calendar)]
+        if categories.count > 2 {
+            words.insert(String(localized: "\(categories.count) categories"), at: 0)
+        } else {
+            words.insert(categories.map(\.name).joined(separator: ", "), at: 0)
+        }
+        return Headline(categories: categories, text: words.filter { !$0.isEmpty }.joined(separator: " · "))
+    }
+
     private func addCategories(to summary: inout Summary, in context: NSManagedObjectContext) {
         var names: [String] = []
         for filter in base.categories {

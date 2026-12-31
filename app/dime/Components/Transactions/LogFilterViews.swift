@@ -86,19 +86,66 @@ final class LogFilterModel: ObservableObject {
         guard isOpen else { return }
         withAnimation(LogFilterMotion.spring) {
             isOpen = false
-            if isDateSuggested, !isFiltering { filters = LogFilters() }
-            isDateSuggested = false
+            dropUnusedDates()
         }
     }
 
-    func clear() {
+    /// Lets go of everything. The dates stay the first time with `keepsDates`, when there's something else to clear:
+    /// they were there before what's being cleared, and are changed in a bar of their own.
+    func clear(keepsDates: Bool = false) {
+        var rest = filters
+        rest.show(nil)
+        let kept = filters.isUpcoming ? beforeUpcoming : DatesShown(dates: filters.dates, isSuggested: isDateSuggested)
         filters = LogFilters()
         isDateSuggested = false
-        if isOpen { suggestDates() }
+        beforeUpcoming = nil
+        if keepsDates, !rest.isEmpty {
+            filters.show(kept?.dates)
+            isDateSuggested = kept?.isSuggested ?? false
+            dropUnusedDates()
+        } else if isOpen {
+            suggestDates()
+        }
     }
 
     func show(_ dates: LogDateFilter?) {
         filters.show(dates)
+        isDateSuggested = false
+    }
+
+    /// Filters from elsewhere, such as search, whose dates were picked if they're new.
+    func apply(_ filters: LogFilters) {
+        if filters.dates != self.filters.dates { isDateSuggested = false }
+        self.filters = filters
+        beforeUpcoming = nil
+        dropUnusedDates()
+    }
+
+    /// Upcoming has no dates of its own to pick, so the ones from before it come back after it.
+    func toggleUpcoming() {
+        if filters.isUpcoming {
+            filters.toggleUpcoming()
+            filters.show(beforeUpcoming?.dates)
+            isDateSuggested = beforeUpcoming?.isSuggested ?? false
+            beforeUpcoming = nil
+        } else {
+            beforeUpcoming = DatesShown(dates: filters.dates, isSuggested: isDateSuggested)
+            filters.toggleUpcoming()
+            isDateSuggested = false
+        }
+    }
+
+    private struct DatesShown {
+        let dates: LogDateFilter?
+        let isSuggested: Bool
+    }
+
+    private var beforeUpcoming: DatesShown?
+
+    /// Suggested dates are only for the panel, or to go with something else.
+    private func dropUnusedDates() {
+        guard !isOpen, isDateSuggested, !isFiltering else { return }
+        filters = LogFilters()
         isDateSuggested = false
     }
 
@@ -334,7 +381,7 @@ struct LogFilterPanel: View {
 
     private func clear() {
         UISelectionFeedbackGenerator().selectionChanged()
-        withAnimation(.easeOut(duration: 0.2)) { model.clear() }
+        withAnimation(.easeOut(duration: 0.2)) { model.clear(keepsDates: true) }
     }
 
     private func change(_ edit: (inout LogFilters) -> Void) {
@@ -372,7 +419,8 @@ struct LogFilterPanel: View {
                     change { $0.isRecurring.toggle() }
                 }
                 FilterChip(title: String(localized: "Upcoming"), isOn: filters.isUpcoming) {
-                    change { $0.toggleUpcoming() }
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    withAnimation(.easeOut(duration: 0.2)) { model.toggleUpcoming() }
                 }
             }
         }
@@ -638,23 +686,31 @@ struct LogDateBar: View {
     let firstLoggedDate: Date?
     /// The first and last day, week, month or year there is to pick.
     let dateBounds: (ChartTimeFrame) -> ClosedRange<Date>
+    /// It's there all along, so it can move with the Log's bottom edge as the filters open.
+    let isShown: Bool
 
     @State private var showMenu = false
+    /// What it showed last, to fade out with once the filters have let go of their dates.
+    @State private var last: LogDateFilter?
+
+    private var dates: LogDateFilter? { isShown ? model.filters.dates : last }
 
     var body: some View {
         Group {
-            if let period = model.filters.dates?.period {
+            if let period = dates?.period {
                 let bounds = dateBounds(frame.wrappedValue)
                 DatePeriodBar(selection: frame, showMenu: $showMenu, options: ChartTimeFrame.logOptions, onAllTime: showAllTime, period: period, earliestStart: bounds.lowerBound, latestStart: bounds.upperBound) { start in
                     model.show(LogDateFilter(InsightsPeriod(type: period.type, start: start)))
                 }
-            } else if model.filters.dates != nil {
+            } else if dates != nil {
                 CustomDatePeriodBar(selection: frame, showMenu: $showMenu, options: ChartTimeFrame.logOptions, onAllTime: showAllTime, dates: customDates, firstLoggedDate: firstLoggedDate)
             } else {
                 DatePeriodMenu(selection: frame, showMenu: $showMenu, options: ChartTimeFrame.logOptions, onAllTime: showAllTime, isAllTime: true)
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .onAppear { last = model.filters.dates }
+        .onChange(of: dates) { last = $0 }
     }
 
     private func showAllTime() {
@@ -663,7 +719,7 @@ struct LogDateBar: View {
 
     private var frame: Binding<ChartTimeFrame> {
         Binding {
-            model.filters.dates?.frame ?? .month
+            dates?.frame ?? .month
         } set: { frame in
             withAnimation(.easeInOut(duration: 0.2)) {
                 if let type = frame.periodType {
@@ -677,7 +733,7 @@ struct LogDateBar: View {
 
     private var customDates: Binding<ClosedRange<Date>> {
         Binding {
-            if case let .custom(dates) = model.filters.dates { return dates }
+            if case let .custom(range) = dates { return range }
             return InsightsPeriod.customSelection(nil)
         } set: { model.show(.custom($0)) }
     }
@@ -741,12 +797,16 @@ struct FilteredLogView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Upcoming has its total in its own heading.
-            if showsTotal, filters.isUpcoming {
-                LogFilterCaption(caption)
-                    .padding(.top, 12)
-            } else if showsTotal {
-                LogFilterTotal(result: reader.result, caption: caption)
+            // Nothing to add up when nothing matches: the list says so by itself.
+            if showsTotal, reader.result?.count != 0 {
+                let headline = headline
+                // Upcoming has its total in its own heading.
+                if filters.isUpcoming {
+                    LogFilterHeadline(headline: headline)
+                        .padding(.top, 12)
+                } else {
+                    LogFilterTotal(result: reader.result, headline: headline)
+                }
             }
 
             Group {
@@ -770,8 +830,8 @@ struct FilteredLogView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in refreshCount &+= 1 }
     }
 
-    private var caption: String {
-        filters.caption(in: moc, accounts: [.main] + accounts.map(AccountChoice.account), currency: currency, calendar: TransactionSearchQuery.appCalendar())
+    private var headline: LogFilters.Headline {
+        filters.headline(in: moc, accounts: [.main] + accounts.map(AccountChoice.account), currency: currency, calendar: TransactionSearchQuery.appCalendar())
     }
 
     private var onlyAccount: AccountChoice? {
@@ -794,8 +854,7 @@ struct FilteredLogView: View {
 /// Spent, or earned when that's all there is. Nothing for transfers alone, which are neither.
 private struct LogFilterTotal: View {
     let result: LogFilterResult?
-    /// What it's narrowed to, after the word above the total.
-    let caption: String
+    let headline: LogFilters.Headline
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.seeInInsights) private var seeInInsights
 
@@ -808,10 +867,7 @@ private struct LogFilterTotal: View {
         if let result, result.filters.kinds != [.transfer] {
             let total = showsIncome ? result.income : result.spent
             VStack(spacing: 4) {
-                (Text(showsIncome ? LocalizedStringKey("Earned") : LocalizedStringKey("Spent")) + Text(verbatim: caption.isEmpty ? "" : " · \(caption)"))
-                    .font(.app(.title3, weight: .medium))
-                    .foregroundColor(Color.SubtitleText)
-                    .lineLimit(1)
+                LogFilterHeadline(headline: headline, word: showsIncome ? "Earned" : "Spent")
 
                 EmptyView()
                     .modifier(NumberView(number: total.value, dynamicTypeSize: dynamicTypeSize, netTotal: false, positive: true, hasCents: Int((total.value * 100).rounded()) % 100 != 0))
@@ -823,18 +879,20 @@ private struct LogFilterTotal: View {
                     Button {
                         seeInInsights(result.filters, showsIncome)
                     } label: {
-                        HStack(spacing: 4) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "chart.bar.fill")
+                                .font(.app(.caption, weight: .semibold))
                             Text("See in Insights")
-                            Image(systemName: "chevron.forward")
-                                .font(.app(.caption2, weight: .bold))
+                                .font(.app(.subheadline, weight: .semibold))
                         }
-                        .font(.app(.subheadline, weight: .medium))
-                        .foregroundColor(Color.SubtitleText)
-                        .padding(.horizontal, 12)
+                        .foregroundColor(Color.PrimaryText)
+                        .padding(.horizontal, 14)
                         .frame(minHeight: 36)
-                        .contentShape(Rectangle())
+                        .background(Color.SettingsBackground, in: Capsule())
+                        .contentShape(Capsule())
                     }
                     .buttonStyle(BouncyButton(duration: 0.15, scale: 0.95))
+                    .padding(.top, 8)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -845,27 +903,78 @@ private struct LogFilterTotal: View {
         } else if result == nil {
             Color.clear.frame(height: 150)
         } else {
-            LogFilterCaption(caption)
+            LogFilterHeadline(headline: headline)
                 .padding(.vertical, 20)
         }
     }
 }
 
-/// What the list is narrowed to, where there's no total to say it with.
-private struct LogFilterCaption: View {
-    let caption: String
+/// What the Log is narrowed to: the picked categories' own tiles, then everything in words.
+private struct LogFilterHeadline: View {
+    let headline: LogFilters.Headline
+    /// Spent or earned, said when there are no categories to say what the total is of.
+    var word: LocalizedStringKey?
 
-    init(_ caption: String) { self.caption = caption }
+    @ScaledMetric(relativeTo: .title3) private var side: CGFloat = 28
+
+    private var text: Text? {
+        let words = Text(verbatim: headline.text)
+        guard headline.categories.isEmpty, let word else { return headline.text.isEmpty ? nil : words }
+        return headline.text.isEmpty ? Text(word) : Text(word) + Text(verbatim: " · ") + words
+    }
 
     var body: some View {
-        if !caption.isEmpty {
-            Text(verbatim: caption)
-                .font(.app(.title3, weight: .medium))
-                .foregroundColor(Color.SubtitleText)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity)
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        if let text {
+            HStack(spacing: 8) {
+                if !headline.categories.isEmpty {
+                    HStack(spacing: -side / 4) {
+                        ForEach(headline.categories.prefix(4), id: \.id) { slice in
+                            LogFilterTile(slice: slice, side: side)
+                                .transition(.scale(scale: 0.5).combined(with: .opacity))
+                        }
+                    }
+                }
+
+                text
+                    .font(.app(.title3, weight: .medium))
+                    .foregroundColor(Color.SubtitleText)
+                    .lineLimit(1)
+            }
+            .frame(minHeight: 36)
+            .frame(maxWidth: .infinity)
+            .animation(LogFilterMotion.spring, value: headline)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .accessibilityElement(children: .combine)
         }
+    }
+}
+
+/// A category's tile, small, with an edge that keeps it apart from the one it overlaps.
+private struct LogFilterTile: View {
+    let slice: CategorySlice
+    let side: CGFloat
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: side * 0.3, style: .continuous)
+
+        shape
+            .fill(slice.tokenColour.opacity(0.25))
+            .background(Color.PrimaryBackground, in: shape)
+            .frame(width: side, height: side)
+            .overlay {
+                if let category = slice.category {
+                    Text(verbatim: category.wrappedEmoji)
+                        .font(.system(size: side * 0.5))
+                } else {
+                    Image(systemName: slice.group == nil ? Uncategorised.symbol(income: slice.income) : "folder.fill")
+                        .font(.system(size: side * 0.42, weight: .semibold))
+                        .foregroundColor(slice.tokenColour)
+                }
+            }
+            .padding(2)
+            .background(Color.PrimaryBackground, in: RoundedRectangle(cornerRadius: side * 0.3 + 2, style: .continuous))
+            .padding(-2)
+            .accessibilityHidden(true)
     }
 }
 
