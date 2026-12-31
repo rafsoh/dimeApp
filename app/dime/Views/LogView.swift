@@ -41,16 +41,10 @@ struct LogView: View {
         searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    var hasSupplementalRow: Bool {
-        filter != .all && filter != .recurring && filter != .upcoming && (filter != .tag || tagFilter != nil)
-    }
-
     @AppStorage("incomeTracking", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var incomeTracking: Bool = true
 
     func resetIncomeFilterIfNeeded() {
-        if !incomeTracking && entryKind == .income {
-            entryKind = .expense
-        }
+        if !incomeTracking { filterModel.filters.kinds.remove(.income) }
     }
 
     @State private var dataVersion = 0
@@ -58,22 +52,19 @@ struct LogView: View {
     // top bar
     @State var showMenu = false
     @AppStorage("logTimeFrame", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var logTimeFrame = 2
+    @AppStorage("logInsightsTimeFrame", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var logInsightsTimeFrame = 2
     let subtitleText = ["today", "this week", "this month", "this year"]
 
-    // show filter menu
-    @State var showFilter = false
-    @State var filter = FilterType.all
-
     // filters
-    @State var categoryFilter: CategorySlice?
-    @State var accountFilter: AccountChoice = .main
-    @State private var tagFilter: NoteTag?
-    /// Every tag and its total, kept only while the tag filter or search shows them.
-    @State private var tagSummaries: [NoteTags.Summary] = []
-    @State private var showDateMenu = false
-    @State private var dateFrame = ChartTimeFrame.day
-    @State private var dateStart: Date?
-    @State private var customDates: ClosedRange<Date>?
+    @EnvironmentObject private var filterModel: LogFilterModel
+    private var filters: LogFilters { filterModel.filters }
+    /// The filters the list follows, without dates that are only suggested.
+    private var shownFilters: LogFilters { filterModel.isFiltering ? filters : LogFilters() }
+    // Held in @State rather than @StateObject so what it reads only redraws the results.
+    @State private var searchReader = LogFilterReader()
+    /// Every tag in use, kept only while searching.
+    @State private var tags: [NoteTag] = []
+    @State private var suggestions: [LogFilterSuggestion] = []
     @AppStorage("firstWeekday", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var firstWeekday = 0
     @AppStorage("firstDayOfMonth", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var firstDayOfMonth = 1
 
@@ -87,44 +78,30 @@ struct LogView: View {
         return request
     }
 
-    private var dateFrameSelection: Binding<ChartTimeFrame> {
-        Binding {
-            dateFrame
-        } set: { frame in
-            guard frame != dateFrame else { return }
-            dateStart = nil
-            dateFrame = frame
-        }
-    }
-
-    private func datePeriodBounds(type: Int) -> ClosedRange<Date> {
+    private func dateBounds(_ frame: ChartTimeFrame) -> ClosedRange<Date> {
+        let type = frame.periodType ?? 0
         let now = Date.now
-        let latestDate = dateFrame == .day ? now : lastLoggedTransaction.first?.date ?? now
+        let latestDate = frame == .day ? now : lastLoggedTransaction.first?.date ?? now
         let latest = InsightsPeriod.start(containing: latestDate, type: type, firstDayOfMonth: firstDayOfMonth)
         guard let first = firstDatedTransaction.first?.date else { return latest...latest }
         let earliest = InsightsPeriod.start(containing: first, type: type, firstDayOfMonth: firstDayOfMonth)
         return min(earliest, latest)...latest
     }
 
-    private func selectedDatePeriod(type: Int, in bounds: ClosedRange<Date>) -> InsightsPeriod {
-        let start = dateStart ?? bounds.upperBound
-        return InsightsPeriod(type: type, start: min(max(start, bounds.lowerBound), bounds.upperBound))
+    /// A week or month picked before the setting for where it starts changed isn't one any more.
+    private func realignDates() {
+        guard case .period = filters.dates, let frame = filters.dates?.frame, let type = frame.periodType else { return }
+        filterModel.show(LogDateFilter(InsightsPeriod(type: type, start: dateBounds(frame).upperBound)))
     }
 
-    private var customDateSelection: Binding<ClosedRange<Date>> {
-        Binding {
-            InsightsPeriod.customSelection(customDates)
-        } set: { customDates = $0 }
+    private var filterSummary: LogFilters.Summary {
+        filters.summary(in: moc, accounts: accountChoices, currency: currency, calendar: TransactionSearchQuery.appCalendar())
     }
 
-    private var dateFilter: LogDateFilter? {
-        guard filter == .date else { return nil }
-        guard let type = dateFrame.periodType else { return .custom(customDateSelection.wrappedValue) }
-        let period = selectedDatePeriod(type: type, in: datePeriodBounds(type: type))
-        return dateFrame == .day ? .day(period.start) : .period(period)
+    private var accountChoices: [AccountChoice] {
+        [.main] + accounts.map(AccountChoice.account)
     }
 
-    @State private var entryKind: EntryKind = .expense
     @State private var adjustingAccount: AccountChoice?
 
     @Binding var launchSearch: Bool
@@ -142,15 +119,10 @@ struct LogView: View {
         } else {
             ZStack {
                 ScrollView(showsIndicators: false) {
-                    LogListContent(filter: filter, category: categoryFilter, account: accountFilter, tag: tagFilter, dateFilter: dateFilter, entryKind: entryKind, showCents: showCents, dataVersion: dataVersion)
+                    LogListContent(filters: shownFilters, reader: filterModel.reader, showCents: showCents, dataVersion: dataVersion)
                         .equatable()
                         .environment(\.showsAccountNames, !accounts.isEmpty)
                         .environment(\.filterLogToAccount, filterLog(to:))
-                        .onChange(of: filter) { newValue in
-                            // Coming back to the category filter starts from the first category again.
-                            if newValue != .category { categoryFilter = nil }
-                            refreshTags()
-                        }
                         .pullToSearch(pullToSearch, onTrigger: startSearch)
                 }
                 .tabBarClearance()
@@ -161,30 +133,7 @@ struct LogView: View {
 
                 if searchMode {
                     ScrollView(showsIndicators: false) {
-                        if let searchResults {
-                            // Results stay real text matches. A group whose name matches is offered above them,
-                            // to filter the Log to everything in it.
-                            ForEach(groupSuggestions(for: searchResults.text), id: \.objectID) { group in
-                                GroupSearchSuggestion(group: group) { filterLog(to: group) }
-                                    .padding(.horizontal, 20)
-                                    .padding(.bottom, 8)
-                            }
-                            let tags = tagSuggestions(for: searchResults.text)
-                            ForEach(tags) { summary in
-                                TagSearchSuggestion(summary: summary, currency: currency, showCents: showCents) { filterLog(to: summary.tag) }
-                                    .padding(.horizontal, 20)
-                                    .padding(.bottom, 8)
-                            }
-                            // A # on its own lists the tags. Every tagged log under them would only be in the way.
-                            if tags.isEmpty || searchResults.text.count > 1 {
-                                FilteredSearchView(query: searchResults)
-                                    .environment(\.showsAccountNames, !accounts.isEmpty)
-                                    .padding(.horizontal, 20)
-                            }
-                        } else {
-                            EmptyStateView(systemImage: "magnifyingglass", title: "Search by note, category, amount or date")
-                                .fillsScrollViewport()
-                        }
+                        searchContent
                     }
                     .scrollDismissesKeyboardInteractively()
                     .tabBarClearance()
@@ -192,10 +141,12 @@ struct LogView: View {
                     .task(id: trimmedQuery) {
                         guard !trimmedQuery.isEmpty else {
                             searchResults = nil
+                            suggestions = []
                             return
                         }
                         try? await Task.sleep(nanoseconds: 150_000_000)
                         guard !Task.isCancelled else { return }
+                        suggestions = LogFilterSuggestions.find(trimmedQuery, adding: filters, in: moc, accounts: accountChoices, tags: tags, tracksIncome: incomeTracking, currency: currency)
                         searchResults = FilteredSearchView.Query(trimmedQuery)
                     }
                 }
@@ -204,16 +155,12 @@ struct LogView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .floatingAboveTabBar {
                 ZStack {
-                    if hasSupplementalRow {
-                        supplementalFilterRow
+                    if showsDateBar {
+                        LogDateBar(model: filterModel, firstLoggedDate: firstDatedTransaction.first?.date, dateBounds: dateBounds)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
-                .padding(.horizontal, 16)
-                .opacity(searchMode ? 0 : 1)
-                .allowsHitTesting(!searchMode)
-                .accessibilityHidden(searchMode)
-                .animation(.spring(response: 0.4, dampingFraction: 0.85), value: hasSupplementalRow)
+                .animation(LogFilterMotion.spring, value: showsDateBar)
             }
             .tabHeader {
                 headerRow
@@ -228,7 +175,7 @@ struct LogView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextObjectsDidChange, object: moc)) { _ in
                 dataVersion &+= 1
-                refreshTags()
+                refreshFilters()
             }
             .onChange(of: launchSearch) { requested in
                 if requested {
@@ -247,12 +194,11 @@ struct LogView: View {
                 let arguments = ProcessInfo.processInfo.arguments
                 if let index = arguments.firstIndex(of: "-logAccount"), index + 1 < arguments.count,
                    let account = accounts.first(where: { $0.wrappedName == arguments[index + 1] }) {
-                    accountFilter = .account(account)
-                    filter = .account
+                    filterModel.filters.base.accounts = [account.key]
                 }
                 // `-logTag <name>` opens the log filtered to that tag, and `-logSearch <text>` searches it.
                 if let index = arguments.firstIndex(of: "-logTag"), index + 1 < arguments.count {
-                    filterLog(to: NoteTag(arguments[index + 1]))
+                    filterModel.filters.base.tags = [NoteTag(arguments[index + 1]).key]
                 }
                 if let index = arguments.firstIndex(of: "-logSearch"), index + 1 < arguments.count {
                     startSearch()
@@ -269,13 +215,30 @@ struct LogView: View {
                 // `-logDateFrame <frame>` opens the log filtered to the latest day, week, month or year.
                 if let index = arguments.firstIndex(of: "-logDateFrame"), index + 1 < arguments.count,
                    let frame = ChartTimeFrame(rawValue: arguments[index + 1]), ChartTimeFrame.logOptions.contains(frame) {
-                    dateFrame = frame
-                    filter = .date
+                    let type = frame.periodType ?? InsightsPeriod.customType
+                    filterModel.show(frame == .custom ? .custom(InsightsPeriod.customSelection(nil)) : LogDateFilter(InsightsPeriod(type: type, start: dateBounds(frame).upperBound)))
+                }
+                // `-logCategories <name,name>` and `-logMinimum <amount>` filter it too, and `-logFilters` opens the filters.
+                if let index = arguments.firstIndex(of: "-logCategories"), index + 1 < arguments.count {
+                    let names = arguments[index + 1].split(separator: ",").map(String.init)
+                    let categories = CategoryGroups.resolve(in: moc).flattenedCategories.filter { names.contains($0.wrappedName) }
+                    filterModel.filters.base.categories = Set(categories.map { .category($0.objectID) })
+                }
+                if let index = arguments.firstIndex(of: "-logMinimum"), index + 1 < arguments.count {
+                    filterModel.filters.base.minimum = Double(arguments[index + 1])
+                }
+                if arguments.contains("-logFilters") {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { filterModel.open() }
                 }
                 #endif
             }
             .onChange(of: incomeTracking) { _ in
                 resetIncomeFilterIfNeeded()
+            }
+            .onChange(of: firstWeekday) { _ in realignDates() }
+            .onChange(of: firstDayOfMonth) { _ in realignDates() }
+            .onChange(of: logInsightsTimeFrame) { _ in
+                if filterModel.isDateSuggested { filterModel.suggestDates() }
             }
             .diagnosedSheet("logAdjustBalance", item: $adjustingAccount) { account in
                 BalanceAdjustmentView(account: account)
@@ -283,63 +246,53 @@ struct LogView: View {
         }
     }
 
-    /// Groups whose names contain the search, that can be seen.
-    private func groupSuggestions(for query: String) -> [CategoryGroup] {
-        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return [] }
-        let request = NSFetchRequest<CategoryGroup>(entityName: "CategoryGroup")
-        request.predicate = NSPredicate(format: "name CONTAINS[cd] %@", query)
-        guard let groups = try? moc.fetch(request), !groups.isEmpty else { return [] }
-        return [false, true].flatMap { income -> [CategoryGroup] in
-            guard groups.contains(where: { $0.income == income }) else { return [] }
-            let resolved = CategoryGroups.resolve(in: moc, income: income)
-            return resolved.groups.filter { groups.contains($0) && resolved.isVisible($0) }
+    /// Filters that fit what's typed, then the results. They're real text matches, inside the filters that are on.
+    @ViewBuilder private var searchContent: some View {
+        if !suggestions.isEmpty {
+            LogFilterSuggestionRow(suggestions: suggestions) { suggestion in
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
+                    filterModel.filters = suggestion.filters
+                    searchQuery = ""
+                    searchResults = nil
+                    suggestions = []
+                }
+            }
+            .padding(.bottom, 8)
+        }
+
+        if let certain = suggestions.first(where: \.isCertain) {
+            filteredResults(certain.filters, search: nil)
+        } else if !filters.isEmpty {
+            filteredResults(filters, search: searchResults)
+        } else if let searchResults {
+            FilteredSearchView(query: searchResults)
+                .environment(\.showsAccountNames, !accounts.isEmpty)
+                .padding(.horizontal, 20)
+        } else {
+            EmptyStateView(systemImage: "magnifyingglass", title: "Search by note, category, amount or date")
+                .fillsScrollViewport()
         }
     }
 
-    func filterLog(to group: CategoryGroup) {
-        let members = group.members(in: moc)
-        endSearch()
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-            categoryFilter = .group(group, members: members)
-            filter = .category
-        }
+    private func filteredResults(_ filters: LogFilters, search: FilteredSearchView.Query?) -> some View {
+        FilteredLogView(filters: filters, search: search, showsTotal: false, showCents: showCents, dataVersion: dataVersion, reader: searchReader)
+            .environment(\.showsAccountNames, !accounts.isEmpty)
+            .padding(.horizontal, 20)
     }
 
-    func filterLog(to tag: NoteTag) {
-        if searchMode { endSearch() }
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-            tagFilter = tag
-            filter = .tag
-        }
-    }
-
-    /// Tags starting with the search, with or without its #.
-    private func tagSuggestions(for query: String) -> [NoteTags.Summary] {
-        let isTag = NoteTags.startsTag(query)
-        let key = NoteTag(isTag ? String(query.dropFirst()) : query).key
-        guard isTag || !key.isEmpty else { return [] }
-        return tagSummaries.filter { $0.tag.key.hasPrefix(key) }
-    }
-
-    /// Reads the tags again while they're showing, and moves the filter on if its tag is gone.
-    private func refreshTags() {
-        guard filter == .tag || searchMode else {
-            tagFilter = nil
-            tagSummaries = []
-            return
-        }
-        tagSummaries = NoteTags.summaries(in: moc, converter: CurrencyConverter(mainCurrency: currency, rates: ExchangeRateStore.shared))
-        guard filter == .tag else { return }
-        // Spelled as it was last logged, not as it was picked.
-        tagFilter = (tagSummaries.first { $0.tag == tagFilter } ?? tagSummaries.first)?.tag
+    /// Lets go of categories and accounts that were deleted, and reads the tags again while they're being searched.
+    private func refreshFilters() {
+        if searchMode { tags = NoteTags.all(in: moc) }
+        guard !filters.base.isEmpty else { return }
+        let kept = filters.withoutMissing(in: moc, accounts: Array(accounts))
+        if kept != filters { filterModel.filters = kept }
     }
 
     /// Shows only `account`'s logs, as picking it in the account filter does.
     func filterLog(to account: AccountChoice) {
         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-            accountFilter = account
-            filter = .account
+            filterModel.clear()
+            filterModel.filters.base.accounts = [account.key]
         }
     }
 
@@ -354,57 +307,24 @@ struct LogView: View {
 
             if !searchMode {
                 Spacer(minLength: 0)
-
-                Group {
-                    switch filter {
-                    case .all:
-                        EmptyView()
-                    case .category:
-                        filterTagView(text: "filter-tag-category")
-                    case .account:
-                        filterTagView(text: "filter-tag-account")
-                    case .tag:
-                        filterTagView(text: "filter-tag-tag")
-                    case .date:
-                        filterTagView(text: "by date")
-                    case .recurring:
-                        filterTagView(text: "filter-tag-recurring")
-                    case .type:
-                        filterTagView(text: "filter-tag-type")
-                    case .upcoming:
-                        filterTagView(text: "filter-tag-upcoming")
-                    }
-                }
-                .transition(.opacity)
-
-                Spacer(minLength: 0)
             }
 
             GlassIconButton(
                 systemName: searchMode ? "xmark" : "line.3.horizontal.decrease",
                 accessibilityLabel: searchMode ? "Close search" : "Filter",
-                tint: filterButtonActive ? Color.PrimaryText.opacity(0.25) : .glassTint,
-                fallback: filterButtonActive ? Color.PrimaryText.opacity(0.2) : .SecondaryBackground
+                foreground: filterButtonActive ? .LightIcon : .PrimaryText,
+                tint: filterButtonActive ? .DarkBackground : .glassTint,
+                fallback: filterButtonActive ? .DarkBackground : .SecondaryBackground
             ) {
                 if searchMode {
                     endSearch()
+                } else if filterModel.isOpen {
+                    filterModel.close()
                 } else {
-                    showFilter = true
+                    filterModel.open()
                 }
             }
-            .popover(present: $showFilter, attributes: {
-                $0.position = .absolute(
-                    originAnchor: .bottomRight,
-                    popoverAnchor: .topRight
-                )
-                $0.rubberBandingMode = .none
-                $0.sourceFrameInset = UIEdgeInsets(top: 0, left: 0, bottom: -10, right: 0)
-                $0.presentation.animation = .easeInOut(duration: 0.2)
-                $0.dismissal.animation = .easeInOut(duration: 0.3)
-                $0.dismissesOnTapOutside($showFilter)
-            }) {
-                FilterPickerView(filterType: $filter, showMenu: $showFilter)
-            }
+            .accessibilityValue(Text(verbatim: filterButtonActive ? filterSummary.spoken.joined(separator: ", ") : ""))
         }
         .frame(height: 44)
         .padding(.horizontal, 5)
@@ -424,6 +344,10 @@ struct LogView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Search")
             .accessibilityHidden(searchMode)
+
+            if searchMode, !filters.isEmpty {
+                searchToken
+            }
 
             ZStack(alignment: .leading) {
                 if searchQuery.isEmpty {
@@ -468,62 +392,41 @@ struct LogView: View {
         .pullToSearchScale(pullToSearch)
     }
 
-    var filterButtonActive: Bool {
-        !searchMode && filter != .all
+    /// What the search is inside. Tapping it searches everything again.
+    private var searchToken: some View {
+        Button {
+            withAnimation(.easeIn(duration: 0.15)) { filterModel.clear() }
+        } label: {
+            HStack(spacing: 6) {
+                LogFilterSummaryLabel(summary: filterSummary)
+                Image(systemName: "xmark")
+                    .font(.app(.caption2, weight: .bold))
+                    .opacity(0.6)
+            }
+            .font(.app(.subheadline, weight: .medium))
+            .foregroundColor(Color.LightIcon)
+            .padding(.horizontal, 10)
+            .frame(height: 30)
+            .background(Capsule().fill(Color.DarkBackground))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .padding(.trailing, 8)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Remove Filter"))
+        .accessibilityValue(Text(verbatim: filterSummary.spoken.joined(separator: ", ")))
+        .accessibilityAddTraits(.isButton)
+        .transition(.opacity)
     }
 
-    @ViewBuilder
-    var supplementalFilterRow: some View {
-        switch filter {
-        case .category:
-            CategoryStepperView(categoryFilter: $categoryFilter)
-        case .account:
-            HStack(spacing: 8) {
-                AccountFilterView(account: $accountFilter)
+    var filterButtonActive: Bool {
+        !searchMode && filterModel.isFiltering
+    }
 
-                if accountFilter.adjustsBalance {
-                    GlassIconButton(systemName: BalanceAdjustmentView.symbol, accessibilityLabel: "Adjust Balance") {
-                        adjustingAccount = accountFilter
-                    }
-                }
-            }
-        case .tag:
-            TagFilterBar(selection: $tagFilter, summaries: tagSummaries, currency: currency, showCents: showCents)
-        case .date:
-            Group {
-                if let type = dateFrame.periodType {
-                    let bounds = datePeriodBounds(type: type)
-                    DatePeriodBar(
-                        selection: dateFrameSelection,
-                        showMenu: $showDateMenu,
-                        options: ChartTimeFrame.logOptions,
-                        period: selectedDatePeriod(type: type, in: bounds),
-                        earliestStart: bounds.lowerBound,
-                        latestStart: bounds.upperBound,
-                        onSelectStart: { dateStart = $0 }
-                    )
-                } else {
-                    CustomDatePeriodBar(
-                        selection: dateFrameSelection,
-                        showMenu: $showDateMenu,
-                        options: ChartTimeFrame.logOptions,
-                        dates: customDateSelection,
-                        firstLoggedDate: firstDatedTransaction.first?.date,
-                        isSearching: searchMode
-                    )
-                }
-            }
-            .onChange(of: firstWeekday) { _ in dateStart = nil }
-            .onChange(of: firstDayOfMonth) { _ in dateStart = nil }
-            .onDisappear {
-                showDateMenu = false
-                dateStart = nil
-            }
-        case .type:
-            LogEntryKindPicker(selection: $entryKind, showsIncome: incomeTracking)
-        case .all, .recurring, .upcoming:
-            EmptyView()
-        }
+    /// Upcoming has no past dates to pick from.
+    private var showsDateBar: Bool {
+        !searchMode && !filters.isUpcoming && (filterModel.isOpen || filterModel.isFiltering)
     }
 
     func startSearch() {
@@ -532,12 +435,12 @@ struct LogView: View {
             return
         }
 
-        showFilter = false
+        filterModel.close()
 
         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
             searchMode = true
         }
-        refreshTags()
+        tags = NoteTags.all(in: moc)
         withAnimation(.easeOut(duration: 0.2).delay(0.12)) {
             searchFieldVisible = true
         }
@@ -582,19 +485,13 @@ struct LogView: View {
             searchMode = false
             searchQuery = ""
             searchResults = nil
+            suggestions = []
         }
         withAnimation(.easeOut(duration: 0.2)) {
             searchFieldVisible = false
         }
     }
 
-    func filterTagView(text: LocalizedStringKey) -> some View {
-        GlassCapsuleTag(text, trailingAccessibilityLabel: "remove filter") {
-            withAnimation(.easeIn(duration: 0.15)) {
-                filter = .all
-            }
-        }
-    }
 }
 
 struct NumberView: AnimatableModifier {
@@ -667,12 +564,8 @@ struct NumberView: AnimatableModifier {
 /// in `LogView` don't rebuild the list: `TransactionsList` holds a fetch request that
 /// SwiftUI never sees as unchanged, so recreating it redraws every visible row.
 struct LogListContent: View, Equatable {
-    let filter: FilterType
-    let category: CategorySlice?
-    let account: AccountChoice
-    let tag: NoteTag?
-    let dateFilter: LogDateFilter?
-    let entryKind: EntryKind
+    let filters: LogFilters
+    let reader: LogFilterReader
     let showCents: Bool
     /// Insights and upcoming rows fetch in their bodies, so bump this on every store
     /// change to rebuild them.
@@ -680,18 +573,19 @@ struct LogListContent: View, Equatable {
 
     var body: some View {
         VStack {
-            if filter == .all {
+            if filters.isEmpty {
                 LogInsightsView(showCents: showCents, dataVersion: dataVersion)
-            }
 
-            TransactionsList(filter: filter, category: category, account: account, tag: tag, dateFilter: dateFilter, entryKind: entryKind)
-                .zIndex(0)
-                .padding(.horizontal, 20)
+                TransactionsList()
+                    .zIndex(0)
+                    .padding(.horizontal, 20)
 
-            if filter == .all {
                 FirstLogTipCard()
                     .padding(.horizontal, .settingsPageInset)
                     .padding(.top, 12)
+            } else {
+                FilteredLogView(filters: filters, showCents: showCents, dataVersion: dataVersion, reader: reader)
+                    .padding(.horizontal, 20)
             }
         }
     }
@@ -1325,90 +1219,6 @@ struct TimePickerView: View {
     }
 }
 
-struct FilterPickerView: View {
-    @Binding var filterType: FilterType
-    @Binding var showMenu: Bool
-
-    var body: some View {
-        GlassPopoverMenu {
-            ForEach(FilterType.allCases, id: \.self) { filter in
-                GlassPopoverRow(LocalizedStringKey(filter.rawValue), systemImage: FilterType.imageDictionary[filter], isSelected: filterType == filter) {
-                    if filterType == filter {
-                        showMenu = false
-                    } else {
-                        withAnimation(.easeIn(duration: 0.15)) {
-                            filterType = filter
-                        }
-
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                            showMenu = false
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-private struct LogEntryKindPicker: View {
-    @Binding var selection: EntryKind
-    let showsIncome: Bool
-
-    @Environment(\.floatingBarWidth) private var floatingBarWidth
-    @State private var segmentedWidth: CGFloat?
-
-    private var options: [(value: EntryKind, title: LocalizedStringKey)] {
-        showsIncome
-            ? [(.expense, "Expense"), (.income, "filter-picker-income"), (.transfer, "Transfer")]
-            : [(.expense, "Expense"), (.transfer, "Transfer")]
-    }
-
-    private var segmentedPicker: some View {
-        GlassSegmentedPicker(selection: $selection, options: options, segmentPadding: 12)
-            .fixedSize(horizontal: true, vertical: false)
-    }
-
-    var body: some View {
-        if #available(iOS 16.0, *) {
-            ViewThatFits(in: .horizontal) {
-                segmentedPicker
-                menuButton
-            }
-        } else {
-            let availableWidth = (floatingBarWidth ?? UIScreen.main.bounds.width) - 32
-            Group {
-                if let segmentedWidth, segmentedWidth <= availableWidth {
-                    segmentedPicker
-                } else {
-                    menuButton
-                }
-            }
-            .background {
-                segmentedPicker
-                    .background {
-                        GeometryReader { proxy in
-                            Color.clear
-                                .onAppear { segmentedWidth = proxy.size.width }
-                                .onChange(of: proxy.size.width) { segmentedWidth = $0 }
-                        }
-                    }
-                    .hidden()
-                    .accessibilityHidden(true)
-            }
-        }
-    }
-
-    private var menuButton: some View {
-        EntryKindMenu(selection: $selection, options: options, opensUp: true)
-    }
-}
-
-enum LogDateFilter: Equatable {
-    case day(Date)
-    case period(InsightsPeriod)
-    case custom(ClosedRange<Date>)
-}
-
 /// A custom range's dates, which open a calendar above them to pick its first and last days.
 struct CustomDateRangePicker: View {
     @Binding var dates: ClosedRange<Date>
@@ -1527,13 +1337,6 @@ struct CustomDateRangePicker: View {
 }
 
 struct TransactionsList: View {
-    var filter: FilterType
-    var category: CategorySlice?
-    var account: AccountChoice
-    var tag: NoteTag?
-    var dateFilter: LogDateFilter?
-    var entryKind: EntryKind
-
     @AppStorage("showUpcomingTransactions", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showUpcoming: Bool = true
     @AppStorage("showUpcomingTransactionsWhenUpcoming", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showSoon: Bool = false
 
@@ -1547,44 +1350,12 @@ struct TransactionsList: View {
 
     var body: some View {
         VStack {
-            if (filter == .all && showUpcoming) || filter == .upcoming {
-                FutureListView(dataController: dataController, filterMode: filter == .upcoming, limitedMode: filter == .all && showSoon)
+            if showUpcoming {
+                FutureListView(dataController: dataController, filterMode: false, limitedMode: showSoon)
                     .padding(.top, 10)
             }
 
-            switch filter {
-            case .all:
-                ListView(transactions: _transactions, showsReceiptScans: true)
-            case .category:
-                FilteredCategoryView(category: category)
-            case .account:
-                FilteredAccountView(account: account)
-            case .tag:
-                if let tag {
-                    FilteredTagView(tag: tag)
-                } else {
-                    EmptyStateView(systemImage: "number", title: "No tags yet. Type # in a note to add one.")
-                        .fillsScrollViewport()
-                }
-            case .date:
-                switch dateFilter {
-                case let .day(date):
-                    FilteredDateView(date: date)
-                case let .period(period):
-                    FilteredPeriodView(period: period)
-                case let .custom(dates):
-                    let end = Calendar.current.date(byAdding: .day, value: 1, to: dates.upperBound) ?? .now
-                    FilteredPeriodView(start: dates.lowerBound, end: min(end, .now), emptyTitle: "No logs yet")
-                case nil:
-                    EmptyView()
-                }
-            case .recurring:
-                FilteredRecurringView()
-            case .type:
-                FilteredTypeView(entryKind: entryKind)
-            case .upcoming:
-                EmptyView()
-            }
+            ListView(transactions: _transactions, showsReceiptScans: true)
         }
     }
 }
@@ -1807,6 +1578,8 @@ struct FutureListView: View {
     @FetchRequest private var fetchedResults: FetchedResults<Transaction>
     var filterMode: Bool
     var limitedMode: Bool
+    /// The log's, when it's narrowed to what's upcoming.
+    var filters: LogFilters?
 
     /// Each upcoming transfer once, latest first; only the next two weeks' in limited mode.
     var transactions: [Transaction] {
@@ -1816,9 +1589,13 @@ struct FutureListView: View {
             ? calendar.date(byAdding: .weekOfYear, value: 2, to: calendar.startOfDay(for: now))
             : nil
 
-        return UpcomingOrder.ordered(fetchedResults.oneLegPerTransfer(), before: cutoff) {
-            $0.wrappedDate > now ? $0.wrappedDate : $0.nextTransactionDate
+        var shown = Array(fetchedResults)
+        if let filters, filters.needsReading {
+            let converter = CurrencyConverter.current()
+            shown = shown.filter { filters.passes($0, on: $0.upcomingDate(after: now), converter: converter) }
         }
+
+        return UpcomingOrder.ordered(shown.oneLegPerTransfer(), before: cutoff) { $0.upcomingDate(after: now) }
     }
 
     @AppStorage("showCents", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showCents: Bool = true
@@ -1883,21 +1660,19 @@ struct FutureListView: View {
             }
             .padding(.bottom, 18)
         } else if filterMode {
-            EmptyStateView(systemImage: "calendar.badge.clock", title: "No upcoming logs")
+            EmptyStateView(systemImage: "calendar.badge.clock", title: filters.map { $0.base.isEmpty && $0.kinds.isEmpty } ?? true ? "No upcoming logs" : "Nothing matches these filters")
                 .fillsScrollViewport()
         } else {
             EmptyView()
         }
     }
 
-    init(dataController _: DataController, filterMode: Bool, limitedMode: Bool) {
-        let recurringPredicate = NSPredicate(format: "%K > %i", #keyPath(Transaction.recurringType), 0)
-        let futurePredicate = NSPredicate(format: "%K > %@", #keyPath(Transaction.date), Date.now as CVarArg)
+    init(dataController: DataController, filterMode: Bool, limitedMode: Bool, filters: LogFilters? = nil) {
+        let predicate = filters?.predicate(in: dataController.container.viewContext) ?? LogFilters.upcomingPredicate(after: .now)
 
-        let upcomingPredicate = NSCompoundPredicate(type: .or, subpredicates: [recurringPredicate, futurePredicate])
+        _fetchedResults = FetchRequest<Transaction>(sortDescriptors: [], predicate: predicate)
 
-        _fetchedResults = FetchRequest<Transaction>(sortDescriptors: [], predicate: upcomingPredicate)
-
+        self.filters = filters
         self.filterMode = filterMode
         self.limitedMode = limitedMode
     }
@@ -2528,113 +2303,6 @@ struct BackgroundBlurView: UIViewRepresentable {
     func updateUIView(_: UIView, context _: Context) {}
 }
 
-struct FilteredRecurringView: View {
-    @FetchRequest<Transaction> private var transactions: FetchedResults<Transaction>
-
-    var body: some View {
-        if transactions.isEmpty {
-            EmptyStateView(systemImage: "arrow.triangle.2.circlepath", title: "No recurring logs")
-                .fillsScrollViewport()
-        } else {
-            ListView(transactions: _transactions)
-        }
-    }
-
-    init() {
-        let recurringPredicate = NSPredicate(format: "%K = %d", #keyPath(Transaction.onceRecurring), true)
-        let datePredicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg)
-
-        // Recurring transfers too; the list shows each once.
-        let andPredicate = NSCompoundPredicate(type: .and, subpredicates: [recurringPredicate, datePredicate])
-
-        _transactions = FetchRequest<Transaction>(sortDescriptors: [
-            SortDescriptor(\.day, order: .reverse),
-            SortDescriptor(\.date, order: .reverse),
-            SortDescriptor(\.note, order: .reverse)
-        ], predicate: andPredicate)
-    }
-}
-
-struct FilteredTypeView: View {
-    @FetchRequest<Transaction> private var transactions: FetchedResults<Transaction>
-
-    let entryKind: EntryKind
-
-    private var emptyTitle: LocalizedStringKey {
-        switch entryKind {
-        case .expense: return "No expense logs"
-        case .income: return "No income logs"
-        case .transfer: return "No transfer logs"
-        }
-    }
-
-    var body: some View {
-        if transactions.isEmpty {
-            EmptyStateView(systemImage: "tray", title: emptyTitle)
-                .fillsScrollViewport()
-        } else {
-            ListView(transactions: _transactions)
-        }
-    }
-
-    init(entryKind: EntryKind) {
-        _transactions = FetchRequest<Transaction>(sortDescriptors: [
-            SortDescriptor(\.day, order: .reverse),
-            SortDescriptor(\.date, order: .reverse)
-        ], predicate: Self.predicate(for: entryKind, through: .now))
-
-        self.entryKind = entryKind
-    }
-
-    static func predicate(for entryKind: EntryKind, through now: Date) -> NSPredicate {
-        let datePredicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), now as NSDate)
-        if entryKind == .transfer {
-            let transferPredicate = NSPredicate(format: "%K != nil", #keyPath(Transaction.transferID))
-            // A balance adjustment moves no money between accounts.
-            return NSCompoundPredicate(andPredicateWithSubpredicates: [datePredicate, transferPredicate, BalanceAdjustmentPredicate.excluded])
-        }
-
-        let incomePredicate = NSPredicate(format: "%K == %@", #keyPath(Transaction.income), NSNumber(value: entryKind == .income))
-        return NSCompoundPredicate(andPredicateWithSubpredicates: [datePredicate, incomePredicate, TransferPredicate.excluded])
-    }
-}
-
-struct FilteredCategoryView: View {
-    @FetchRequest<Transaction> private var transactions: FetchedResults<Transaction>
-
-    var category: CategorySlice?
-
-    var body: some View {
-        if transactions.isEmpty || category == nil {
-            EmptyStateView(systemImage: category?.group == nil ? "square.grid.2x2" : "folder", title: category?.group == nil ? "No logs in this category" : "No logs in this group")
-                .fillsScrollViewport()
-        } else {
-            ListView(transactions: _transactions)
-        }
-    }
-
-    init(category: CategorySlice?) {
-        if let category {
-            let categoryPredicate = category.predicate
-            let datePredicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg)
-
-            let andPredicate = NSCompoundPredicate(type: .and, subpredicates: [categoryPredicate, datePredicate])
-
-            _transactions = FetchRequest<Transaction>(sortDescriptors: [
-                SortDescriptor(\.day, order: .reverse),
-                SortDescriptor(\.date, order: .reverse)
-            ], predicate: andPredicate)
-        } else {
-            _transactions = FetchRequest<Transaction>(sortDescriptors: [
-                SortDescriptor(\.day, order: .reverse),
-                SortDescriptor(\.date, order: .reverse)
-            ])
-        }
-
-        self.category = category
-    }
-}
-
 struct FilteredAccountView: View {
     @FetchRequest<Transaction> private var transactions: FetchedResults<Transaction>
 
@@ -2660,56 +2328,6 @@ struct FilteredAccountView: View {
         ], predicate: NSCompoundPredicate(andPredicateWithSubpredicates: [account.predicate, datePredicate]))
 
         self.account = account
-    }
-}
-
-/// The account the log is filtered to.
-struct AccountFilterView: View {
-    @Binding var account: AccountChoice
-    @ObservedObject var dataController = DataController.shared
-    @FetchRequest(sortDescriptors: []) private var accounts: FetchedResults<Account>
-    @AppStorage(MainAccount.nameKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainAccountName = ""
-    @AppStorage(MainAccount.symbolKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainAccountSymbol = ""
-    @State private var showPicker = false
-
-    var body: some View {
-        Button {
-            showPicker = true
-        } label: {
-            HStack(spacing: 6) {
-                // Like the category filter's emoji.
-                AccountIconView(symbol: account.symbol)
-                    .foregroundColor(Color.SubtitleText)
-
-                Text(account.name)
-                    .foregroundColor(Color.PrimaryText)
-                    .lineLimit(1)
-
-                Image(systemName: "chevron.down")
-                    .font(.app(.caption, weight: .bold))
-                    .foregroundColor(Color.SubtitleText)
-            }
-            .font(.app(.body, weight: .semibold))
-            .padding(.horizontal, 16)
-            .frame(height: 44)
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .glassBackground(in: Capsule(), tint: .glassTint)
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Account filter") + Text(", ") + Text(account.name))
-        .accessibilityAddTraits(.isButton)
-        .diagnosedSheet("logDayPicker", isPresented: $showPicker) {
-            AccountPickerSheet(title: "Account", selection: Binding(get: { account }, set: { account = $0 ?? .main }))
-                .environmentObject(dataController)
-        }
-        .onChange(of: accounts.count) { _ in
-            // The filtered account was deleted.
-            if let filtered = account.account, filtered.isGone {
-                account = .main
-            }
-        }
     }
 }
 
@@ -2742,224 +2360,6 @@ extension EnvironmentValues {
     var filterLogToAccount: ((AccountChoice) -> Void)? {
         get { self[FilterLogToAccountKey.self] }
         set { self[FilterLogToAccountKey.self] = newValue }
-    }
-}
-
-struct FilteredDateView: View {
-    @FetchRequest private var transactions: FetchedResults<Transaction>
-
-    var date: Date
-
-    @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var currency: String = Locale.current.currencyCode ?? "USD"
-
-    @AppStorage("swapTimeLabel", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var swapTimeLabel: Bool = false
-
-    @AppStorage("showCents", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showCents: Bool = true
-    
-    @AppStorage("showExpenseOrIncomeSign", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
-    var showExpenseOrIncomeSign: Bool = true
-
-    /// Each transfer once.
-    var shown: [Transaction] {
-        transactions.oneLegPerTransfer()
-    }
-
-    var body: some View {
-        if shown.isEmpty {
-            EmptyStateView(systemImage: "calendar", title: "No logs on this day")
-                .fillsScrollViewport()
-        } else {
-            VStack(spacing: 0) {
-                ForEach(shown) { transaction in
-                    SingleTransactionView(transaction: transaction, showCents: showCents, currency: currency, swapTimeLabel: swapTimeLabel, future: false, showExpenseOrIncomeSign: showExpenseOrIncomeSign)
-                }
-            }
-        }
-    }
-
-    init(date: Date) {
-        let datePredicate = NSPredicate(format: "%K == %@", #keyPath(Transaction.day), date as CVarArg)
-        let futurePredicate = NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg)
-
-        let andPredicate = NSCompoundPredicate(type: .and, subpredicates: [futurePredicate, datePredicate])
-
-        _transactions = FetchRequest<Transaction>(sortDescriptors: [
-            SortDescriptor(\.date, order: .reverse)
-        ], predicate: andPredicate)
-
-        self.date = date
-    }
-}
-
-/// Above search results: a group whose name matches, to filter the Log to everything in it.
-struct GroupSearchSuggestion: View {
-    @ObservedObject var group: CategoryGroup
-    let action: () -> Void
-
-    var body: some View {
-        let members = group.members(in: group.managedObjectContext ?? DataController.shared.container.viewContext)
-        Button(action: action) {
-            HStack(spacing: 12) {
-                GroupFolderIcon(tint: group.tint(members: members))
-                    .frame(width: 36, height: 36)
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(group.tint(members: members).opacity(0.18)))
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(group.wrappedName)
-                        .font(.app(.body, weight: .semibold))
-                        .foregroundColor(Color.PrimaryText)
-                        .lineLimit(1)
-                    Text("Show everything in this group")
-                        .font(.app(.subheadline, weight: .medium))
-                        .foregroundColor(Color.SubtitleText)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.forward")
-                    .font(.app(.footnote, weight: .bold))
-                    .foregroundColor(Color.SubtitleText)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .glassBackground(in: RoundedRectangle(cornerRadius: 18, style: .continuous), tint: .glassTint)
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(group.wrappedName), group"))
-        .accessibilityHint(Text("Shows everything in this group"))
-        .accessibilityAddTraits(.isButton)
-    }
-}
-
-struct CategoryStepperView: View {
-    @Binding var categoryFilter: CategorySlice?
-    @ObservedObject var dataController = DataController.shared
-    @AppStorage("incomeTracking", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var incomeTracking: Bool = true
-    @State var income = false
-    @State var showPicker = false
-
-    var incomeSelection: Binding<Bool> {
-        Binding {
-            income
-        } set: { newValue in
-            guard newValue != income else { return }
-
-            income = newValue
-            categoryFilter = firstSlice(income: newValue)
-        }
-    }
-
-    /// The first category of a type, or No Category when there are none.
-    func firstSlice(income: Bool) -> CategorySlice {
-        let holding = dataController.results(for: dataController.fetchRequestForCategories(income: income))
-        return holding.first.map { .categorised($0) } ?? .uncategorised(income: income)
-    }
-
-    /// The picker works in categories; picking No Category there filters to transactions without one.
-    var pickerSelection: Binding<Category?> {
-        Binding {
-            categoryFilter?.category
-        } set: { newValue in
-            categoryFilter = newValue.map { .categorised($0) } ?? .uncategorised(income: income)
-        }
-    }
-
-    /// Whole Group in the picker filters to every category in the group.
-    var groupSelection: Binding<CategoryGroup?> {
-        Binding {
-            categoryFilter?.group
-        } set: { newValue in
-            guard let group = newValue else {
-                // Picking a category or None clears the group first; the category's own binding follows.
-                if categoryFilter?.group != nil { categoryFilter = .uncategorised(income: income) }
-                return
-            }
-            let members = group.members(in: dataController.container.viewContext)
-            categoryFilter = .group(group, members: members)
-        }
-    }
-
-    var body: some View {
-        HStack(spacing: 10) {
-            if incomeTracking {
-                GlassSegmentedPicker(selection: incomeSelection, options: [(false, "Expense"), (true, "filter-picker-income")])
-            }
-
-            Button {
-                showPicker = true
-            } label: {
-                HStack(spacing: 6) {
-                    if let categoryFilter {
-                        if let category = categoryFilter.category {
-                            Text(category.wrappedEmoji)
-                        } else if categoryFilter.group != nil {
-                            GroupFolderIcon(tint: categoryFilter.tokenColour)
-                        } else {
-                            Image(systemName: Uncategorised.symbol(income: income))
-                                .foregroundColor(Color(hex: Uncategorised.colour))
-                        }
-                        Text(categoryFilter.name)
-                            .foregroundColor(Color.PrimaryText)
-                            .lineLimit(1)
-                    } else {
-                        Text("Category")
-                            .foregroundColor(Color.SubtitleText)
-                            .lineLimit(1)
-                    }
-
-                    Image(systemName: "chevron.down")
-                        .font(.app(.caption, weight: .bold))
-                        .foregroundColor(Color.SubtitleText)
-                }
-                .font(.app(.body, weight: .semibold))
-                .padding(.horizontal, 16)
-                .frame(height: 44)
-                .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-            .glassBackground(in: Capsule(), tint: capsuleColour.opacity(0.25), fallback: capsuleColour.opacity(0.23))
-            .disabled(categoryFilter == nil)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Category filter") + Text(", ") + Text(categoryFilter?.name ?? ""))
-            .accessibilityAddTraits(.isButton)
-        }
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .diagnosedSheet("logMonthPicker", isPresented: $showPicker) {
-            CategoryPickerSheet(category: pickerSelection, income: income, allowsEditing: false, allowsNone: true, pickedGroup: groupSelection)
-        }
-        .onAppear {
-            if let categoryFilter {
-                income = categoryFilter.income
-            } else {
-                categoryFilter = firstSlice(income: income)
-            }
-        }
-        .onReceive(NSManagedObjectContext.recordsDidSave) { _ in
-            refreshGroupFilter()
-        }
-    }
-
-    /// A group filter follows the group's categories as they change, and gives way once the group is gone.
-    private func refreshGroupFilter() {
-        guard let group = categoryFilter?.group else { return }
-        let resolved = CategoryGroups.resolve(in: dataController.container.viewContext, income: group.income)
-        guard !group.isGone, resolved.isVisible(group) else {
-            categoryFilter = firstSlice(income: income)
-            return
-        }
-        let members = resolved.members(of: group)
-        if members != categoryFilter?.members {
-            categoryFilter = .group(group, members: members)
-        }
-    }
-
-    var capsuleColour: Color {
-        categoryFilter?.tokenColour ?? Color.SubtitleText
-    }
-
-    init(categoryFilter: Binding<CategorySlice?>?) {
-        _categoryFilter = categoryFilter ?? Binding.constant(nil)
     }
 }
 

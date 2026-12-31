@@ -2009,12 +2009,10 @@ private struct RecurringToolbarMenu: View {
     }
 }
 
-/// A compact transaction type selector for the editor and the Log.
+/// A compact transaction type selector for the editor.
 struct EntryKindMenu: View {
     @Binding var selection: EntryKind
     let options: [(value: EntryKind, title: LocalizedStringKey)]
-
-    var opensUp = false
 
     @State private var showMenu = false
 
@@ -2029,11 +2027,11 @@ struct EntryKindMenu: View {
         .accessibilityLabel(Text("Type") + Text(", ") + Text(selectedTitle))
         .popover(present: $showMenu, attributes: {
             $0.position = .absolute(
-                originAnchor: opensUp ? .top : .bottom,
-                popoverAnchor: opensUp ? .bottom : .top
+                originAnchor: .bottom,
+                popoverAnchor: .top
             )
             $0.rubberBandingMode = .none
-            $0.sourceFrameInset = UIEdgeInsets(top: opensUp ? -10 : 0, left: 0, bottom: opensUp ? 0 : -10, right: 0)
+            $0.sourceFrameInset = UIEdgeInsets(top: 0, left: 0, bottom: -10, right: 0)
             $0.presentation.animation = .easeInOut(duration: 0.2)
             $0.dismissal.animation = .easeInOut(duration: 0.3)
             $0.dismissesOnTapOutside($showMenu)

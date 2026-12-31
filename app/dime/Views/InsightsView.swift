@@ -4844,47 +4844,12 @@ struct InsightsCashFlowDetail: View {
 
 // MARK: - Shared
 
-struct FilteredPeriodView: View {
-    @FetchRequest<Transaction> private var transactions: FetchedResults<Transaction>
-    let emptyTitle: LocalizedStringKey
-
-    var body: some View {
-        if transactions.isEmpty {
-            EmptyStateView(systemImage: "calendar", title: emptyTitle)
-                .fillsScrollViewport()
-        } else {
-            ListView(transactions: _transactions)
-                .frame(maxHeight: .infinity)
-        }
-    }
-
-    init(period: InsightsPeriod) {
-        self.init(
-            start: period.start,
-            end: period.queryEnd,
-            emptyTitle: period.type == 1 ? "No logs this week" : (period.type == 2 ? "No logs this month" : (period.type == 3 ? "No logs this year" : "No logs yet"))
-        )
-    }
-
-    init(start: Date, end: Date, emptyTitle: LocalizedStringKey) {
-        self.emptyTitle = emptyTitle
-        let predicate = NSPredicate(
-            format: "%K >= %@ AND %K < %@",
-            #keyPath(Transaction.date), start as CVarArg,
-            #keyPath(Transaction.date), end as CVarArg
-        )
-
-        _transactions = FetchRequest<Transaction>(sortDescriptors: [
-            SortDescriptor(\.day, order: .reverse),
-            SortDescriptor(\.date, order: .reverse)
-        ], predicate: predicate)
-    }
-}
-
 struct DatePeriodBar: View {
     @Binding var selection: ChartTimeFrame
     @Binding var showMenu: Bool
     let options: [ChartTimeFrame]
+    /// Adds All time to the menu, for where dates can be left out.
+    var onAllTime: (() -> Void)?
     let period: InsightsPeriod
     let earliestStart: Date
     let latestStart: Date
@@ -4901,7 +4866,7 @@ struct DatePeriodBar: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            DatePeriodMenu(selection: $selection, showMenu: $showMenu, options: options)
+            DatePeriodMenu(selection: $selection, showMenu: $showMenu, options: options, onAllTime: onAllTime)
                 .background(GeometryReader { proxy in
                     Color.clear
                         .onAppear { menuWidth = proxy.size.width }
@@ -4934,12 +4899,38 @@ struct DatePeriodMenu: View {
     @Binding var selection: ChartTimeFrame
     @Binding var showMenu: Bool
     let options: [ChartTimeFrame]
+    var onAllTime: (() -> Void)?
+    /// Says so on the button, which then stands alone.
+    var isAllTime = false
+
+    @ViewBuilder private var button: some View {
+        if isAllTime {
+            Button {
+                showMenu = true
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "calendar")
+                    Text("All time")
+                }
+                .font(.app(.body, weight: .semibold))
+                .foregroundColor(Color.PrimaryText)
+                .padding(.horizontal, 16)
+                .frame(height: 44)
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .glassBackground(in: Capsule(), tint: .glassTint)
+            .accessibilityLabel("Time frame")
+        } else {
+            GlassIconButton(systemName: "calendar", accessibilityLabel: "Time frame") {
+                showMenu = true
+            }
+        }
+    }
 
     var body: some View {
-        GlassIconButton(systemName: "calendar", accessibilityLabel: "Time frame") {
-            showMenu = true
-        }
-        .accessibilityValue(Text(LocalizedStringKey(selection.rawValue)))
+        button
+        .accessibilityValue(isAllTime ? Text("All time") : Text(LocalizedStringKey(selection.rawValue)))
         .fixedSize()
         .popover(present: $showMenu, attributes: {
             $0.position = .absolute(originAnchor: .topLeft, popoverAnchor: .bottomLeft)
@@ -4950,8 +4941,14 @@ struct DatePeriodMenu: View {
             $0.dismissesOnTapOutside($showMenu)
         }) {
             GlassPopoverMenu {
+                if let onAllTime {
+                    GlassPopoverRow("All time", isSelected: isAllTime) {
+                        onAllTime()
+                        showMenu = false
+                    }
+                }
                 ForEach(options, id: \.self) { frame in
-                    GlassPopoverRow(LocalizedStringKey(frame.rawValue), isSelected: frame == selection) {
+                    GlassPopoverRow(LocalizedStringKey(frame.rawValue), isSelected: !isAllTime && frame == selection) {
                         selection = frame
                         showMenu = false
                     }
@@ -4966,13 +4963,14 @@ struct CustomDatePeriodBar: View {
     @Binding var selection: ChartTimeFrame
     @Binding var showMenu: Bool
     let options: [ChartTimeFrame]
+    var onAllTime: (() -> Void)?
     @Binding var dates: ClosedRange<Date>
     let firstLoggedDate: Date?
     var isSearching = false
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            DatePeriodMenu(selection: $selection, showMenu: $showMenu, options: options)
+            DatePeriodMenu(selection: $selection, showMenu: $showMenu, options: options, onAllTime: onAllTime)
             CustomDateRangePicker(dates: $dates, firstLoggedDate: firstLoggedDate, isSearching: isSearching)
         }
     }

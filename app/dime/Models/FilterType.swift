@@ -7,28 +7,14 @@
 
 import Foundation
 
-enum FilterType: String, CaseIterable {
-    case all = "all entries"
-    case type = "by type"
-    case date = "by date"
-    case category = "by category"
-    case account = "by account"
-    case tag = "by tag"
-    case recurring
-    case upcoming
-
-    static var imageDictionary: [FilterType: String] = [
-        .all: "square.text.square.fill",
-        .type: "centsign.circle.fill",
-        .date: "calendar",
-        .category: "circle.grid.2x2.fill",
-        .account: AccountSymbol.filled,
-        .tag: "number",
-        .recurring: "repeat.circle.fill",
-        .upcoming: "sun.min.fill"
-    ]
-}
-
-enum EntryKind: Hashable {
+enum EntryKind: Hashable, CaseIterable {
     case expense, income, transfer
+
+    var name: String {
+        switch self {
+        case .expense: return String(localized: "Expense")
+        case .income: return String(localized: "filter-picker-income")
+        case .transfer: return String(localized: "Transfer")
+        }
+    }
 }

@@ -18,6 +18,11 @@ final class AccountsTests: XCTestCase {
         dataController.container.viewContext
     }
 
+    /// What the Log shows for one type.
+    private static func shown(_ kind: EntryKind, through now: Date) -> NSPredicate {
+        NSCompoundPredicate(andPredicateWithSubpredicates: [NSPredicate(format: "date <= %@", now as NSDate), LogFilters.predicate(for: kind)])
+    }
+
     override func setUpWithError() throws {
         mainCurrency = CurrencyConverter.mainCurrency(in: UserDefaults(suiteName: CurrencyConverter.appGroup))
     }
@@ -149,13 +154,13 @@ final class AccountsTests: XCTestCase {
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
         let fixtures = Set([expense, income, past.outgoing, past.incoming, future.outgoing, future.incoming])
 
-        request.predicate = FilteredTypeView.predicate(for: .expense, through: now)
+        request.predicate = Self.shown(.expense, through: now)
         XCTAssertEqual(Set(try context.fetch(request)).intersection(fixtures), [expense])
 
-        request.predicate = FilteredTypeView.predicate(for: .income, through: now)
+        request.predicate = Self.shown(.income, through: now)
         XCTAssertEqual(Set(try context.fetch(request)).intersection(fixtures), [income])
 
-        request.predicate = FilteredTypeView.predicate(for: .transfer, through: now)
+        request.predicate = Self.shown(.transfer, through: now)
         let transfers = try context.fetch(request).filter { fixtures.contains($0) }
         XCTAssertEqual(Set(transfers), [past.outgoing, past.incoming])
         XCTAssertEqual(transfers.oneLegPerTransfer(), [past.outgoing])
@@ -988,7 +993,7 @@ final class AccountsTests: XCTestCase {
         XCTAssertEqual(Set(try context.fetch(request)).intersection(fixtures), [legs.outgoing, legs.incoming, expense])
 
         // The log's Transfer filter and the widgets' recent list leave it out.
-        request.predicate = FilteredTypeView.predicate(for: .transfer, through: .now)
+        request.predicate = Self.shown(.transfer, through: .now)
         XCTAssertFalse(try context.fetch(request).contains(adjustment))
 
         let recent = dataController.results(for: dataController.fetchRequestForRecentTransactionsWithCount(type: .day, count: 50))

@@ -247,9 +247,22 @@ enum PlanGrid {
 
 /// The log, with a transaction's details on a side page beside it on wide screens. The side page stays while there's
 /// anything in the log, asking for a transaction to be picked until one is.
+///
+/// Its filters open as a panel of their own: in the side page's place, or below the log, which moves up for them.
 struct LogSplitView<Log: View>: View {
     let paneWidth: CGFloat?
     let log: Log
+
+    @StateObject private var filters = LogFilterModel()
+    @EnvironmentObject private var tabBarManager: TabBarManager
+    @EnvironmentObject private var transactionManager: OverallTransactionManager
+    /// Whether the filters below the log take most of the height, rather than a third.
+    @State private var isTall = false
+    /// How far the gap has been dragged, upward.
+    @State private var drag: CGFloat = 0
+    @State private var isTyping = false
+    @State private var height: CGFloat = 0
+    @State private var safeArea = EdgeInsets()
 
     /// Whether there's a transaction at all, without fetching them all.
     @FetchRequest private var anyTransaction: FetchedResults<Transaction>
@@ -268,24 +281,113 @@ struct LogSplitView<Log: View>: View {
         paneWidth != nil && !anyTransaction.isEmpty
     }
 
+    private var showsFiltersBelow: Bool { filters.isOpen && !showsPane }
+    private var showsFiltersBeside: Bool { filters.isOpen && showsPane }
+
+    private var shortHeight: CGFloat { max(236, height * 0.33) }
+    private var tallHeight: CGFloat { max(shortHeight, height * 0.6) }
+
+    private var filtersHeight: CGFloat {
+        // Just the amount being typed, so the log's total stays in view above the keyboard.
+        if isTyping { return 136 }
+        let resting = isTall ? tallHeight : shortHeight
+        let wanted = resting + drag
+        // Past the top it gives a little, and no more.
+        return max(60, wanted > tallHeight ? tallHeight + (wanted - tallHeight) * 0.15 : wanted)
+    }
+
+    private var resize: AnyGesture<DragGesture.Value> {
+        let drags = DragGesture(minimumDistance: 4, coordinateSpace: .global)
+            .onChanged { drag = -$0.translation.height }
+            .onEnded { value in
+                let end = (isTall ? tallHeight : shortHeight) - value.predictedEndTranslation.height
+                let nearest = [0, shortHeight, tallHeight].min { abs($0 - end) < abs($1 - end) } ?? shortHeight
+                if nearest == 0 { filters.close() }
+                withAnimation(LogFilterMotion.spring) {
+                    isTall = nearest == tallHeight && nearest != shortHeight
+                    drag = 0
+                }
+            }
+        return AnyGesture(drags)
+    }
+
+    private func measure(_ proxy: GeometryProxy) {
+        height = proxy.size.height
+        safeArea = proxy.safeAreaInsets
+    }
+
     var body: some View {
-        HStack(spacing: 0) {
-            log
-                .environment(\.selectsLogRows, showsPane)
-                // With the page beside it, the log doesn't reach the window's trailing edge, so the Duo's side bar
-                // there mustn't inset it.
-                .ignoresSafeArea(.container, edges: showsPane ? .trailing : [])
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                log
+                    .environmentObject(filters)
+                    .environment(\.selectsLogRows, showsPane)
+                    .transformEnvironment(\.windowSafeAreaBottom) { if showsFiltersBelow { $0 = nil } }
+                    // With the page beside it, the log doesn't reach the window's trailing edge, so the Duo's side bar
+                    // there mustn't inset it.
+                    .ignoresSafeArea(.container, edges: showsPane ? .trailing : [])
+                    .clipShape(LogPanelShape(
+                        facing: showsPane ? .trailing : .bottom,
+                        radius: filters.isOpen ? LogFilterGap.radius : 0,
+                        overrun: filters.isOpen ? 0 : 60,
+                        sides: safeArea
+                    ))
 
-            if showsPane, let paneWidth {
-                Rectangle()
-                    .fill(Color.Outline)
-                    .frame(width: 1)
-                    .ignoresSafeArea()
+                if showsFiltersBeside, let paneWidth {
+                    LogFilterPanel(model: filters, reader: filters.reader)
+                        .frame(width: paneWidth - LogFilterGap.size)
+                        .clipShape(LogPanelShape(facing: .leading, radius: LogFilterGap.radius, sides: safeArea))
+                        .padding(.leading, LogFilterGap.size)
+                        .transition(.move(edge: .trailing))
+                } else if showsPane, let paneWidth {
+                    Rectangle()
+                        .fill(Color.Outline)
+                        .frame(width: 1)
+                        .ignoresSafeArea()
 
-                TransactionDetailPane()
-                    .frame(width: paneWidth)
+                    TransactionDetailPane()
+                        .frame(width: paneWidth)
+                }
+            }
+
+            if showsFiltersBelow {
+                VStack(spacing: 0) {
+                    LogFilterHandle(isTall: $isTall) { filters.close() }
+                        .gesture(resize)
+
+                    LogFilterPanel(model: filters, reader: filters.reader, resize: resize)
+                        .frame(height: filtersHeight)
+                        .clipShape(LogPanelShape(facing: .top, radius: LogFilterGap.radius, sides: safeArea))
+                }
+                .transition(.move(edge: .bottom).combined(with: .offset(y: 60)))
             }
         }
+        .background((filters.isOpen ? LogFilterGap.color : Color.PrimaryBackground).ignoresSafeArea())
+        .background {
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { measure(proxy) }
+                    .onChange(of: proxy.size) { _ in measure(proxy) }
+                    .onChange(of: proxy.safeAreaInsets) { _ in measure(proxy) }
+            }
+            .ignoresSafeArea(.keyboard)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            withAnimation(LogFilterMotion.spring) { isTyping = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            withAnimation(LogFilterMotion.spring) { isTyping = false }
+        }
+        .onChange(of: filters.isOpen) { isOpen in
+            if !isOpen { isTall = false }
+            withAnimation(LogFilterMotion.spring) { tabBarManager.showsLogFilters = isOpen }
+        }
+        // A picked transaction's details go where the filters are.
+        .onChange(of: transactionManager.selected?.objectID) { _ in
+            if showsFiltersBeside { filters.close() }
+        }
+        // A link can open another tab, which needs its tab bar.
+        .onDisappear { filters.close() }
         #if DEBUG
         .modifier(SelectNewestForScreenshots(newest: anyTransaction.first))
         #endif

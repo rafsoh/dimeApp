@@ -12,6 +12,10 @@ import UIKit
 class TabBarManager: ObservableObject {
     @Published var hideTab = false
     @Published var inNavigationLink = false
+    /// The Log's filters take the tab bar's place while they're open.
+    @Published var showsLogFilters = false
+
+    var isHidden: Bool { hideTab || showsLogFilters }
 
     func navigationHideTab() {
         inNavigationLink = true
