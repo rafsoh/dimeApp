@@ -27,7 +27,8 @@ import time
 
 BUNDLE_ID = "com.rafaelsoh.dime"
 GROUP = "group.com.rafaelsoh.dime"
-APP = os.path.abspath(sys.argv[1])
+# As macOS names it when it opens the app, so its copies are found too.
+APP = os.path.realpath(sys.argv[1])
 BINARY = os.path.join(APP, "Contents", "MacOS", "Dime")
 HOME = os.path.expanduser("~")
 STORE = os.path.join(HOME, "Library", "Group Containers", GROUP, "Main.sqlite")
