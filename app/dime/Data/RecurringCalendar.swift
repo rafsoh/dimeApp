@@ -68,6 +68,8 @@ struct RecurringCalendar: Equatable {
         var isOutside = false
 
         var id: Date { date }
+        /// "15", and nothing else, where one month runs into the next too.
+        var number: String { Calendar.current.component(.day, from: date).formatted() }
         var total: Double { RecurringCalendar.total(payments) }
         /// Without a rate for any of them there's no amount to give.
         var hasAmount: Bool { payments.contains { $0.amount != nil } }
@@ -83,6 +85,9 @@ struct RecurringCalendar: Equatable {
         let leading: Int
         let days: [Day]
         let total: Double
+
+        /// Something is due, but without a rate for any of it there's no amount to give. With nothing due, it's zero.
+        var lacksAmount: Bool { days.contains { !$0.payments.isEmpty } && !days.contains(where: \.hasAmount) }
 
         /// Rows of seven, with nil where there's no day.
         var weeks: [[Day?]] {
@@ -111,6 +116,11 @@ struct RecurringCalendar: Equatable {
     var paid: Double { Self.total(payments.filter(\.isPaid)) }
     /// Everything in the period, paid or not: the amount in its heading.
     var total: Double { Self.total(payments) }
+    /// What's been paid, the latest day first, and the largest first within a day.
+    var paidPayments: [RecurringPayment] {
+        let days = Dictionary(grouping: payments.filter(\.isPaid)) { Calendar.current.startOfDay(for: $0.date) }
+        return days.keys.sorted(by: >).flatMap { (days[$0] ?? []).sorted(by: Self.largestFirst) }
+    }
     var due: [RecurringPayment] { payments.filter { !$0.isPaid } }
     /// Nothing repeats, and nothing in the period did.
     var isEmpty: Bool { payments.isEmpty && upcoming.isEmpty }
@@ -118,13 +128,6 @@ struct RecurringCalendar: Equatable {
     func day(_ date: Date?) -> Day? {
         guard let date else { return nil }
         return sections.lazy.flatMap(\.days).first { $0.date == date }
-    }
-
-    /// What's listed under the calendar: what's left, then once it's all paid what comes next, and in a period gone by
-    /// what cost the most.
-    var highlights: [RecurringPayment] {
-        if isPast { return payments.sorted(by: Self.largestFirst) }
-        return due.isEmpty ? upcoming : due
     }
 
     static func total(_ payments: [RecurringPayment]) -> Double {
@@ -205,6 +208,11 @@ struct RecurringCalendar: Equatable {
         let first = calendar.date(from: calendar.dateComponents([.year, .month], from: month)) ?? month
         let holding = startDay >= 17 ? calendar.date(byAdding: .month, value: -1, to: first) ?? first : first
         return monthPeriodStart(inMonthOf: holding, startDay: startDay, calendar: calendar)
+    }
+
+    /// The start of the month period a date falls in.
+    static func monthStart(holding date: Date) -> Date {
+        calculateStartOfMonthPeriod(earliestDate: date, startOfMonthDay: monthStartDaySetting())
     }
 
     /// Every date a repeat falls on from `first` up to `end`.
@@ -307,7 +315,7 @@ extension RecurringCalendar {
 
     /// The month period holding a date.
     static func month(_ dataController: DataController, containing date: Date, now: Date = .now) -> RecurringCalendar {
-        let start = calculateStartOfMonthPeriod(earliestDate: date, startOfMonthDay: monthStartDaySetting())
+        let start = monthStart(holding: date)
         return make(dataController, kind: .month, interval: DateInterval(start: start, end: monthPeriodStart(after: start)), now: now)
     }
 }
@@ -334,15 +342,5 @@ extension RecurringPayment {
 
     var subtitle: String {
         cadence.isEmpty ? due : String(localized: "\(due) · \(cadence)")
-    }
-}
-
-extension RecurringCalendar {
-    /// "15", or "Dec 1" where the month changes in a calendar that runs across two.
-    static func label(_ day: Day, in section: Section, calendar: Calendar = .current) -> String {
-        let number = CachedFormatter.date(template: "d").string(from: day.date)
-        guard let first = section.days.first?.date, let last = section.days.last?.date, !calendar.isDate(first, equalTo: last, toGranularity: .month),
-              day.date == first || calendar.component(.day, from: day.date) == 1 else { return number }
-        return CachedFormatter.date(template: "dMMM").string(from: day.date)
     }
 }
