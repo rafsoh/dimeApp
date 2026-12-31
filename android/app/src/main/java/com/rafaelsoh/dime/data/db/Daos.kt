@@ -1,5 +1,7 @@
 package com.rafaelsoh.dime.data.db
 
+import com.rafaelsoh.dime.domain.canSplitRepeat
+import com.rafaelsoh.dime.domain.DeleteAction
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
@@ -187,7 +189,10 @@ abstract class DimeDao {
         val occurrences = repeating().groupBy { it.transferId ?: it.id }.values.flatMap { sources ->
             val source = sources.first()
             val repeat = source.repeat ?: return@flatMap emptyList()
-            Recurrence.due(source.date.atZone(zone).toLocalDate(), repeat, today).map { Occurrence(sources, it) }
+            val day = source.date.atZone(zone).toLocalDate()
+            // Its end date leaves nothing more to log.
+            if (Recurrence.next(day, repeat) == null) stopRepeating(source)
+            Recurrence.due(day, repeat, today).map { Occurrence(sources, it) }
         }.sortedBy { it.day }
         val latest = mutableMapOf<String, List<Transaction>>()
         val deferred = mutableSetOf<String>()
@@ -197,7 +202,9 @@ abstract class DimeDao {
             if (key in deferred) continue
             val transferId = sources.first().transferId?.let { newId() }
             val rows = sources.map { source ->
-                source.copy(id = newId(), date = day.atStartOfDay(zone).toInstant(), transferId = transferId, fromRepeat = true)
+                // The last payment doesn't repeat.
+                val repeat = source.repeat?.let { Recurrence.carriedTo(day, from = source.date.atZone(zone).toLocalDate(), it) }
+                source.copy(id = newId(), date = day.atStartOfDay(zone).toInstant(), transferId = transferId, repeat = repeat, fromRepeat = true)
             }
             val saved = if (transferId == null) {
                 save(rows.single())
@@ -208,7 +215,7 @@ abstract class DimeDao {
                 expense != null && income != null && saveTransfer(expense, income, converter, interestNote, zone)
             }
             if (saved) {
-                (latest.put(key, rows) ?: sources).forEach { save(it.copy(repeat = null)) }
+                (latest.put(key, rows) ?: sources).forEach { save(it.copy(repeat = null, fromRepeat = true)) }
                 logged += rows.size
             } else deferred += key
         }
@@ -216,13 +223,61 @@ abstract class DimeDao {
     }
 
     @Query("SELECT * FROM transactions WHERE repeat_unit IS NOT NULL")
-    protected abstract suspend fun repeating(): List<Transaction>
+    abstract suspend fun repeating(): List<Transaction>
 
     /** Stops a transaction repeating; for a transfer, both legs. */
     open suspend fun stopRepeating(transaction: Transaction) = stopRepeating(transaction.id, transaction.transferId)
 
-    @Query("UPDATE transactions SET repeat_unit = NULL, repeat_every = NULL WHERE id = :id OR transferId = :transferId")
+    @Query("UPDATE transactions SET repeat_unit = NULL, repeat_every = NULL, repeat_until = NULL, repeat_monthDay = NULL WHERE id = :id OR transferId = :transferId")
     protected abstract suspend fun stopRepeating(id: String, transferId: String?)
+
+    /**
+     * Adds the payment after this one ahead of time and moves the repeat to it, so either can change or be deleted
+     * without the other. Null when this was the last one, which then stops repeating.
+     */
+    @RoomTransaction
+    open suspend fun splitRepeat(transaction: Transaction, zone: ZoneId): Transaction? {
+        require(transaction.canSplitRepeat) { "Only an expense or income that repeats can be split" }
+        val repeat = transaction.repeat!!
+        val day = transaction.date.atZone(zone).toLocalDate()
+        val next = Recurrence.next(day, repeat)?.let {
+            transaction.copy(
+                id = newId(), date = it.atStartOfDay(zone).toInstant(),
+                repeat = Recurrence.carriedTo(it, from = day, repeat), fromRepeat = true,
+            )
+        }
+        if (next != null) save(next)
+        save(transaction.copy(repeat = null, fromRepeat = true))
+        return next
+    }
+
+    /**
+     * Saves [edit] to a payment, or with [upcoming] to the one after it, which leaves [transaction] as it is. With
+     * [onlyThis] the payments after that stay as they were.
+     */
+    @RoomTransaction
+    open suspend fun saveToRepeat(transaction: Transaction, upcoming: Boolean, onlyThis: Boolean, zone: ZoneId, edit: (Transaction) -> Transaction): Transaction {
+        var target = if (upcoming) splitRepeat(transaction, zone) ?: return transaction else transaction
+        if (onlyThis && target.canSplitRepeat) {
+            splitRepeat(target, zone)
+            target = target.copy(repeat = null, fromRepeat = true)
+        }
+        return edit(target).let { if (onlyThis) it.copy(repeat = null) else it }.also { saveToAccount(it) }
+    }
+
+    /** Deletes a payment of a repeat, or with [upcoming] the one after it, which hasn't been logged yet. */
+    @RoomTransaction
+    open suspend fun delete(transaction: Transaction, action: DeleteAction, upcoming: Boolean, zone: ZoneId) {
+        when {
+            action == DeleteAction.StopRepeat || (upcoming && action == DeleteAction.Delete) -> stopRepeating(transaction)
+            action == DeleteAction.Delete -> delete(transaction)
+            else -> {
+                val target = if (upcoming) splitRepeat(transaction, zone) ?: return else transaction
+                if (target.canSplitRepeat) splitRepeat(target, zone)
+                delete(target)
+            }
+        }
+    }
 
     // Categories
 

@@ -147,6 +147,7 @@ struct NumberPad: View {
                         .glassBackground(in: keyShape(size: proxy.size), tint: Color.DarkBackground, fallback: Color.DarkBackground)
                     }
                     .buttonStyle(NumPadKeyStyle())
+                    .accessibilityIdentifier("submit")
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)

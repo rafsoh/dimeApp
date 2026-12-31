@@ -63,7 +63,7 @@ class TabletScreenshotTest {
     private fun Log(options: LogOptions = LogOptions()) = Page(Tab.Log) {
         LogContent(
             logState(Samples.transactions + Samples.transfer, Samples.categories, Samples.accounts, options, null, Samples.NOW, Samples.ZONE),
-            onEdit = {}, onDelete = {}, onStopRepeating = {}, onTimeFrame = {}, onTotal = {},
+            onEdit = {}, onDelete = { _, _, _ -> }, onTimeFrame = {}, onTotal = {},
         )
     }
 
@@ -125,7 +125,7 @@ class TabletScreenshotTest {
     @Test @Config(qualifiers = "w320dp-h568dp-xhdpi") fun largeAmountsOnASmallPhone() = screenshot("small-log") {
         LogContent(
             logState(Samples.transactions.map { if (it.id == "T1") it.copy(amount = BigDecimal("1234567890.12")) else it }, Samples.categories, Samples.accounts, LogOptions(), null, Samples.NOW, Samples.ZONE),
-            onEdit = {}, onDelete = {}, onStopRepeating = {}, onTimeFrame = {}, onTotal = {},
+            onEdit = {}, onDelete = { _, _, _ -> }, onTimeFrame = {}, onTotal = {},
         )
     }
 }

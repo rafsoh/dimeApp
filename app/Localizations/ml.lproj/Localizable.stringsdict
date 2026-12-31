@@ -499,5 +499,37 @@
 			<string>അതിന്റെ %lld ചെലവുകൾ ലക്ഷ്യത്തിൽ നിന്നുള്ള ചെലവാകും: വിശകലനത്തിൽ ഇപ്പോഴും കണക്കാക്കും, പക്ഷേ ബജറ്റിൽ ഇല്ല. ഒന്നും ഇല്ലാതാക്കില്ല.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld പേയ്‌മെന്റ്</string>
+			<key>other</key>
+			<string>%lld പേയ്‌മെന്റുകൾ</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld ബാക്കി</string>
+			<key>other</key>
+			<string>%lld ബാക്കി</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

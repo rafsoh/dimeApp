@@ -439,5 +439,33 @@
 			<string>%lld件の支出は目標からの支出になり、分析には含まれますが予算には含まれなくなります。何も削除されません。</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>支払い%lld回</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>残り%lld回</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

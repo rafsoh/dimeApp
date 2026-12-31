@@ -499,5 +499,37 @@
 			<string>त्याचे %lld खर्च उद्दिष्टातून खर्च होतात: विश्लेषणात अजूनही मोजले जातात, पण बजेटमध्ये नाही. काहीही हटवले जात नाही.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld पेमेंट</string>
+			<key>other</key>
+			<string>%lld पेमेंट</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld बाकी</string>
+			<key>other</key>
+			<string>%lld बाकी</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

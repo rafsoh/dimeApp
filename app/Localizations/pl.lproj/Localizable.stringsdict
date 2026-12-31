@@ -619,5 +619,45 @@
 			<string>Jego wydatki (%lld) stają się wydatkami z celu: nadal liczą się w Analizach, ale już nie do budżetów. Nic nie zostanie usunięte.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld płatność</string>
+			<key>few</key>
+			<string>%lld płatności</string>
+			<key>many</key>
+			<string>%lld płatności</string>
+			<key>other</key>
+			<string>%lld płatności</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>pozostała %lld</string>
+			<key>few</key>
+			<string>pozostały %lld</string>
+			<key>many</key>
+			<string>pozostało %lld</string>
+			<key>other</key>
+			<string>pozostało %lld</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

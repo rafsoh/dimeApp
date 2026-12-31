@@ -1,5 +1,6 @@
 package com.rafaelsoh.dime.data.db
 
+import java.time.LocalDate
 import androidx.room.TypeConverter
 import java.math.BigDecimal
 import java.time.Instant
@@ -7,6 +8,9 @@ import java.time.Instant
 class Converters {
     @TypeConverter fun instant(value: Long?): Instant? = value?.let(Instant::ofEpochMilli)
     @TypeConverter fun epochMillis(value: Instant?): Long? = value?.toEpochMilli()
+
+    @TypeConverter fun day(value: Long?): LocalDate? = value?.let(LocalDate::ofEpochDay)
+    @TypeConverter fun epochDay(value: LocalDate?): Long? = value?.toEpochDay()
 
     // Exact decimal text; SQLite would round a REAL. Normalised, so 5.9 and 5.90 are one value.
     @TypeConverter fun decimal(value: String?): BigDecimal? = value?.let { BigDecimal(it).normalized() }

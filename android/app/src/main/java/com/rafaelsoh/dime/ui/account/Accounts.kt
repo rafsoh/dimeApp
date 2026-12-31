@@ -1,5 +1,7 @@
 package com.rafaelsoh.dime.ui.account
 
+import com.rafaelsoh.dime.domain.isTransfer
+import com.rafaelsoh.dime.domain.RepeatNote
 import androidx.annotation.DrawableRes
 import com.rafaelsoh.dime.ui.rememberTick
 import androidx.activity.compose.BackHandler
@@ -524,6 +526,8 @@ fun AccountsContent(
     adjusting?.let { BalanceAdjustmentSheet(it, onDismiss = { adjusting = null }) }
     if (choosingCurrency) CurrencyPickerSheet(balances.mainCurrency, emptyList(), onSelect = actions::setMainCurrency, onDismiss = { choosingCurrency = false })
     deleting?.let { account ->
+        val dao = dimeApp().dao
+        val repeats by produceState(false, account.id) { value = dao.repeating().any { it.accountId == account.id && !it.isTransfer } }
         ConfirmationSheet(
             title = t("Delete '%@'?", account.name),
             message = t("Its transactions and Quick Add templates move to %@. Its transfers with %@ are deleted, since both sides would be %@.", main.name, main.name, main.name) +
@@ -535,7 +539,7 @@ fun AccountsContent(
                         1 -> " " + t("The %@ that was already in it is no longer counted.", amount)
                         else -> " " + t("The %@ already owed on it is no longer counted.", amount)
                     }
-                },
+                } + if (repeats) " " + RepeatNote.repeatsContinue else "",
             onConfirm = {
                 deleting = null
                 actions.delete(account)

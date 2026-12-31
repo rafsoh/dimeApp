@@ -620,5 +620,45 @@
 			<string>Його витрати (%lld) стануть витратами з цілі: вони й далі враховуються в Аналітиці, але вже не входять у бюджети. Нічого не видаляється.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld платіж</string>
+			<key>few</key>
+			<string>%lld платежі</string>
+			<key>many</key>
+			<string>%lld платежів</string>
+			<key>other</key>
+			<string>%lld платежу</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>залишився %lld</string>
+			<key>few</key>
+			<string>залишилося %lld</string>
+			<key>many</key>
+			<string>залишилося %lld</string>
+			<key>other</key>
+			<string>залишилося %lld</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

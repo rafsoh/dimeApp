@@ -101,7 +101,7 @@ data class RecurringCharge(val transaction: Transaction, val next: LocalDate, va
     /** What's still to be charged in [start, end); occurrences already logged are in the period's transactions. */
     fun total(start: LocalDate, end: LocalDate): BigDecimal {
         val repeat = transaction.repeat ?: return BigDecimal.ZERO
-        return generateSequence(next) { Recurrence.next(it, repeat) }
+        return (sequenceOf(next) + Recurrence.after(next, repeat))
             .takeWhile { it.isBefore(end) }
             .filter { !it.isBefore(start) }
             .fold(BigDecimal.ZERO) { total, _ -> total + (amount ?: BigDecimal.ZERO) }
@@ -424,7 +424,7 @@ internal fun List<LocalDate>.indexAt(day: LocalDate): Int = binarySearch(day).le
 /** [transaction] at its next occurrence after [now], converted at the latest rate. */
 internal fun recurringCharge(transaction: Transaction, converter: CurrencyConverter, now: Instant, zone: ZoneId): RecurringCharge {
     val day = transaction.date.atZone(zone).toLocalDate()
-    val next = if (transaction.date > now) day else Recurrence.next(day, transaction.repeat!!)
+    val next = if (transaction.date > now) day else Recurrence.next(day, transaction.repeat!!) ?: day
     return RecurringCharge(transaction, next, converter.convert(transaction.amount, transaction.currency, next.atStartOfDay(zone).toInstant()))
 }
 

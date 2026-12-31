@@ -619,5 +619,45 @@
 			<string>%lld ההוצאות שלו הופכות להוצאות מהיעד: הן עדיין נספרות בתובנות, אבל כבר לא בתקציבים. שום דבר לא נמחק.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>תשלום %lld</string>
+			<key>two</key>
+			<string>שני תשלומים</string>
+			<key>many</key>
+			<string>%lld תשלומים</string>
+			<key>other</key>
+			<string>%lld תשלומים</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>נותר %lld</string>
+			<key>two</key>
+			<string>נותרו שניים</string>
+			<key>many</key>
+			<string>נותרו %lld</string>
+			<key>other</key>
+			<string>נותרו %lld</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

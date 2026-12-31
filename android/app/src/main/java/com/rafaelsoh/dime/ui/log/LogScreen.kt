@@ -1,5 +1,11 @@
 package com.rafaelsoh.dime.ui.log
 
+import com.rafaelsoh.dime.ui.components.DeleteTransactionSheet
+import com.rafaelsoh.dime.domain.repeatRole
+import com.rafaelsoh.dime.domain.paymentsLeft
+import com.rafaelsoh.dime.domain.isNextPayment
+import com.rafaelsoh.dime.domain.RepeatNote
+import com.rafaelsoh.dime.domain.DeleteAction
 import com.rafaelsoh.dime.ui.components.FirstThatFits
 import com.rafaelsoh.dime.ui.components.DimeSheet
 import com.rafaelsoh.dime.ui.account.BalanceAdjustmentSheet
@@ -143,15 +149,15 @@ import java.util.TimeZone
 
 /** The Log tab (iOS `LogView`). [onEdit] opens a transaction, by id, for editing. */
 @Composable
-fun LogScreen(onEdit: (String) -> Unit, startsSearching: Boolean = false) {
+fun LogScreen(onEdit: (String) -> Unit, onEditNext: (String) -> Unit = onEdit, startsSearching: Boolean = false) {
     val app = dimeApp()
     val viewModel = viewModel { LogViewModel(app.dao, app.settings, app.exchangeRates) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     LogContent(
         state = state,
         onEdit = onEdit,
-        onDelete = { viewModel.delete(it) },
-        onStopRepeating = { viewModel.stopRepeating(it) },
+        onEditNext = onEditNext,
+        onDelete = viewModel::delete,
         onTimeFrame = { viewModel.setTimeFrame(it) },
         onTotal = { viewModel.setTotal(it) },
         onSearch = viewModel::search,
@@ -161,8 +167,11 @@ fun LogScreen(onEdit: (String) -> Unit, startsSearching: Boolean = false) {
     )
 }
 
-/** A deletion waiting for the person to confirm it; [stopsRepeating] for an upcoming repeat that's already logged. */
-internal data class Deletion(val transaction: Transaction, val title: String, val stopsRepeating: Boolean)
+/**
+ * A deletion waiting for the person to confirm it. [upcoming] for the next payment of a repeat, after [transaction],
+ * which is logged already. [stopsOnly] for Stop Recurring, which deletes nothing.
+ */
+internal data class Deletion(val transaction: Transaction, val title: String, val upcoming: Boolean, val stopsOnly: Boolean = false)
 
 /**
  * The log under iOS's header: search, the filter's tag, and the filter menu. Searching swaps the list for the search's
@@ -173,16 +182,19 @@ internal data class Deletion(val transaction: Transaction, val title: String, va
 fun LogContent(
     state: LogState,
     onEdit: (String) -> Unit,
-    onDelete: (Transaction) -> Unit,
-    onStopRepeating: (Transaction) -> Unit,
+    onDelete: (Transaction, DeleteAction, upcoming: Boolean) -> Unit,
     onTimeFrame: (LogTimeFrame) -> Unit,
     onTotal: (LogTotal) -> Unit,
+    /** Edits the payment after one that's logged already, from the upcoming section. */
+    onEditNext: (String) -> Unit = onEdit,
     onSearch: (String) -> Unit = {},
     onFilter: ((LogFilter) -> LogFilter) -> Unit = {},
     onSaveAccount: (Account) -> Unit = {},
     startsSearching: Boolean = false,
 ) {
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    // Picked in the upcoming section, where a row is the payment after one that's logged already.
+    var selectedNext by rememberSaveable { mutableStateOf(false) }
     var deletion by remember { mutableStateOf<Deletion?>(null) }
     BoxWithConstraints(Modifier.fillMaxSize().background(Dime.colors.primaryBackground)) {
         // iOS `LogSplitView`: on a wide screen a tap shows a transaction beside the log rather than opening it.
@@ -190,25 +202,33 @@ fun LogContent(
         Row {
             Box(Modifier.weight(1f)) {
                 LogPane(
-                    state, if (split) { id -> selected = id } else onEdit, onEdit, selected.takeIf { split }, { deletion = it },
-                    onDelete, onStopRepeating, onTimeFrame, onTotal, onSearch, onFilter, onSaveAccount, startsSearching,
+                    state,
+                    { id, next -> if (split) { selected = id; selectedNext = next } else if (next) onEditNext(id) else onEdit(id) },
+                    { id, next -> if (next) onEditNext(id) else onEdit(id) },
+                    selected.takeIf { split }, { deletion = it },
+                    { onDelete(it, DeleteAction.Delete, false) }, onTimeFrame, onTotal, onSearch, onFilter, onSaveAccount, startsSearching,
                 )
             }
             if (split) {
                 Box(Modifier.fillMaxHeight().width(1.dp).background(Dime.colors.outline))
-                LogDetailPane(state, selected?.let(state::transaction), onEdit, { deletion = it }, Modifier.width(if (this@BoxWithConstraints.maxWidth >= 900.dp) 400.dp else 320.dp))
+                LogDetailPane(state, selected?.let(state::transaction), if (selectedNext) onEditNext else onEdit, { deletion = it }, upcoming = selectedNext, modifier = Modifier.width(if (this@BoxWithConstraints.maxWidth >= 900.dp) 400.dp else 320.dp))
             }
         }
     }
     deletion?.let {
-        ConfirmationSheet(
-            title = if (it.stopsRepeating) "Stop Recurring?" else t("Delete '%@'?", it.title),
-            message = if (it.stopsRepeating) "The transaction will no longer be automatically logged." else t("This action cannot be undone."),
-            destructiveTitle = if (it.stopsRepeating) "Confirm" else t("Delete"),
-            onConfirm = {
-                deletion = null
-                if (it.stopsRepeating) onStopRepeating(it.transaction) else onDelete(it.transaction)
-            },
+        val act = { action: DeleteAction ->
+            deletion = null
+            onDelete(it.transaction, action, it.upcoming)
+        }
+        if (it.stopsOnly) ConfirmationSheet(
+            title = t("Stop Recurring?"), message = RepeatNote.laterPaymentsStop, destructiveTitle = t("Stop Recurring"),
+            onConfirm = { act(DeleteAction.StopRepeat) }, onDismiss = { deletion = null },
+        ) else DeleteTransactionSheet(
+            title = t("Delete '%@'?", it.title),
+            role = it.transaction.repeatRole(state.repeating, state.now, state.zone, it.upcoming),
+            transfer = it.transaction.isTransfer,
+            upcoming = it.upcoming,
+            onAction = act,
             onDismiss = { deletion = null },
         )
     }
@@ -218,12 +238,11 @@ fun LogContent(
 @Composable
 private fun LogPane(
     state: LogState,
-    onOpen: (String) -> Unit,
-    onEdit: (String) -> Unit,
+    onOpen: (String, Boolean) -> Unit,
+    onEdit: (String, Boolean) -> Unit,
     selected: String?,
     onAskDelete: (Deletion) -> Unit,
     onDelete: (Transaction) -> Unit,
-    onStopRepeating: (Transaction) -> Unit,
     onTimeFrame: (LogTimeFrame) -> Unit,
     onTotal: (LogTotal) -> Unit,
     onSearch: (String) -> Unit,
@@ -259,7 +278,7 @@ private fun LogPane(
         if (!state.loaded) return@Box
 
         // The tap changes with the width, so it isn't remembered.
-        val actions = RowActions(onOpen, onEdit, onDelete, onStopRepeating, onAskDelete, selected)
+        val actions = RowActions(onOpen, onEdit, onDelete, onAskDelete, selected)
         val cards = AccountCardActions(
             adjust = { adjusting = it },
             filter = { account -> onFilter { it.copy(type = LogFilterType.Account, accountId = account.id) } },
@@ -808,10 +827,10 @@ private val HEADER_HEIGHT: Dp = 20.dp + 44.dp
 
 /** What a row's long press, swipe and confirmation do. */
 private class RowActions(
-    val onOpen: (String) -> Unit,
-    val onEdit: (String) -> Unit,
+    /** With whether it's for the payment after this one. */
+    val onOpen: (String, Boolean) -> Unit,
+    val onEdit: (String, Boolean) -> Unit,
     val onDelete: (Transaction) -> Unit,
-    val onStopRepeating: (Transaction) -> Unit,
     val ask: (Deletion) -> Unit,
     val selected: String?,
 )
@@ -847,11 +866,15 @@ private fun LazyItemScope.LogRow(
         transaction.isTransfer -> if (transaction.note.isNotBlank() && transferTitle != null) " · $transferTitle" else ""
         state.showsAccountNames -> " · " + state.accountNames[transaction.accountId].orEmpty()
         else -> ""
+    } + if (!future) "" else when (val left = transaction.paymentsLeft(state.now, state.zone)) {
+        null -> ""
+        0, 1 -> " · " + t("Last payment")
+        else -> " · " + t("%lld left", left)
     }
 
-    // An upcoming repeat whose last occurrence is already logged stops repeating rather than being deleted.
-    val stopsRepeating = future && transaction.repeat != null && transaction.date < state.now
-    val delete = { actions.ask(Deletion(transaction, title, stopsRepeating)) }
+    // An upcoming repeat whose last occurrence is already logged: changes are for the next one, and that one stays.
+    val next = future && transaction.isNextPayment(state.now)
+    val delete = { actions.ask(Deletion(transaction, title, next)) }
 
     TransactionRow(
         title = title,
@@ -868,18 +891,16 @@ private fun LazyItemScope.LogRow(
         icon = { CategoryIcon(category, transaction.income, transfer = transaction.isTransfer, adjustment = transaction.isBalanceAdjustment, future = future) },
         future = future,
         repeating = transaction.repeat != null,
-        onClick = { actions.onOpen(transaction.id) },
+        onClick = { actions.onOpen(transaction.id, next) },
         actions = buildList {
-            if (transaction.repeat != null) add(RowAction("Stop Recurring") { actions.onStopRepeating(transaction) })
-            add(RowAction(t("Edit")) { actions.onEdit(transaction.id) })
-            if (!stopsRepeating) add(RowAction(t("Delete"), delete))
+            // One that's still to come is deleted instead, which asks whether to stop.
+            if (transaction.isNextPayment(state.now)) add(RowAction(t("Stop Recurring")) { actions.ask(Deletion(transaction, title, next, stopsOnly = true)) })
+            add(RowAction(t("Edit")) { actions.onEdit(transaction.id, next) })
+            add(RowAction(t("Delete"), delete))
         },
         onSwipeDelete = { confirmed ->
-            when {
-                !confirmed -> delete()
-                stopsRepeating -> actions.onStopRepeating(transaction)
-                else -> actions.onDelete(transaction)
-            }
+            // Any payment of a repeat asks first, or says what happens to the others.
+            if (confirmed && transaction.repeat == null && !transaction.fromRepeat) actions.onDelete(transaction) else delete()
         },
         modifier = Modifier.animateItem().padding(horizontal = 20.dp)
             .then(if (transaction.id == actions.selected) Modifier.background(colors.settings, RoundedCornerShape(14.dp)) else Modifier),

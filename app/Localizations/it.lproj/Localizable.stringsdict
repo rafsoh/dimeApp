@@ -499,5 +499,37 @@
 			<string>Le sue %lld spese diventano spese dall’obiettivo: contano ancora in Analisi, ma non più nei tuoi budget. Non viene eliminato nulla.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld pagamento</string>
+			<key>other</key>
+			<string>%lld pagamenti</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld rimasto</string>
+			<key>other</key>
+			<string>%lld rimasti</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -1804,6 +1804,10 @@ private struct DeleteAccountSheet: View {
                 }
             }
 
+            if transactions.contains(where: { $0.recurringType > 0 }) {
+                detail(LocalizedStringKey(deleting ? RepeatNote.repeatsStop : RepeatNote.repeatsContinue))
+            }
+
             // Only after converting a goal or debt: nothing else sets a starting balance on an everyday account.
             if abs(account.startingBalance) >= 0.005 {
                 let amount = BudgetFormatter.current.inCurrency(of: account).money(abs(account.startingBalance))

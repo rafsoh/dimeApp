@@ -526,6 +526,10 @@ struct DeleteAccountSheet: View {
                         .frame(maxWidth: .infinity, minHeight: 32, alignment: .topLeading)
                 }
             }
+            if let repeatNote = repeatNote(transactions) {
+                Text(verbatim: repeatNote).dmText(.detail).foregroundStyle(DM.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack(spacing: 8) {
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
@@ -572,6 +576,13 @@ struct DeleteAccountSheet: View {
         if hasTemplates { return String(localized: "What should happen to this account’s transactions and Quick Add templates?") }
         if count == 1 { return String(localized: "This account has 1 transaction. What should happen to it?") }
         return String(localized: "This account has \(count) transactions. What should happen to them?")
+    }
+
+    /// What happens to those that repeat. Payments into a goal or debt go with it.
+    private func repeatNote(_ transactions: [Transaction]) -> String? {
+        let repeating = transactions.filter { $0.recurringType > 0 && (!isSavings || $0.isTransfer) }
+        guard !repeating.isEmpty else { return nil }
+        return isSavings || deletesContents ? RepeatNote.repeatsStop : RepeatNote.repeatsContinue
     }
 
     private func transferNote(_ transactions: [Transaction]) -> String {

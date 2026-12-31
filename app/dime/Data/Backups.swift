@@ -44,12 +44,13 @@ struct RestoreResult {
 private struct BackupFile: Codable {
     // 2 added Transaction.currencyCode. 3 added accounts, transfers and budget account scopes. 4 added
     // Account.currencyCode. 5 added category groups and their budgets. A backup without groups is still written as
-    // 4, so a version from before groups can restore it.
-    static let currentVersion = 5
+    // 4, so a version from before groups can restore it. 6 added when a repeat ends; an earlier version would repeat
+    // it forever, so only a backup with one is written as 6.
+    static let currentVersion = 6
 
     /// The version a file is written as: the lowest that holds everything in it.
-    static func version(hasGroups: Bool) -> Int {
-        hasGroups ? 5 : 4
+    static func version(hasGroups: Bool, hasRepeatEnds: Bool) -> Int {
+        hasRepeatEnds ? 6 : (hasGroups ? 5 : 4)
     }
 
     var version = BackupFile.currentVersion
@@ -145,6 +146,9 @@ private struct TransactionRecord: Codable {
     var transferID: UUID?
     /// The payment a debt's interest was logged with.
     var splitID: UUID?
+    /// When a repeat stops, and the day of the month it keeps to. Nil for neither, as in older backups.
+    var recurrenceEnd: Date?
+    var recurrenceDay: Int16?
 
     // Matches transactions from versions that didn't assign ids. Leaves out the currency so backups
     // written before it existed still match.
@@ -273,7 +277,7 @@ struct BackupStore {
                 CategoryRecord(ref: Self.reference(for: $0), id: $0.id, name: $0.name, emoji: $0.emoji, colour: $0.colour, income: $0.income, order: $0.order, dateCreated: $0.dateCreated)
             },
             transactions: transactions.map {
-                TransactionRecord(id: $0.id, note: $0.note, amount: $0.amount, date: $0.date, day: $0.day, month: $0.month, income: $0.income, onceRecurring: $0.onceRecurring, recurringType: $0.recurringType, recurringCoefficient: $0.recurringCoefficient, categoryRef: $0.category.map(Self.reference(for:)), currencyCode: $0.currencyCode, accountRef: $0.account?.key, transferID: $0.transferID, splitID: $0.splitID)
+                TransactionRecord(id: $0.id, note: $0.note, amount: $0.amount, date: $0.date, day: $0.day, month: $0.month, income: $0.income, onceRecurring: $0.onceRecurring, recurringType: $0.recurringType, recurringCoefficient: $0.recurringCoefficient, categoryRef: $0.category.map(Self.reference(for:)), currencyCode: $0.currencyCode, accountRef: $0.account?.key, transferID: $0.transferID, splitID: $0.splitID, recurrenceEnd: $0.recurrenceEnd, recurrenceDay: $0.recurrenceDay > 0 ? $0.recurrenceDay : nil)
             },
             budgets: budgets.map {
                 BudgetRecord(id: $0.id, amount: $0.amount, dateCreated: $0.dateCreated, green: $0.green, startDate: $0.startDate, type: $0.type, categoryRef: $0.category.map(Self.reference(for:)), rolloverEnabled: $0.rolloverEnabled, rolloverAnchor: $0.rolloverAnchor, rolloverBalance: $0.rolloverBalance, accountScope: $0.accountScope)
@@ -305,7 +309,7 @@ struct BackupStore {
                 return GroupRecord(id: group.id, name: group.name, colour: group.colour, income: group.income, dateCreated: group.dateCreated, memberRefs: memberRefs, budget: budget)
             }
         }
-        file.version = BackupFile.version(hasGroups: file.groups?.isEmpty == false)
+        file.version = BackupFile.version(hasGroups: file.groups?.isEmpty == false, hasRepeatEnds: file.transactions.contains { $0.recurrenceEnd != nil })
 
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let url = directory.appendingPathComponent("backup-\(Int(date.timeIntervalSince1970))-\(transactions.count).json")
@@ -480,12 +484,14 @@ struct BackupStore {
             transaction.onceRecurring = record.onceRecurring
             transaction.recurringType = record.recurringType
             transaction.recurringCoefficient = record.recurringCoefficient
+            transaction.recurrenceEnd = record.recurrenceEnd
+            transaction.recurrenceDay = record.recurrenceDay ?? 0
             transaction.category = record.categoryRef.flatMap { categoriesByRef[$0] }
             transaction.account = record.accountRef.flatMap { accountsByRef[$0] }
             transaction.transferID = record.transferID
             transaction.splitID = record.splitID
             if Self.isScheduleDue(transaction, asOf: now) {
-                transaction.recurringType = 0
+                transaction.clearRecurrence()
                 result.stoppedRepeating += 1
             }
             result.transactions += 1
@@ -771,7 +777,7 @@ extension BackupStore {
                 CategoryRecord(ref: reference(object), id: object.snapshotUUID("id"), name: object.snapshotString("name"), emoji: object.snapshotString("emoji"), colour: object.snapshotString("colour"), income: object.snapshotNumber("income")?.boolValue ?? false, order: object.snapshotNumber("order")?.int64Value ?? 0, dateCreated: object.snapshotDate("dateCreated"))
             },
             transactions: transactions.map { (object: NSManagedObject) -> TransactionRecord in
-                TransactionRecord(id: object.snapshotUUID("id"), note: object.snapshotString("note"), amount: object.snapshotNumber("amount")?.doubleValue ?? 0, date: object.snapshotDate("date"), day: object.snapshotDate("day"), month: object.snapshotDate("month"), income: object.snapshotNumber("income")?.boolValue ?? false, onceRecurring: object.snapshotNumber("onceRecurring")?.boolValue ?? false, recurringType: object.snapshotNumber("recurringType")?.int16Value ?? 0, recurringCoefficient: object.snapshotNumber("recurringCoefficient")?.int16Value ?? 0, categoryRef: object.snapshotRelated("category").map(reference), currencyCode: object.snapshotString("currencyCode"), accountRef: object.snapshotRelated("account").map(reference), transferID: object.snapshotUUID("transferID"), splitID: object.snapshotUUID("splitID"))
+                TransactionRecord(id: object.snapshotUUID("id"), note: object.snapshotString("note"), amount: object.snapshotNumber("amount")?.doubleValue ?? 0, date: object.snapshotDate("date"), day: object.snapshotDate("day"), month: object.snapshotDate("month"), income: object.snapshotNumber("income")?.boolValue ?? false, onceRecurring: object.snapshotNumber("onceRecurring")?.boolValue ?? false, recurringType: object.snapshotNumber("recurringType")?.int16Value ?? 0, recurringCoefficient: object.snapshotNumber("recurringCoefficient")?.int16Value ?? 0, categoryRef: object.snapshotRelated("category").map(reference), currencyCode: object.snapshotString("currencyCode"), accountRef: object.snapshotRelated("account").map(reference), transferID: object.snapshotUUID("transferID"), splitID: object.snapshotUUID("splitID"), recurrenceEnd: object.snapshotDate("recurrenceEnd"), recurrenceDay: object.snapshotNumber("recurrenceDay").flatMap { $0.int16Value > 0 ? $0.int16Value : nil })
             },
             budgets: budgets.map { (object: NSManagedObject) -> BudgetRecord in
                 BudgetRecord(id: object.snapshotUUID("id"), amount: object.snapshotNumber("amount")?.doubleValue ?? 0, dateCreated: object.snapshotDate("dateCreated"), green: object.snapshotNumber("green")?.boolValue ?? false, startDate: object.snapshotDate("startDate"), type: object.snapshotNumber("type")?.int16Value ?? 0, categoryRef: object.snapshotRelated("category").map(reference), rolloverEnabled: object.snapshotNumber("rolloverEnabled")?.boolValue, rolloverAnchor: object.snapshotDate("rolloverAnchor"), rolloverBalance: object.snapshotNumber("rolloverBalance")?.doubleValue, accountScope: object.snapshotString("accountScope"))
@@ -807,7 +813,7 @@ extension BackupStore {
                 return GroupRecord(id: object.snapshotUUID("id"), name: object.snapshotString("name"), colour: object.snapshotString("colour"), income: object.snapshotNumber("income")?.boolValue ?? false, dateCreated: object.snapshotDate("dateCreated"), memberRefs: memberRefs, budget: budget)
             }
         }
-        file.version = BackupFile.version(hasGroups: file.groups?.isEmpty == false)
+        file.version = BackupFile.version(hasGroups: file.groups?.isEmpty == false, hasRepeatEnds: file.transactions.contains { $0.recurrenceEnd != nil })
         return file
     }
 }

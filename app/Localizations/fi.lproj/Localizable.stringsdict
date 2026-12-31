@@ -499,5 +499,37 @@
 			<string>Sen %lld menoa muuttuu tavoitteesta käytetyiksi: ne näkyvät yhä Katsauksissa, mutta eivät enää budjeteissa. Mitään ei poisteta.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld maksu</string>
+			<key>other</key>
+			<string>%lld maksua</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld jäljellä</string>
+			<key>other</key>
+			<string>%lld jäljellä</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

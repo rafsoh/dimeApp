@@ -173,8 +173,11 @@ extension MacModel {
     }
 
     /// Opens a transaction for editing: in place when the Log shows it, in a sheet from anywhere else.
-    func edit(_ transaction: Transaction) {
-        if page == .log, openMainWindows > 0, logOrder.contains(transaction.objectID) {
+    /// `upcoming` is for the next payment of one that's logged already, which opens on its own.
+    func edit(_ transaction: Transaction, upcoming: Bool = false) {
+        if upcoming {
+            startNew(EditorRequest(editing: transaction.objectID, upcoming: true))
+        } else if page == .log, openMainWindows > 0, logOrder.contains(transaction.objectID) {
             openRequest = transaction.objectID
         } else {
             startNew(EditorRequest(editing: transaction.objectID))
@@ -832,6 +835,9 @@ private struct UpcomingRow: View {
     @EnvironmentObject private var model: MacModel
     @DMMetric private var height = DM.row
 
+    /// The next payment of one that's logged already, which is what `item.transaction` is.
+    private var isNextPayment: Bool { item.transaction.recurringType > 0 && item.transaction.wrappedDate <= .now }
+
     var body: some View {
         let transaction = item.transaction
         HStack(spacing: LogColumns.gap) {
@@ -849,10 +855,9 @@ private struct UpcomingRow: View {
         .frame(height: height)
         .rowBackground()
         .contentShape(Rectangle())
-        .onTapGesture(count: 2) { if TransactionForm.canEdit(transaction) { model.edit(transaction) } }
-        // What's listed is the next time of one that was logged already: deleting that would take away the past, so there's
-        // Stop Recurring instead, as on the iPhone.
-        .contextMenu { TransactionMenu(transactions: [transaction], canDelete: transaction.recurringType == 0 || transaction.wrappedDate > .now) }
+        .onTapGesture(count: 2) { if TransactionForm.canEdit(transaction) { model.edit(transaction, upcoming: isNextPayment) } }
+        // What's listed is the next time of one that was logged already, so changes here leave that one alone.
+        .contextMenu { TransactionMenu(transactions: [transaction], isNextPayment: isNextPayment) }
         .accessibilityElement(children: .combine)
     }
 }
@@ -1117,6 +1122,13 @@ private struct OpenTransactionRow: View {
                 }
             }
             .padding(.leading, DM.tile + 12)
+            if let note = form.repeatNote {
+                Text(verbatim: note).dmText(.detail).foregroundStyle(DM.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, DM.tile + 12)
+                    .padding(.top, 4)
+                    .accessibilityIdentifier("repeatNote")
+            }
         }
         .padding(.horizontal, DM.rowInset)
         .padding(.bottom, DM.rowInset)
@@ -1230,7 +1242,7 @@ private struct OpenTransactionRow: View {
 
     @ViewBuilder private var momentChips: some View {
         DateChip(date: $form.draft.date)
-        RepeatChip(type: $form.draft.repeatType, every: $form.draft.repeatEvery)
+        RepeatChip(type: $form.draft.repeatType, every: $form.draft.repeatEvery, end: $form.draft.repeatEnd, start: form.draft.date)
     }
 
     @ViewBuilder private var conversion: some View {
@@ -1421,7 +1433,8 @@ struct TransactionMenu: View {
     @Environment(\.undoManager) private var undoManager
     /// The menu bar's copy has no window of its own: it acts on the front window's undo stack.
     var inMenuBar = false
-    var canDelete = true
+    /// In Upcoming, for the payment after this one: what's logged already stays as it is.
+    var isNextPayment = false
 
     /// The menu bar's shortcuts reach here from every window. With Settings or a sheet in front, the rows behind it are
     /// left alone.
@@ -1439,7 +1452,7 @@ struct TransactionMenu: View {
         ForEach(categories, id: \.objectID) { category in
             Toggle(isOn: Binding(
                 get: { transactions.allSatisfy { $0.category?.objectID == category.objectID } },
-                set: { _ in act { model.setCategory(category, of: transactions, undoManager: undo) } })) {
+                set: { _ in act { model.setCategory(category, of: transactions, upcoming: isNextPayment, undoManager: undo) } })) {
                 Text("\(category.wrappedEmoji)  \(category.wrappedName)")
             }
         }
@@ -1447,7 +1460,7 @@ struct TransactionMenu: View {
 
     var body: some View {
         let categories = model.sharedCategories(for: transactions)
-        Button { if let single { act { model.edit(single) } } } label: {
+        Button { if let single { act { model.edit(single, upcoming: isNextPayment) } } } label: {
             Label("Edit", systemImage: "pencil")
         }
         .disabled(single.map { !TransactionForm.canEdit($0) } ?? true)
@@ -1461,11 +1474,13 @@ struct TransactionMenu: View {
         }
         .disabled(single == nil || single?.isTransfer == true || !model.data.canAddQuickAddTemplate)
         // Only where there's a repeat to stop. The menu bar's copy keeps its items, so it's dimmed there instead.
-        if inMenuBar || (single?.recurringType ?? 0) > 0 {
+        // One that's still to come is deleted instead, which asks whether to stop.
+        let canStop = single.map { $0.recurringType > 0 && $0.wrappedDate <= .now } ?? false
+        if inMenuBar || canStop {
             Button { if let single { act { model.stopRecurring(single, undoManager: undo) } } } label: {
                 Label("Stop Recurring", systemImage: "xmark")
             }
-            .disabled((single?.recurringType ?? 0) == 0)
+            .disabled(!canStop)
         }
         Divider()
         Menu {
@@ -1486,7 +1501,7 @@ struct TransactionMenu: View {
             ForEach(model.everydayChoices, id: \.key) { account in
                 Toggle(isOn: Binding(
                     get: { transactions.allSatisfy { $0.accountChoice.key == account.key } },
-                    set: { _ in act { model.setAccount(account, of: transactions, undoManager: undo) } })) {
+                    set: { _ in act { model.setAccount(account, of: transactions, upcoming: isNextPayment, undoManager: undo) } })) {
                     Text(verbatim: account.name)
                 }
             }
@@ -1494,10 +1509,8 @@ struct TransactionMenu: View {
             Label("Account", systemImage: "creditcard")
         }
         .disabled(!model.canMove(transactions))
-        if canDelete {
-            Divider()
-            deleteButton
-        }
+        Divider()
+        deleteButton
     }
 
     private var deleteButton: some View {
@@ -1506,7 +1519,13 @@ struct TransactionMenu: View {
             if inMenuBar, NSApp.keyWindow?.firstResponder is NSText {
                 NSApp.sendAction(#selector(NSResponder.deleteToBeginningOfLine(_:)), to: nil, from: nil)
             } else {
-                act { model.delete(transactions, undoManager: undo) }
+                act {
+                    if isNextPayment, let single {
+                        model.deleteNextPayment(of: single, undoManager: undo)
+                    } else {
+                        model.delete(transactions, undoManager: undo)
+                    }
+                }
             }
         } label: {
             Label(transactions.count > 1 ? "Delete \(transactions.count) Transactions" : "Delete", systemImage: "trash")

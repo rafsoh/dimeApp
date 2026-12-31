@@ -15,7 +15,7 @@ fun chargesToAnnounce(transactions: List<Transaction>, today: LocalDate, leadDay
         if (transaction.income || transaction.isTransfer) return@filter false
         val logged = transaction.date.atZone(zone).toLocalDate()
         // One still to come is a charge itself; one already logged comes round again after its date.
-        val first = if (logged.isAfter(today)) logged else Recurrence.next(logged, repeat)
-        generateSequence(first) { Recurrence.next(it, repeat) }.first { !it.isBefore(day) } == day
+        val dates = if (logged.isAfter(today)) sequenceOf(logged) + Recurrence.after(logged, repeat) else Recurrence.after(logged, repeat)
+        dates.firstOrNull { !it.isBefore(day) } == day
     }.distinctBy { it.id }
 }

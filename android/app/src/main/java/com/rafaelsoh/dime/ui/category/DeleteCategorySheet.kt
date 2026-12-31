@@ -1,5 +1,8 @@
 package com.rafaelsoh.dime.ui.category
 
+import androidx.compose.runtime.produceState
+import com.rafaelsoh.dime.ui.dimeApp
+import com.rafaelsoh.dime.domain.RepeatNote
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -69,6 +72,8 @@ internal fun DeleteCategorySheet(category: Category, count: Int, others: List<Ca
     var deleting by remember { mutableStateOf(false) }
     // Kept while Delete is chosen, so going back to Move restores it.
     var destination by remember { mutableStateOf<Category?>(null) }
+    val dao = dimeApp().dao
+    val repeats by produceState(false, category.id) { value = dao.repeating().any { it.categoryId == category.id } }
     ConfirmationSheet(
         title = title,
         message = if (count == 1) t("%@ has 1 transaction. What should happen to it?", category.name)
@@ -94,6 +99,10 @@ internal fun DeleteCategorySheet(category: Category, count: Int, others: List<Ca
             Box(Modifier.padding(start = 34.dp).fillMaxWidth().height(0.5.dp).background(colors.outline))
             FateRow(t(if (count == 1) "Delete it" else "Delete them"), selected = deleting, destructive = true, Modifier.fillMaxWidth()) { deleting = true }
         }
+        if (repeats) Text(
+            if (deleting) RepeatNote.repeatsStop else RepeatNote.repeatsContinue,
+            style = appFont(15), color = colors.subtitleText, modifier = Modifier.padding(bottom = 14.dp),
+        )
     }
 }
 

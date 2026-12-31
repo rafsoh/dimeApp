@@ -2326,7 +2326,13 @@ class DataController: ObservableObject {
             return false
         }
 
-        var occurrenceDate = transaction.nextTransactionDate
+        guard var occurrenceDate = transaction.recurrenceDate(after: transaction.day ?? Date.now) else {
+            // Its end date leaves nothing more to log.
+            transaction.clearRecurrence()
+            if let counterpart = transaction.transferCounterpart, !counterpart.isGone { counterpart.clearRecurrence() }
+            save()
+            return true
+        }
 
         guard occurrenceDate < startOfTomorrow else {
             return false
@@ -2341,13 +2347,15 @@ class DataController: ObservableObject {
         }
 
         while occurrenceDate < startOfTomorrow {
-            guard let followingDate = transaction.recurrenceDate(after: occurrenceDate) else { break }
-            let occurrence = insertOccurrence(of: transaction, on: occurrenceDate, carriesRecurrence: followingDate >= startOfTomorrow)
+            // Nil after the last payment, which then doesn't repeat.
+            let followingDate = transaction.recurrenceDate(after: occurrenceDate)
+            let occurrence = insertOccurrence(of: transaction, on: occurrenceDate, carriesRecurrence: followingDate.map { $0 >= startOfTomorrow } ?? false)
             inserted(occurrence)
-            occurrenceDate = followingDate
+            guard let upcomingDate = followingDate, upcomingDate > occurrenceDate else { break }
+            occurrenceDate = upcomingDate
         }
 
-        transaction.recurringType = 0
+        transaction.clearRecurrence()
         save()
         return true
     }
@@ -2360,7 +2368,9 @@ class DataController: ObservableObject {
         var date = incoming.nextTransactionDate
 
         while date < end {
-            guard let next = destination.recurrenceDate(after: date), next > date else { break }
+            // Nil after the last payment, which then doesn't repeat.
+            let next = destination.recurrenceDate(after: date)
+            if let next, next <= date { break }
             if let account = incoming.account, account.isGoal || account.isDebt {
                 // Include earlier payments, their interest and any other charges since the last installment.
                 guard let balance = account.recordedBalance(using: converter, asOf: date),
@@ -2368,27 +2378,28 @@ class DataController: ObservableObject {
                       account.ledgerConverter(from: converter).convert(incoming.amount, from: incoming.currencyCode, on: date) != nil
                 else { break } // The latest complete pair still carries the schedule for a later retry.
                 if Self.isDone(account, atBalance: balance.value) {
-                    source.recurringType = 0
-                    destination.recurringType = 0
+                    source.clearRecurrence()
+                    destination.clearRecurrence()
                     break
                 }
             }
 
-            let newSource = insertOccurrence(of: source, on: date, carriesRecurrence: true)
-            let newDestination = insertOccurrence(of: destination, on: date, carriesRecurrence: true)
+            let newSource = insertOccurrence(of: source, on: date, carriesRecurrence: next != nil)
+            let newDestination = insertOccurrence(of: destination, on: date, carriesRecurrence: next != nil)
             if let seed = incoming.transferID {
                 let id = Self.occurrenceTransferID(of: seed, on: date)
                 newSource.transferID = id
                 newDestination.transferID = id
             }
-            source.recurringType = 0
-            destination.recurringType = 0
+            source.clearRecurrence()
+            destination.clearRecurrence()
             inserted(newSource)
             inserted(newDestination)
             logInterest(forPayment: newDestination, using: converter)
             source = newSource
             destination = newDestination
-            date = next
+            guard let following = next else { break }
+            date = following
         }
 
         save()
@@ -2434,6 +2445,10 @@ class DataController: ObservableObject {
         if carriesRecurrence {
             occurrence.recurringType = transaction.recurringType
             occurrence.recurringCoefficient = transaction.recurringCoefficient
+            occurrence.recurrenceEnd = transaction.recurrenceEnd
+            if transaction.recurringType == 3, transaction.recurrenceMonthDay > 28 {
+                occurrence.recurrenceDay = Int16(transaction.recurrenceMonthDay)
+            }
         } else {
             occurrence.recurringType = 0
         }
@@ -2464,13 +2479,75 @@ class DataController: ObservableObject {
             return
         }
 
-        transaction.recurringType = 0
+        transaction.clearRecurrence()
 
         if let counterpart = transaction.transferCounterpart, !counterpart.isGone {
-            counterpart.recurringType = 0
+            counterpart.clearRecurrence()
         }
 
         save()
+    }
+
+    /// Whether changes to this one can be kept apart from the payments after it. A repeating transfer changes as a
+    /// whole: its interest and its goal or debt go by the payment it was logged with.
+    func canSplitRecurrence(of transaction: Transaction) -> Bool {
+        !transaction.isGone && !transaction.isTransfer && (1 ... 3).contains(transaction.recurringType)
+    }
+
+    /// Adds the payment after this one ahead of time and moves the repeat to it, so either can change or be deleted
+    /// without the other. It's an upcoming transaction like any other until its day comes. Nil when this was the
+    /// last one, which then stops repeating. Doesn't save.
+    @discardableResult
+    func splitRecurrence(of transaction: Transaction) -> Transaction? {
+        guard canSplitRecurrence(of: transaction) else { return nil }
+        var next: Transaction?
+        if let date = transaction.recurrenceDate(after: transaction.day ?? Date.now) {
+            let following = transaction.recurrenceDate(after: date)
+            next = insertOccurrence(of: transaction, on: date, carriesRecurrence: following != nil)
+        }
+        transaction.clearRecurrence()
+        return next
+    }
+
+    /// Deletes one payment of a repeating transaction; the ones after it are still logged.
+    /// Returns the next one, which was added to carry on the repeat.
+    @discardableResult
+    func deleteKeepingRecurrence(_ transaction: Transaction) -> Transaction? {
+        let next = splitRecurrence(of: transaction)
+        deleteTransaction(transaction)
+        return next
+    }
+
+    /// Deletes the payment after this one, which hasn't been logged yet. This one stays, and so do the later ones.
+    /// Returns the one after it, which was added to carry on the repeat.
+    @discardableResult
+    func skipNextPayment(of transaction: Transaction) -> Transaction? {
+        // Added first, so it's that one that goes.
+        guard let next = splitRecurrence(of: transaction) else {
+            save()
+            return nil
+        }
+        return deleteKeepingRecurrence(next)
+    }
+
+    /// Versions before 3.3 don't know about end dates. When one of them logs a payment on another device, the new
+    /// payment repeats without the end date, which stays behind on the one before. This moves it back to where the
+    /// repeat is now.
+    private func repairRecurrences() {
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        request.predicate = NSPredicate(format: "%K = 0 AND (%K != nil OR %K > 0)", #keyPath(Transaction.recurringType),
+                                        #keyPath(Transaction.recurrenceEnd), #keyPath(Transaction.recurrenceDay))
+        let left = results(for: request)
+        guard !left.isEmpty else { return }
+
+        for transaction in results(for: fetchRequestForRecurringTransactions(includingTransfers: true)) where transaction.recurrenceEnd == nil && transaction.recurrenceDay == 0 {
+            // Logged by Dime rather than typed in: those are at the start of their day.
+            guard transaction.onceRecurring, let day = transaction.day, transaction.date == day,
+                  let previous = left.first(where: { ($0.recurrenceEnd != nil || $0.recurrenceDay > 0) && $0.isBefore(day, inSeriesOf: transaction) }) else { continue }
+            transaction.recurrenceEnd = previous.recurrenceEnd
+            transaction.recurrenceDay = previous.recurrenceDay
+            previous.clearRecurrence()
+        }
     }
 
     func updateRecurringTransactions() {
@@ -2480,6 +2557,8 @@ class DataController: ObservableObject {
             return
         }
 
+        repairRecurrences()
+
         var loggedIDs = Set<UUID>()
 
         for transaction in results(for: fetchRequestForRecurringTransactions(includingTransfers: true)) {
@@ -2487,7 +2566,7 @@ class DataController: ObservableObject {
             // occurrence, retire the other copies instead of letting each of them log it again.
             if let id = transaction.id, loggedIDs.contains(id) {
                 if transaction.nextTransactionDate < startOfTomorrow {
-                    transaction.recurringType = 0
+                    transaction.clearRecurrence()
                 }
 
                 continue
@@ -2542,8 +2621,8 @@ class DataController: ObservableObject {
         save()
     }
 
-    func newTransaction(note: String, category: Category?, income: Bool, amount: Double, currencyCode: String? = nil, account: Account? = nil, date: Date, repeatType: Int, repeatCoefficient: Int, delay _: Bool, inserted: (Transaction) -> Void = { _ in }) -> Transaction {
-        let transaction = insertTransaction(note: note, category: category, income: income, amount: amount, currencyCode: currencyCode, account: account, date: date, repeatType: repeatType, repeatCoefficient: repeatCoefficient, inserted: inserted)
+    func newTransaction(note: String, category: Category?, income: Bool, amount: Double, currencyCode: String? = nil, account: Account? = nil, date: Date, repeatType: Int, repeatCoefficient: Int, repeatEnd: Date? = nil, delay _: Bool, inserted: (Transaction) -> Void = { _ in }) -> Transaction {
+        let transaction = insertTransaction(note: note, category: category, income: income, amount: amount, currencyCode: currencyCode, account: account, date: date, repeatType: repeatType, repeatCoefficient: repeatCoefficient, repeatEnd: repeatEnd, inserted: inserted)
 
         save()
 
@@ -2603,9 +2682,9 @@ class DataController: ObservableObject {
 
     /// Inserts a transaction without saving, so imports can save many at once. No account means Main.
     /// `inserted` gets each repeat already due that was logged along with it, for a backdated one.
-    func insertTransaction(note: String, category: Category?, income: Bool, amount: Double, currencyCode: String? = nil, account: Account? = nil, date: Date, repeatType: Int = 0, repeatCoefficient: Int = 1, inserted: (Transaction) -> Void = { _ in }) -> Transaction {
+    func insertTransaction(note: String, category: Category?, income: Bool, amount: Double, currencyCode: String? = nil, account: Account? = nil, date: Date, repeatType: Int = 0, repeatCoefficient: Int = 1, repeatEnd: Date? = nil, inserted: (Transaction) -> Void = { _ in }) -> Transaction {
         let transaction = Transaction(context: container.viewContext)
-        Self.fill(transaction, note: note, category: category, income: income, amount: amount, currencyCode: currencyCode ?? currencyForNewTransaction(in: AccountChoice(account)), account: account, date: date, repeatType: repeatType, repeatCoefficient: repeatCoefficient)
+        Self.fill(transaction, note: note, category: category, income: income, amount: amount, currencyCode: currencyCode ?? currencyForNewTransaction(in: AccountChoice(account)), account: account, date: date, repeatType: repeatType, repeatCoefficient: repeatCoefficient, repeatEnd: repeatEnd)
 
         if repeatType > 0 {
             updateRecurringTransaction(transaction: transaction, inserted: inserted)
@@ -2615,7 +2694,7 @@ class DataController: ObservableObject {
     }
 
     /// A new transaction's values, in whichever context it was inserted. Recurrences are set up but not filled in.
-    private static func fill(_ transaction: Transaction, note: String, category: Category?, income: Bool, amount: Double, currencyCode: String, account: Account?, date: Date, repeatType: Int, repeatCoefficient: Int) {
+    private static func fill(_ transaction: Transaction, note: String, category: Category?, income: Bool, amount: Double, currencyCode: String, account: Account?, date: Date, repeatType: Int, repeatCoefficient: Int, repeatEnd: Date? = nil) {
         // Left empty, not filled with the category's name: displayTitle shows that, and follows a rename.
         transaction.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -2640,6 +2719,7 @@ class DataController: ObservableObject {
             transaction.onceRecurring = true
             transaction.recurringType = Int16(repeatType)
             transaction.recurringCoefficient = Int16(repeatCoefficient)
+            transaction.recurrenceEnd = repeatEnd
         }
     }
 
@@ -2957,9 +3037,9 @@ class DataController: ObservableObject {
     /// A recurring transfer repeats on both legs, and occurrences already due are logged straight away, each
     /// as a transfer of its own and told to `inserted`.
     @discardableResult
-    func saveTransfer(editing leg: Transaction? = nil, from: AccountChoice, to: AccountChoice, amount: Double, currencyCode: String, date: Date, note: String, repeatType: Int = 0, repeatCoefficient: Int = 1, inserted: (Transaction) -> Void = { _ in }) -> (outgoing: Transaction, incoming: Transaction) {
+    func saveTransfer(editing leg: Transaction? = nil, from: AccountChoice, to: AccountChoice, amount: Double, currencyCode: String, date: Date, note: String, repeatType: Int = 0, repeatCoefficient: Int = 1, repeatEnd: Date? = nil, inserted: (Transaction) -> Void = { _ in }) -> (outgoing: Transaction, incoming: Transaction) {
         let legs = stageTransfer(editing: leg, from: from, to: to, amount: amount, currencyCode: currencyCode,
-                                 date: date, note: note, repeatType: repeatType, repeatCoefficient: repeatCoefficient,
+                                 date: date, note: note, repeatType: repeatType, repeatCoefficient: repeatCoefficient, repeatEnd: repeatEnd,
                                  inserted: inserted)
         save()
         return legs
@@ -3039,7 +3119,7 @@ class DataController: ObservableObject {
     /// Build both legs and any interest in one context. The caller commits the complete change once.
     func stageTransfer(editing leg: Transaction? = nil, from: AccountChoice, to: AccountChoice,
                        amount: Double, currencyCode: String, date: Date, note: String,
-                       repeatType: Int = 0, repeatCoefficient: Int = 1, newTransferID: UUID = UUID(),
+                       repeatType: Int = 0, repeatCoefficient: Int = 1, repeatEnd: Date? = nil, newTransferID: UUID = UUID(),
                        inserted: (Transaction) -> Void = { _ in }) -> (outgoing: Transaction, incoming: Transaction) {
         let context = container.viewContext
         let transferID = leg?.transferID ?? newTransferID
@@ -3088,9 +3168,9 @@ class DataController: ObservableObject {
             setDate(date, on: transaction)
 
             // Both legs carry the recurrence, and each logs its own side of every occurrence.
-            transaction.recurringType = Int16(repeatType)
-            transaction.recurringCoefficient = Int16(max(1, repeatCoefficient))
-            transaction.onceRecurring = repeatType > 0
+            // One logged by a repeat stays marked as such when it's edited later.
+            if repeatType > 0 || transaction.recurringType > 0 { transaction.onceRecurring = repeatType > 0 }
+            transaction.setRecurrence(type: repeatType, every: repeatCoefficient, end: repeatEnd)
         }
 
         // An edit that moves the payment, or changes how much or when, works its interest out again: the old
@@ -3151,7 +3231,7 @@ class DataController: ObservableObject {
         transaction.category = nil
         transaction.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
         setDate(date, on: transaction)
-        transaction.recurringType = 0
+        transaction.clearRecurrence()
         transaction.recurringCoefficient = 1
         transaction.onceRecurring = false
 
@@ -6304,6 +6384,18 @@ extension DataController {
             add("Ramen", food, 18.2, daysAgo: 1, hour: 19, minute: 45)
             add("Bakery", food, 6.8, daysAgo: 2, hour: 8, minute: 15)
 
+            // `-demoRepeat` adds a loan paid every four weeks, last two days ago, with six payments left.
+            if ProcessInfo.processInfo.arguments.contains("-demoRepeat") {
+                add("Car loan", food, 250, daysAgo: 58, hour: 0)
+                let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+                request.predicate = NSPredicate(format: "note == %@", DemoLocale.text("Car loan"))
+                if let loan = results(for: request).first {
+                    let last = calendar.date(byAdding: .day, value: 28 * 6 - 2, to: now) ?? now
+                    loan.setRecurrence(type: 2, every: 4, end: Recurrence.end(on: last))
+                    updateRecurringTransaction(transaction: loan)
+                }
+            }
+
         case .varied:
             let food = category("Food", "🍜", "#EC7A58")
             let groceries = category("Groceries", "🛒", "#5FAF9F")
@@ -6800,5 +6892,95 @@ final class WidgetReloader {
             item.cancel()
             reload()
         }
+    }
+}
+
+// MARK: - Changing one payment of a repeat
+
+/// Where a transaction stands in a repeat, which decides what changing or deleting it does to the other payments.
+enum RepeatRole: Equatable {
+    /// Never repeated.
+    case none
+    /// Logged by a repeat that has moved on, or has ended or been stopped. `next` is its next payment, when there is one.
+    case past(next: Date?)
+    /// Carries the repeat, with payments after it.
+    case repeating
+    /// The last payment of one that ends.
+    case last
+
+    var hasLaterPayments: Bool { self == .repeating }
+    var isPartOfRepeat: Bool { self != .none }
+}
+
+/// The sentences that say so, the same on the iPhone, iPad and Mac.
+enum RepeatNote {
+    static var laterPaymentsChange: String { String(localized: "This payment and later ones change. Past payments stay as they are.") }
+    static var laterPaymentsStop: String { String(localized: "Later payments stop. Past payments stay as they are.") }
+    static var asks: String { String(localized: "It repeats. Past payments stay as they are.") }
+    static var someRepeat: String { String(localized: "Some of these repeat. Past payments stay as they are.") }
+    static var repeatsStop: String { String(localized: "Transactions that repeat will stop.") }
+    static var repeatsContinue: String { String(localized: "Transactions that repeat will keep going.") }
+
+    static func stillRepeats(next: Date) -> String {
+        String(localized: "It still repeats, next on \(CachedFormatter.date(template: "dMMMyyyy").string(from: next)).")
+    }
+
+    /// Shown while editing. Nil when there's nothing to say, or when saving asks which payments to change.
+    static func editing(_ role: RepeatRole, repeats: Bool, asksOnSave: Bool) -> String? {
+        switch role {
+        case .none:
+            return nil
+        case let .past(next):
+            // Turning a repeat on here starts a second one beside the first.
+            if repeats { return next.map(stillRepeats) }
+            return [String(localized: "Only this payment changes."), next.map(stillRepeats)].compactMap { $0 }.joined(separator: " ")
+        case .last:
+            return repeats ? laterPaymentsChange : String(localized: "Only this payment changes.")
+        case .repeating:
+            if !repeats { return laterPaymentsStop }
+            return asksOnSave ? nil : laterPaymentsChange
+        }
+    }
+
+    /// Before deleting one.
+    static func deleting(_ role: RepeatRole, isTransfer: Bool) -> String {
+        let whatGoes: String
+        if isTransfer {
+            whatGoes = String(localized: "Both of its accounts lose it. This action cannot be undone.")
+            if role == .repeating { return whatGoes + " " + laterPaymentsStop }
+        } else {
+            switch role {
+            case .none: return String(localized: "This action cannot be undone.")
+            case .repeating: return asks
+            case .past, .last: whatGoes = String(localized: "Only this payment is deleted.")
+            }
+        }
+        if case let .past(next?) = role { return whatGoes + " " + stillRepeats(next: next) }
+        return whatGoes
+    }
+}
+
+extension Transaction {
+    /// `upcoming` is for a row of Upcoming, which stands for the payment after this one.
+    func repeatRole(upcoming: Bool = false) -> RepeatRole {
+        guard !isGone else { return .none }
+        guard recurringType > 0 else { return onceRecurring ? .past(next: nextOfSameRepeat) : .none }
+        let start = day ?? date ?? Date.now
+        guard let next = recurrenceDate(after: start) else { return .last }
+        guard upcoming, wrappedDate <= Date.now else { return .repeating }
+        return recurrenceDate(after: next) == nil ? .last : .repeating
+    }
+
+    /// The next payment of the repeat that logged this one. Payments aren't tied to each other, so it's found by the
+    /// name, account and dates; one that was renamed since isn't, and then nothing is said about it.
+    private var nextOfSameRepeat: Date? {
+        guard let context = managedObjectContext else { return nil }
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        request.predicate = NSPredicate(format: "%K > 0", #keyPath(Transaction.recurringType))
+        for later in (try? context.fetch(request)) ?? [] where later != self && !later.isGone {
+            guard let day = later.day, isBefore(day, inSeriesOf: later, monthDay: later.recurrenceMonthDay) || isBefore(day, inSeriesOf: later) else { continue }
+            return later.wrappedDate > Date.now ? later.wrappedDate : later.recurrenceDate(after: day)
+        }
+        return nil
     }
 }
