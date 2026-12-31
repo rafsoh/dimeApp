@@ -46,6 +46,15 @@ FOLDERS = [os.path.join(HOME, "Library", "Containers", BUNDLE_ID), os.path.dirna
 PREFERENCES = [os.path.join(FOLDERS[0], "Data", "Library", "Preferences", BUNDLE_ID), os.path.join(FOLDERS[1], "Library", "Preferences", GROUP)]
 
 
+def differences(now, before, path=""):
+    """What's different between two answers, rather than both in full."""
+    if isinstance(now, dict) and isinstance(before, dict):
+        return [found for key in {**before, **now} for found in differences(now.get(key), before.get(key), f"{path}.{key}")]
+    if isinstance(now, list) and isinstance(before, list) and len(now) == len(before):
+        return [found for index, pair in enumerate(zip(now, before)) for found in differences(*pair, f"{path}[{index}]")]
+    return [] if now == before else [f"{path}: {before} -> {now}"]
+
+
 def check(name, passed, detail=""):
     print(f"AGENTS {'ok  ' if passed else 'FAIL'} {name}{'' if passed else ': ' + str(detail)[-1500:]}", flush=True)
     if not passed:
@@ -316,14 +325,14 @@ def allowed():
     edited = agent.tool("edit_transactions", changes=[{**ref, "category": "Food"} for ref in refs])
     check("edits many at once", isinstance(edited, dict) and all(t.get("category") == "Food" for t in agent.tool("search_transactions", text="Agent bulk", limit=100)["transactions"]), edited)
     check("undoes that", undo() == {"undone": True} and not any(t.get("category") == "Food" for t in agent.tool("search_transactions", text="Agent bulk", limit=100)["transactions"]))
-    check("undoes adding them", undo() == {"undone": True} and overview() == before, (overview(), before))
+    check("undoes adding them", undo() == {"undone": True} and overview() == before, differences(overview(), before))
 
     transfer = agent.tool("search_transactions", type="transfer")["transactions"][0]
     expense = agent.tool("search_transactions", text="thai")["transactions"][0]
     gone = agent.tool("delete_transactions", transactions=[{"id": t["id"], "version": t["version"]} for t in (transfer, expense)])
     check("deletes an expense and a transfer", gone == {"deleted": 2} and agent.tool("search_transactions", text="thai")["total_count"] == 0, gone)
     check("puts both back", undo() == {"undone": True} and overview() == before
-          and agent.tool("search_transactions", type="transfer")["transactions"][0] == transfer and agent.tool("search_transactions", text="thai")["transactions"][0] == expense, (overview(), before))
+          and agent.tool("search_transactions", type="transfer")["transactions"][0] == transfer and agent.tool("search_transactions", text="thai")["transactions"][0] == expense, differences(overview(), before))
 
     repeating = agent.tool("add_transactions", transactions=[{"name": "Agent gym", "amount": 30, "repeats": "week", "repeat_every": 2}])
     listed = [r for r in agent.tool("get_recurring")["recurring"] if r["name"] == "Agent gym"]
@@ -357,7 +366,7 @@ def allowed():
         check(f"{name} {arguments['name']}", saved == {"saved": True} and now != savings, (saved, now))
         check("and undoes it", undo() == {"undone": True} and agent.tool("get_goals_and_debts") == savings, (agent.tool("get_goals_and_debts"), savings))
     check("a goal isn't a debt", "another kind" in str(agent.tool("set_debt", name=goal, monthly_payment=5)))
-    check("everything is as it was", overview() == before, (overview(), before))
+    check("everything is as it was", overview() == before, differences(overview(), before))
     agent.stop()
 
 

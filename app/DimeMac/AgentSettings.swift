@@ -23,11 +23,19 @@ struct AgentSettings: View {
                 SettingsPage {
                     if !list.agents.isEmpty || !changes.history.isEmpty {
                         SettingsGroup(title: "Agents") {
-                            ForEach(list.agents) { AgentRow(agent: $0) }
-                            if !changes.history.isEmpty { ActivityRow(count: changes.history.reduce(0) { $0 + $1.items.count }) { show(activity: true) } }
+                            // Rows of 48 have 10 pt around their pictures. With the panel's own 6, less 4 is 12 at every edge.
+                            VStack(spacing: 0) {
+                                ForEach(list.agents) { AgentRow(agent: $0) }
+                                if !changes.history.isEmpty {
+                                    // This one is 40, so 4 above it keeps the pictures the same distance apart.
+                                    ActivityRow(count: changes.history.reduce(0) { $0 + $1.items.count }) { show(activity: true) }.padding(.top, 4)
+                                }
+                            }
+                            .padding(.top, -4)
+                            .padding(.bottom, changes.history.isEmpty ? -4 : 0)
                         }
                     }
-                    SettingsGroup(title: "Connect an Agent") { ConnectAgents().padding(.top, 6) }
+                    SettingsGroup(title: "Connect an Agent") { ConnectAgents().padding(.top, 6).padding(.bottom, -4) }
                 }
                 .transition(slide(from: -1))
             }
@@ -40,7 +48,7 @@ struct AgentSettings: View {
             let arguments = CommandLine.arguments
             if arguments.contains("-demoActivity") { showsActivity = true }
             // Settings opens behind the main window, and these are pictures of the whole screen.
-            guard arguments.contains("-demoLevels") || arguments.contains("-demoConnect") else { return }
+            guard ["-demoLevels", "-demoConnect", "-demoFront"].contains(where: arguments.contains) else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                 NSApp.windows.first { $0.isVisible && $0.frame.width == 700 }?.makeKeyAndOrderFront(nil)
             }
@@ -234,6 +242,7 @@ private struct ConnectAgents: View {
                 Text(verbatim: name).dmText(.body, .medium).foregroundStyle(DM.ink)
                 if let detail { Text(verbatim: detail).dmText(.detail).foregroundStyle(DM.secondary).fixedSize(horizontal: false, vertical: true) }
             }
+            .padding(.vertical, 6)
             Spacer(minLength: 8)
             button().fixedSize()
         }

@@ -449,7 +449,7 @@ final class AgentChanges: ObservableObject {
             transaction.amount = 21
             data.save()
         }
-        _ = ask(.setGoal, [AgentChange(name: "Japan trip", target: 3000)])
+        _ = ask(.setGoal, [AgentChange(name: "New bike", target: 900)])
         if let entry = history.first { undo(entry) }
         _ = ask(.setBudget, [AgentChange(amount: 450, for: "Food")])
         let added = ask(.add, [AgentChange(name: "Book shop", amount: 12.5, category: "Shopping")])

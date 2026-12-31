@@ -68,10 +68,6 @@ enum AgentSetupFile {
         panel.prompt = String(localized: "Connect")
         let only = OnlyFile(name: file.lastPathComponent)
         panel.delegate = only
-        #if DEBUG
-        // `-demoConnect` clicks it, for the check on a Mac no one is at.
-        if CommandLine.arguments.contains("-demoConnect") { DispatchQueue.main.asyncAfter(deadline: .now() + 8) { panel.ok(nil) } }
-        #endif
         let answer = withExtendedLifetime(only) { panel.runModal() }
         guard answer == .OK, let chosen = panel.url else { return false }
 

@@ -39,6 +39,23 @@ for window in windows where window[kCGWindowOwnerPID as String] as? Int32 == Int
 }
 SWIFT
 swiftc -o "$OUT/window" "$OUT/window.swift"
+# Moves the pointer to a point, and with "click" or "return" also presses. Only on GitHub's Macs, which no one is using.
+cat > "$OUT/pointer.swift" <<'SWIFT'
+import CoreGraphics
+import Foundation
+let arguments = CommandLine.arguments
+let point = CGPoint(x: Double(arguments[1])!, y: Double(arguments[2])!)
+func post(_ event: CGEvent?) { event?.post(tap: .cghidEventTap); usleep(100_000) }
+func mouse(_ type: CGEventType, _ at: CGPoint) { post(CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: at, mouseButton: .left)) }
+switch arguments.dropFirst(3).first {
+case "return": for down in [true, false] { post(CGEvent(keyboardEventSource: nil, virtualKey: 36, keyDown: down)) }
+default:
+    mouse(.mouseMoved, CGPoint(x: point.x - 3, y: point.y))
+    mouse(.mouseMoved, point)
+    if arguments.count > 3 { mouse(.leftMouseDown, point); mouse(.leftMouseUp, point) }
+}
+SWIFT
+swiftc -o "$OUT/pointer" "$OUT/pointer.swift"
 for language in en de ru ml ar; do
   "$BINARY" -demoData empty -macDemo YES -demoColourScheme 1 -macSettings YES -macSettingsTab 5 -demoAgents -AppleLanguages "($language)" > "$OUT/agents-$language.txt" 2>&1 &
   app=$!
@@ -73,11 +90,30 @@ if [ -n "$GITHUB_ACTIONS" ]; then
   app=$!
   sleep 9
   screencapture -x "$OUT/agents-connecting.png"
-  sleep 9
+  changed() { ! grep -q '^{"kept": 1}$' "$HOME/.claude.json"; }
+  "$OUT/pointer" 0 0 return; sleep 3
+  changed && echo "DEMO CONNECT pressed Return" || { "$OUT/pointer" 892 505 click; sleep 3; changed && echo "DEMO CONNECT clicked"; }
   screencapture -x "$OUT/agents-connected.png"
   kill "$app" 2> /dev/null
   grep "DEMO CONNECT" "$OUT/connect.txt"
   echo "DEMO CONNECT file: $(sed 's/dime_[0-9a-f]*/KEY/' "$HOME/.claude.json" | tr '\n' ' ')"
+fi
+# Under the pointer: the row that opens Activity, a row in it, and a line in an open one.
+if [ -n "$GITHUB_ACTIONS" ]; then
+  hover() {
+    name=$1 x=$2 y=$3; shift 3
+    "$BINARY" -demoData empty -macDemo YES -macSettings YES -macSettingsTab 5 -demoAgents -demoFront "$@" > "$OUT/hover-$name.txt" 2>&1 &
+    app=$!
+    sleep 9
+    "$OUT/pointer" "$x" "$y"
+    sleep 1
+    screencapture -x "$OUT/hover-$name.png"
+    kill "$app" 2> /dev/null
+  }
+  hover activity 500 298 -demoColourScheme 1
+  hover activity-dark 500 298 -demoColourScheme 2
+  hover row 460 395 -demoColourScheme 1 -demoActivity
+  hover line 460 538 -demoColourScheme 1 -demoActivity -demoOpenChange
 fi
 # The question before an agent deletes something.
 for language in en de ar; do
@@ -87,7 +123,7 @@ for language in en de ar; do
   screencapture -x -o "-l$("$OUT/window" "$app" 480)" "$OUT/question-$language.png"
   kill "$app" 2> /dev/null
 done
-rm -f "$OUT/window" "$OUT/window.swift"
+rm -f "$OUT/window" "$OUT/window.swift" "$OUT/pointer" "$OUT/pointer.swift"
 ls -lR "$OUT"
 
 work=$(mktemp -d)
