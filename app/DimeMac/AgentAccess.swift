@@ -26,6 +26,7 @@ enum AgentAccess {
     /// The agents as saved. Never from a launch argument: UserDefaults puts those first, so whoever starts the connector
     /// could otherwise bring a list of its own. Read again each time, so removing one works at once.
     static var agents: [ConnectedAgent] {
+        if MacDemo.isRequested { return demo.filter { _ in CommandLine.arguments.contains("-demoAgents") } }
         guard let bundleID = Bundle.main.bundleIdentifier else { return [] }
         CFPreferencesAppSynchronize(bundleID as CFString)
         let saved = CFPreferencesCopyValue(agentsKey as CFString, bundleID as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
@@ -33,10 +34,11 @@ enum AgentAccess {
     }
 
     private static func save(_ agents: [ConnectedAgent]) {
+        guard !MacDemo.isRequested else { return }
         UserDefaults.standard.set(try? JSONEncoder().encode(agents), forKey: agentsKey)
     }
 
-    private static let demo = [ConnectedAgent(id: UUID(), name: "Demo", keyHash: ""), ConnectedAgent(id: UUID(), name: "Demo", keyHash: "", canWrite: true)]
+    private static let demo = [ConnectedAgent(id: UUID(), name: "Codex", keyHash: "demo"), ConnectedAgent(id: UUID(), name: "Claude Code", keyHash: "demo-write", canWrite: true)]
 
     static func agent(withKey key: String) -> ConnectedAgent? {
         guard !key.isEmpty else { return nil }

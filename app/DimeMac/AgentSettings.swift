@@ -77,6 +77,9 @@ struct AgentSettings: View {
                 }
             }
         }
+        #if DEBUG
+        .onAppear { changes.fillDemo() }
+        #endif
         // The connector notes each use from its own process.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in agents = AgentAccess.agents }
     }

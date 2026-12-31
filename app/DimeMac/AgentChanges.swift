@@ -279,6 +279,30 @@ final class AgentChanges: ObservableObject {
         }
     }
 
+    #if DEBUG
+    /// `-demoAgents` (with `-macDemo`) shows Settings > Agents with two agents and what one of them changed: an edit, an
+    /// add that was undone, and one the person changed since.
+    func fillDemo() {
+        guard MacDemo.isRequested, CommandLine.arguments.contains("-demoAgents"), history.isEmpty,
+              let agent = AgentAccess.agents.first(where: { $0.canWrite == true }) else { return }
+        func ask(_ action: AgentRequest.Action, _ changes: [AgentChange]) -> [UUID] {
+            answer(AgentRequest(id: UUID(), made: .now, action: action, changes: changes), from: agent).ids
+        }
+        let changed = ask(.add, [AgentChange(name: "Ferry tickets", amount: 18, category: "Transport")])
+        if let id = changed.first, let transaction = try? transaction(id) {
+            transaction.amount = 21
+            data.save()
+        }
+        _ = ask(.add, [AgentChange(name: "Bakery", amount: 6.4, category: "Food"), AgentChange(name: "Flowers", amount: 24, category: "Shopping")])
+        if let entry = history.first { undo(entry) }
+        let added = ask(.add, [AgentChange(name: "Book shop", amount: 12.5, category: "Shopping")])
+        if let id = added.first, let version = (try? transaction(id))?.agentVersion {
+            _ = ask(.edit, [AgentChange(id: id, version: version, name: "Second-hand books", amount: 15)])
+        }
+        print("DEMO AGENTS: \(history.map { "\($0.action) undone \($0.isUndone) can undo \(canUndo($0)) \($0.items.map(\.detail))" })")
+    }
+    #endif
+
     // MARK: Carrying out
 
     /// Everything is checked before anything changes, and saved at once: all of a request happens, or none of it.

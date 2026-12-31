@@ -81,8 +81,8 @@ final class AgentConnector {
         var json: [String: Any] { ["code": code, "message": message] }
     }
 
-    /// Answers a message. One that waits for the app is finished by what this returns, off the main thread: macOS needs
-    /// the main thread to open the app.
+    /// Answers a message. One that waits for the app is finished by what this returns, off the main thread, so
+    /// waiting doesn't hold up anything else.
     private func receive(_ line: String) -> (@Sendable () -> Void)? {
         guard !line.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
         guard let json = try? JSONSerialization.jsonObject(with: Data(line.utf8)) else {

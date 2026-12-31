@@ -39,12 +39,13 @@ for window in windows where window[kCGWindowOwnerPID as String] as? Int32 == Int
 }
 SWIFT
 swiftc -o "$OUT/window" "$OUT/window.swift"
-for language in de ru nl ml th ar; do
-  "$BINARY" -demoData empty -macDemo YES -demoColourScheme 1 -macSettings YES -macSettingsTab 5 -AppleLanguages "($language)" > /dev/null 2>&1 &
+for language in en de ru nl ml th ar; do
+  "$BINARY" -demoData empty -macDemo YES -demoColourScheme 1 -macSettings YES -macSettingsTab 5 -demoAgents -AppleLanguages "($language)" > "$OUT/agents-$language.txt" 2>&1 &
   app=$!
   sleep 12
   screencapture -x -o "-l$("$OUT/window" "$app")" "$OUT/agents-$language.png"
   kill "$app" 2> /dev/null
+  grep "DEMO AGENTS" "$OUT/agents-$language.txt"
 done
 rm -f "$OUT/window" "$OUT/window.swift"
 ls -lR "$OUT"
