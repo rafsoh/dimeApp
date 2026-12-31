@@ -526,6 +526,7 @@ struct AccountsView: View {
     let mode: AccountsViewMode
 
     @ObservedObject var dataController = DataController.shared
+    @Environment(\.isPresented) private var isPresented
     @Environment(\.dismiss) private var dismiss
 
     /// Everyday accounts. Goals and debts are on the Budget tab.
@@ -919,6 +920,16 @@ struct AccountsView: View {
         }
     }
 
+    /// Whether the header is the first thing under the page's title. In onboarding the currency comes first, and in
+    /// the announcement its card. The side page on a wide screen has a big title with room under it already.
+    private var opensList: Bool {
+        switch mode {
+        case .settings: return isPresented
+        case .picker: return true
+        case .welcome, .announcement: return false
+        }
+    }
+
     private var header: some View {
         HStack {
             Text("Accounts")
@@ -939,8 +950,7 @@ struct AccountsView: View {
         }
         .font(.app(.subheadline, weight: .semibold))
         .frame(height: 32)
-        // Onboarding's currency and the announcement come before it, and keep their own distance.
-        .padding(.top, mode == .settings || mode == .picker ? .settingsFirstHeaderSpacing : 0)
+        .padding(.top, opensList ? .settingsFirstHeaderSpacing : 0)
         .foregroundColor(Color.SubtitleText)
         .textCase(.uppercase)
         .listRowInsets(EdgeInsets(top: 0, leading: .settingsRowInset, bottom: 0, trailing: .settingsRowInset))
