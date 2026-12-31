@@ -260,6 +260,10 @@ struct ImportSheet: View {
                     BoxedTextField(placeholder: "dd/MM/yyyy", text: $customFormat)
                         .frame(width: 240)
                         .onChange(of: customFormat) { session.setDateFormat(customFormat) }
+                    Text("Use d for day, M for month, y for year, H for hour and m for minute, with the same separators as the file.")
+                        .dmText(.detail).foregroundStyle(DM.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(width: 240, alignment: .leading)
                 }
             }
             .padding(.vertical, 8)
