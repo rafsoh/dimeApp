@@ -124,14 +124,18 @@ struct NoteSuggestions: View {
     }
 }
 
-extension Color {
+extension UIColor {
     /// Every tag's colour, wherever it's shown. One for all of them, so a tag needs no setting up and isn't taken for
     /// a category. Darker in light mode than the system's blue, to read as small text.
-    static let NoteTag = Color(UIColor { traits in
+    static let noteTag = UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 0.353, green: 0.678, blue: 1, alpha: 1)
             : UIColor(red: 0, green: 0.376, blue: 0.875, alpha: 1)
-    })
+    }
+}
+
+extension Color {
+    static let NoteTag = Color(UIColor.noteTag)
 }
 
 /// A tag in the suggestions: blue and squarer, where a past transaction is a grey capsule.
