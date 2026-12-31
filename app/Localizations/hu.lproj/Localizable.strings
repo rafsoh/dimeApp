@@ -1269,6 +1269,7 @@
 "Added" = "Hozzáadva";
 "Without %@: there’s no exchange rate yet." = "Ezek nélkül: %@. Még nincs árfolyam.";
 "Show in Log" = "Megjelenítés a naplóban";
+"See in Insights" = "Megtekintés az elemzésekben";
 "%@, about %@" = "%@, körülbelül %@";
 "%@ a month" = "%@ havonta";
 "%@ interest" = "%@ kamat";

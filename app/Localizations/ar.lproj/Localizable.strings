@@ -1270,6 +1270,7 @@
 "Added" = "المُضاف";
 "Without %@: there’s no exchange rate yet." = "بدون %@: لا يوجد سعر صرف بعد.";
 "Show in Log" = "إظهار في السجل";
+"See in Insights" = "عرض في التحليلات";
 "%@, about %@" = "%@، نحو %@";
 "%@ a month" = "%@ شهريًا";
 "%@ interest" = "فائدة %@";

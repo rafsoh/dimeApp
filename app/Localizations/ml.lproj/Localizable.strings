@@ -1267,6 +1267,7 @@
 "Added" = "ചേർത്തത്";
 "Without %@: there’s no exchange rate yet." = "%@ ഇല്ലാതെ: ഇതുവരെ വിനിമയ നിരക്കില്ല.";
 "Show in Log" = "ലോഗിൽ കാണിക്കുക";
+"See in Insights" = "വിശകലനത്തിൽ കാണുക";
 "%@, about %@" = "%@, ഏകദേശം %@";
 "%@ a month" = "മാസം %@";
 "%@ interest" = "പലിശ %@";

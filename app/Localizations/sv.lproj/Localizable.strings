@@ -1270,6 +1270,7 @@
 "Added" = "Tillagt";
 "Without %@: there’s no exchange rate yet." = "Utan %@: det finns ingen växelkurs än.";
 "Show in Log" = "Visa i loggen";
+"See in Insights" = "Visa i Insikter";
 "%@, about %@" = "%@, cirka %@";
 "%@ a month" = "%@ i månaden";
 "%@ interest" = "%@ ränta";

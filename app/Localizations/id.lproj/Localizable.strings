@@ -1270,6 +1270,7 @@
 "Added" = "Ditambahkan";
 "Without %@: there’s no exchange rate yet." = "Tanpa %@: belum ada nilai tukar.";
 "Show in Log" = "Tampilkan di Catatan";
+"See in Insights" = "Lihat di Analisis";
 "%@, about %@" = "%@, sekitar %@";
 "%@ a month" = "%@ per bulan";
 "%@ interest" = "Bunga %@";

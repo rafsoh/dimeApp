@@ -1267,6 +1267,7 @@
 "Added" = "Toegevoegd";
 "Without %@: there’s no exchange rate yet." = "Zonder %@: er is nog geen wisselkoers.";
 "Show in Log" = "Toon in overzicht";
+"See in Insights" = "Bekijk in Inzichten";
 "%@, about %@" = "%@, ongeveer %@";
 "%@ a month" = "%@ per maand";
 "%@ interest" = "%@ rente";

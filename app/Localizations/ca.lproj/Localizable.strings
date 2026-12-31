@@ -1271,6 +1271,7 @@
 "Added" = "Afegit";
 "Without %@: there’s no exchange rate yet." = "Sense %@: encara no hi ha tipus de canvi.";
 "Show in Log" = "Mostra al registre";
+"See in Insights" = "Mostra a Anàlisi";
 "%@, about %@" = "%@, uns %@";
 "%@ a month" = "%@ al mes";
 "%@ interest" = "%@ d’interès";

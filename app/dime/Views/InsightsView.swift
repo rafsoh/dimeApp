@@ -44,7 +44,7 @@ struct InsightsView: View {
     @AppStorage(InsightsAccountFilter.key, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var insightsAccount = ""
     @AppStorage(MainAccount.nameKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainAccountName = ""
     @AppStorage(MainAccount.symbolKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainAccountSymbol = ""
-    @State private var showAccountMenu = false
+    @EnvironmentObject private var filterModel: LogFilterModel
 
     var accountChoices: [AccountChoice] {
         [.main] + accounts.map(AccountChoice.account)
@@ -110,12 +110,13 @@ struct InsightsView: View {
         let account: String
         let currency: String
         let firstWeekday: Int
+        let narrowing: LogFilters
         let refreshID: UUID
 
         /// Whether only the data moved on, not what's being looked at.
         func isSameView(as other: DashboardKey) -> Bool {
             period == other.period && incomeTracking == other.incomeTracking && breaksDownByAccount == other.breaksDownByAccount
-                && account == other.account && currency == other.currency && firstWeekday == other.firstWeekday
+                && account == other.account && currency == other.currency && firstWeekday == other.firstWeekday && narrowing == other.narrowing
         }
     }
 
@@ -125,7 +126,7 @@ struct InsightsView: View {
     }
 
     var dashboardKey: DashboardKey {
-        DashboardKey(period: period, incomeTracking: incomeTracking, firstDay: firstDay, breaksDownByAccount: !accounts.isEmpty && selectedAccount == nil, account: insightsAccount, currency: currency, firstWeekday: firstWeekday, refreshID: refreshID)
+        DashboardKey(period: period, incomeTracking: incomeTracking, firstDay: firstDay, breaksDownByAccount: !accounts.isEmpty && selectedAccount == nil, account: insightsAccount, currency: currency, firstWeekday: firstWeekday, narrowing: filterModel.filters.insightsNarrowing, refreshID: refreshID)
     }
 
     // Saves arrive in bursts while CloudKit imports, each one changing the key. Waiting a moment lets the
@@ -139,7 +140,97 @@ struct InsightsView: View {
 
         guard !Task.isCancelled else { return }
 
-        dashboard = LoadedDashboard(key: key, data: InsightsDashboardData(period: key.period, dataController: dataController, incomeTracking: key.incomeTracking, firstDay: key.firstDay, breaksDownByAccount: key.breaksDownByAccount, selection: selectedAccount))
+        let account = selectedAccount
+        let looks = await InsightsLooks.load(period: key.period, narrowing: key.narrowing, account: account, firstDay: key.firstDay)
+        guard !Task.isCancelled else { return }
+
+        InsightsFilter.current = key.narrowing
+        let data = InsightsDashboardData(period: key.period, dataController: dataController, incomeTracking: key.incomeTracking, firstDay: key.firstDay, breaksDownByAccount: key.breaksDownByAccount, selection: account, looks: looks, caption: filterCaption)
+        // The bars move to what a filter leaves of them. A new period or account starts its own.
+        let isNarrowed = dashboard.map { $0.key.narrowing != key.narrowing && $0.key.period == key.period && $0.key.account == key.account } ?? false
+        withAnimation(isNarrowed ? LogFilterMotion.spring : nil) {
+            dashboard = LoadedDashboard(key: key, data: data)
+        }
+        await countTransactions(key)
+    }
+
+    // MARK: Filters
+
+    private var filterCaption: String {
+        filterModel.filters.caption(in: dataController.container.viewContext, accounts: accountChoices, currency: currency, calendar: TransactionSearchQuery.appCalendar())
+    }
+
+    /// For the filters' heading: what's on the side that's picked, in this period.
+    private func countTransactions(_ key: DashboardKey) async {
+        guard filterModel.isFiltering else { return }
+        var counted = filterModel.filters
+        counted.show(.period(key.period))
+        var side = InsightsSide.resolved(sideKey, incomeTracking: key.incomeTracking, account: selectedAccount != nil)
+        if let data = dashboard?.data, data.isNarrowed {
+            let sides = InsightsDashboard.narrowedSides(spent: data.spent, income: data.income)
+            if !sides.contains(side) { side = sides[0] }
+        }
+        switch side {
+        case .spent: counted.kinds = [.expense]
+        case .income: counted.kinds = [.income]
+        case .transfers: counted.kinds = [.transfer]
+        }
+        await filterModel.reader.load(counted, search: nil)
+    }
+
+    /// One account is kept between launches, as it was when it had a menu of its own.
+    private func restoreAccount() {
+        if !filterModel.hasAccount {
+            filterModel.hasAccount = true
+            if let selectedAccount { filterModel.filters.base.accounts = [selectedAccount.key] }
+        }
+        insightsAccount = filterModel.filters.onlyAccount ?? ""
+    }
+
+    /// Goes to the dates the Log had, when it opened Insights.
+    private func openFromLog() {
+        guard let log = filterModel.opening else { return }
+        filterModel.opening = nil
+        let period = log.insightsPeriod(firstDay: firstDay, firstDayOfMonth: firstDayOfMonth)
+        if period.isCustom {
+            let last = Calendar.current.date(byAdding: .day, value: -1, to: period.end) ?? period.start
+            customDates = period.start...max(period.start, last)
+            showsCustom = true
+        } else {
+            showsCustom = false
+            chartType = period.type
+            // After onChange(of: chartType) has gone back to the current one.
+            DispatchQueue.main.async {
+                periodStart = period.start == currentStart ? nil : period.start
+            }
+        }
+    }
+
+    /// Lets go of categories and accounts that were deleted.
+    private func refreshFilters() {
+        let filters = filterModel.filters
+        guard !filters.isEmpty else { return }
+        let kept = filters.withoutMissing(in: dataController.container.viewContext, accounts: Array(accounts))
+        if kept != filters { filterModel.filters = kept }
+    }
+
+    private var filterButton: some View {
+        let isOn = filterModel.isFiltering
+
+        return GlassIconButton(
+            systemName: "line.3.horizontal.decrease",
+            accessibilityLabel: "Filter",
+            foreground: isOn ? .LightIcon : .PrimaryText,
+            tint: isOn ? .DarkBackground : .glassTint,
+            fallback: isOn ? .DarkBackground : .SecondaryBackground
+        ) {
+            if filterModel.isOpen {
+                filterModel.close()
+            } else {
+                filterModel.open()
+            }
+        }
+        .accessibilityValue(Text(verbatim: isOn ? filterCaption : ""))
     }
 
     var body: some View {
@@ -213,16 +304,28 @@ struct InsightsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .tabHeader {
             TabHeader("Insights") {
-                // Hidden until there's an account besides Main, so Insights looks as it always has for one account.
-                if !accounts.isEmpty {
-                    accountMenu
+                if !transactions.isEmpty {
+                    filterButton
                 }
             }
         }
         .background(Color.PrimaryBackground)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .onReceive(didSave) { _ in
+            refreshFilters()
             refreshID = UUID()
+        }
+        .onAppear {
+            restoreAccount()
+            openFromLog()
+        }
+        .onChange(of: filterModel.opening) { _ in openFromLog() }
+        .onChange(of: filterModel.filters.base.accounts) { _ in
+            let key = filterModel.filters.onlyAccount ?? ""
+            if insightsAccount != key { insightsAccount = key }
+        }
+        .onChange(of: sideKey) { _ in
+            Task { await countTransactions(dashboardKey) }
         }
         // Amounts in other currencies can move.
         .onReceive(NotificationCenter.default.publisher(for: ExchangeRateStore.didChangeNotification)) { _ in
@@ -234,7 +337,8 @@ struct InsightsView: View {
         .onChange(of: firstDayOfMonth) { _ in
             periodStart = nil
         }
-        .onChange(of: insightsAccount) { _ in
+        .onChange(of: insightsAccount) { key in
+            if key != filterModel.filters.onlyAccount ?? "" { filterModel.filters.base.accounts = key.isEmpty ? [] : [key] }
             refreshID = UUID()
         }
         // Main's name and symbol, from another device.
@@ -246,17 +350,20 @@ struct InsightsView: View {
         }
         #if DEBUG
         .onAppear {
-            // `-insightsMenu account|period` opens that menu, for screenshots.
+            // `-insightsMenu period` opens that menu and `-insightsFilters` the filters, for screenshots.
+            // `-insightsCategories food,coffee` narrows to those.
             let arguments = ProcessInfo.processInfo.arguments
-            if let index = arguments.firstIndex(of: "-insightsMenu") {
-                let value = index + 1 < arguments.count ? arguments[index + 1] : "account"
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                    if value == "period" {
-                        showTimeMenu = true
-                    } else {
-                        showAccountMenu = true
-                    }
-                }
+            if arguments.contains("-insightsMenu") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { showTimeMenu = true }
+            }
+            if let index = arguments.firstIndex(of: "-insightsCategories"), index + 1 < arguments.count {
+                let names = arguments[index + 1].lowercased().split(separator: ",").map(String.init)
+                let request: NSFetchRequest<Category> = Category.fetchRequest()
+                let categories = dataController.results(for: request).filter { names.contains($0.wrappedName.lowercased()) }
+                filterModel.filters.base.categories = Set(categories.map { .category($0.objectID) })
+            }
+            if arguments.contains("-insightsFilters") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { filterModel.open() }
             }
         }
         .onAppear {
@@ -329,36 +436,6 @@ struct InsightsView: View {
                 .environmentObject(dataController)
         }
     }
-
-    /// Which account the dashboard shows, in the header where the time frame used to be.
-    var accountMenu: some View {
-        let name = selectedAccount?.name ?? String(localized: "All Accounts")
-
-        return GlassCapsuleButton(verbatim: name, trailingSystemImage: "chevron.up.chevron.down") {
-            showAccountMenu = true
-        }
-        // Trailing, so a shorter name stays against the edge rather than centring in the space a longer one took.
-        .frame(maxWidth: 190, alignment: .trailing)
-        .popover(present: $showAccountMenu, attributes: {
-            $0.position = .absolute(
-                originAnchor: .bottomRight,
-                popoverAnchor: .topRight
-            )
-            $0.rubberBandingMode = .none
-            $0.sourceFrameInset = UIEdgeInsets(top: 0, left: 0, bottom: -10, right: 0)
-            $0.presentation.animation = .easeInOut(duration: 0.2)
-            $0.dismissal.animation = .easeInOut(duration: 0.3)
-            $0.dismissesOnTapOutside($showAccountMenu)
-        }) {
-            InsightsAccountMenu(choices: accountChoices, selectedKey: selectedAccount?.key ?? "", showMenu: $showAccountMenu) { key in
-                insightsAccount = key
-            }
-        }
-        .disabled(transactions.isEmpty)
-        .opacity(transactions.isEmpty ? 0.4 : 1)
-        .accessibilityLabel(Text("Account") + Text(", ") + Text(verbatim: name))
-    }
-
 }
 
 // MARK: - Period
@@ -1358,12 +1435,13 @@ struct InsightsSeries {
     let report: ConversionReport
 
     static func make(_ dataController: DataController, period: InsightsPeriod, income: Bool, accounts: NSPredicate?) -> InsightsSeries {
-        guard period.hasFlexibleBars else {
+        guard period.hasFlexibleBars || !InsightsFilter.current.isEmpty else {
             let insights = dataController.getInsights(type: period.type, date: period.start, income: income, accounts: accounts)
             return InsightsSeries(amount: insights.amount, dates: insights.dates, values: insights.dateDictionary, report: insights.report)
         }
 
-        let dates = period.dataDates
+        // A year's bars are the user's months, which can start on any day.
+        let dates = period.type == 3 ? yearMonthBarStarts(year: period.start) : period.dataDates
         let converter = InsightsAccountFilter.converter()
         var groups = Array(repeating: [Transaction](), count: dates.count)
         for transaction in insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: income) {
@@ -1386,7 +1464,7 @@ struct InsightsSeries {
     }
 }
 
-/// Spending or income in a period, in the account Insights shows. Transfers are neither.
+/// Spending or income in a period, in the account Insights shows and past its filters. Transfers are neither.
 func insightsTransactions(_ dataController: DataController, from start: Date, to end: Date, income: Bool?, slice: CategorySlice? = nil, account: AccountChoice? = nil) -> [Transaction] {
     let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
 
@@ -1398,6 +1476,11 @@ func insightsTransactions(_ dataController: DataController, from start: Date, to
 
     if let accounts = InsightsAccountFilter.predicate(in: dataController) {
         predicates.append(accounts)
+    }
+
+    let narrowing = InsightsFilter.current
+    if !narrowing.isEmpty {
+        predicates.append(narrowing.predicate(in: dataController.container.viewContext))
     }
 
     if let income {
@@ -1415,7 +1498,11 @@ func insightsTransactions(_ dataController: DataController, from start: Date, to
     request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
     request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]
 
-    return dataController.results(for: request)
+    let transactions = dataController.results(for: request)
+    guard narrowing.needsReading else { return transactions }
+    // Filter amounts are in the main currency, whatever the account shown keeps its own in.
+    let converter = CurrencyConverter.current()
+    return transactions.filter { narrowing.passes($0, on: $0.wrappedDate, converter: converter) }
 }
 
 func insightsFirstTransactionDate(_ dataController: DataController, from start: Date, to end: Date) -> Date? {
@@ -1482,6 +1569,9 @@ struct InsightsDashboard: View {
     let setAside: InsightsSetAside?
     let overview: InsightsOverview
     let pace: InsightsPace?
+    let isNarrowed: Bool
+    let caption: String
+    let looks: InsightsLooks?
 
     static let accountsCardID = "accountsCard"
     static let setAsideCardID = "setAsideCard"
@@ -1506,7 +1596,7 @@ struct InsightsDashboard: View {
 
     /// Without income tracking every account is spending alone, as it always was: no top row.
     var hasTiles: Bool {
-        incomeTracking || selection != nil
+        incomeTracking || selection != nil || isNarrowed
     }
 
     var body: some View {
@@ -1540,7 +1630,10 @@ struct InsightsDashboard: View {
     var summary: some View {
         if hasTiles {
             // Net worth across every account; one account's balance in its place.
-            if selection != nil {
+            if isNarrowed {
+                // Filtered, it's only about what's left: whole accounts' balances aren't.
+                tileRow
+            } else if selection != nil {
                 balanceRow
 
                 if let pace {
@@ -1551,7 +1644,7 @@ struct InsightsDashboard: View {
             }
 
             // A lone Spent card picks nothing: an account without income tracking or transfers skips the row.
-            if tiles.count > 1 {
+            if tiles.count > 1, !isNarrowed {
                 tileRow
             }
 
@@ -1563,7 +1656,7 @@ struct InsightsDashboard: View {
 
     /// With a calendar on the left of a wide screen, goals and debts go on the right to even the columns out.
     var hasRecurringCalendar: Bool {
-        !recurring.isEmpty && (period.isCurrent || !recurring.payments.isEmpty)
+        !isNarrowed && !recurring.isEmpty && (period.isCurrent || !recurring.payments.isEmpty)
     }
 
     /// On a wide screen, the cards under the totals and chart: recurring charges, and goals and debts without any.
@@ -1600,7 +1693,7 @@ struct InsightsDashboard: View {
                 transfersCard
             }
         case .spent, .income:
-            if !categories.isEmpty {
+            if showsCategories {
                 categoriesCard
             }
 
@@ -1634,7 +1727,7 @@ struct InsightsDashboard: View {
                     .id(Self.setAsideCardID)
             }
 
-            if !categories.isEmpty {
+            if showsCategories {
                 categoriesCard
             }
 
@@ -1662,11 +1755,16 @@ struct InsightsDashboard: View {
         }
     }
 
+    /// One category that was filtered to has nothing to break down.
+    var showsCategories: Bool {
+        isNarrowed ? categories.count > 1 : !categories.isEmpty
+    }
+
     // MARK: Net and balance
 
     /// Every account's balance together, how it moved through the period, and the period's net beside it.
     var netWorthRow: some View {
-        summaryRow(title: "Net worth", amount: overview.endBalance, sign: signOf(overview.endBalance, plus: false), pill: netPill, note: carriedOverNote) {
+        summaryRow(title: Text("Net worth"), amount: overview.endBalance, sign: signOf(overview.endBalance, plus: false), pill: netPill, note: carriedOverNote) {
             balanceChart
         }
     }
@@ -1681,7 +1779,7 @@ struct InsightsDashboard: View {
 
     /// One account's balance at the end of the period, and how it moved through it.
     var balanceRow: some View {
-        summaryRow(title: "Balance", amount: overview.endBalance, sign: signOf(overview.endBalance, plus: false), pill: balancePill, note: carriedOverNote) {
+        summaryRow(title: Text("Balance") + Text(verbatim: selection.map { " · \($0.name)" } ?? ""), amount: overview.endBalance, sign: signOf(overview.endBalance, plus: false), pill: balancePill, note: carriedOverNote) {
             balanceChart
         }
     }
@@ -1699,11 +1797,11 @@ struct InsightsDashboard: View {
         return Text("\(signOf(start, plus: false) + formatter.string(abs(start))) carried over")
     }
 
-    func summaryRow<Chart: View>(title: LocalizedStringKey, amount: Double, sign: String, pill: InsightsPill?, note: Text? = nil, @ViewBuilder chart: () -> Chart) -> some View {
+    func summaryRow<Chart: View>(title: Text, amount: Double, sign: String, pill: InsightsPill?, note: Text? = nil, @ViewBuilder chart: () -> Chart) -> some View {
         InsightsCard {
             HStack(alignment: .top, spacing: 14) {
                 VStack(alignment: .leading, spacing: 0) {
-                    InsightsCardTitle(title)
+                    InsightsCardTitle(text: title)
 
                     InsightsAmountText(amount: abs(amount), sign: sign, formatter: formatter, font: .app(.title, weight: .semibold))
                         .padding(.top, 4)
@@ -1747,6 +1845,12 @@ struct InsightsDashboard: View {
     }
 
     var tiles: [Tile] {
+        // Filtered, a side with nothing on it is only in the way: food is never income.
+        if isNarrowed {
+            let sides = Self.narrowedSides(spent: spent, income: incomeTracking ? income : 0)
+            return sides.map { $0 == .income ? Tile(side: .income, title: "Income", amount: income) : Tile(side: .spent, title: "Spent", amount: spent) }
+        }
+
         var tiles = [Tile(side: .spent, title: "Spent", amount: spent)]
 
         if incomeTracking {
@@ -1760,6 +1864,11 @@ struct InsightsDashboard: View {
         }
 
         return tiles
+    }
+
+    static func narrowedSides(spent: Double, income: Double) -> [InsightsSide] {
+        guard income > 0 else { return [.spent] }
+        return spent > 0 ? [.spent, .income] : [.income]
     }
 
     // Every card shares the width: two across every account, three for one.
@@ -1814,7 +1923,7 @@ struct InsightsDashboard: View {
 
     func tileContent(_ tile: Tile, pill tilePill: InsightsPill?, compact: Bool, formatter amountFormatter: InsightsFormatter, titleColour: Color) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(tile.title)
+            (Text(tile.title) + Text(verbatim: isNarrowed && tile.side == side ? " · \(caption)" : ""))
                 .font(.app(.subheadline, weight: .semibold))
                 .foregroundColor(titleColour)
                 .lineLimit(1)
@@ -1911,14 +2020,19 @@ struct InsightsDashboard: View {
     var chartCard: some View {
         InsightsCard {
             VStack(alignment: .leading, spacing: 0) {
-                chart
+                InsightsChartPager(looks: side == .spent ? looks : nil, period: period, formatter: formatter) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        chart
+                    }
+                }
 
                 if side != .transfers {
                     ConversionNote(report: shown.amountReport)
                         .padding(.top, 4)
+                        .padding(.horizontal, 16)
                 }
             }
-            .padding(16)
+            .padding(.vertical, 16)
         }
     }
 
@@ -1926,7 +2040,7 @@ struct InsightsDashboard: View {
     var chart: some View {
         switch side {
         case .spent, .income:
-            InsightsBarChart(buckets: chartBuckets, average: chartAverage, formatter: formatter, emptyText: emptyChartText, title: chartTitle, note: forecast, showsValues: period.showsBarValues) { bucket in
+            InsightsBarChart(buckets: chartBuckets, average: chartAverage, formatter: formatter, emptyText: emptyChartText, title: chartTitle, note: forecast, showsValues: period.showsBarValues, stack: chartStack) { bucket in
                 onSelect(.bucket(bucket.date, income: showsIncome))
             }
             .id("\(period.start.timeIntervalSince1970)-\(period.end.timeIntervalSince1970)-\(side.rawValue)")
@@ -1940,6 +2054,11 @@ struct InsightsDashboard: View {
             InsightsSplitChart(buckets: chartBuckets, incoming: period.chartValues(overview.transfersIn), outgoing: period.chartValues(overview.transfersOut), formatter: formatter, emptyText: Text("No transfers in this period"))
                 .id("\(period.start.timeIntervalSince1970)-\(period.end.timeIntervalSince1970)-\(side.rawValue)")
         }
+    }
+
+    /// Each bar's categories from the bottom up, in their colours.
+    var chartStack: [InsightsBarChart.Layer] {
+        shown.stack.map { InsightsBarChart.Layer(colour: $0.slice.tokenColour, values: period.chartValues($0.values)) }
     }
 
     /// What each bar is, above the chart.
@@ -1998,26 +2117,30 @@ struct InsightsDashboard: View {
 
     var topCard: some View {
         InsightsCard {
-            VStack(alignment: .leading, spacing: 0) {
-                InsightsCardTitle("Spent")
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 0) {
+                    InsightsCardTitle("Spent")
 
-                InsightsAmountText(amount: amount, formatter: formatter, font: .app(.largeTitle, weight: .semibold))
-                    .padding(.top, 4)
+                    InsightsAmountText(amount: amount, formatter: formatter, font: .app(.largeTitle, weight: .semibold))
+                        .padding(.top, 4)
 
-                ConversionNote(report: shown.amountReport)
+                    ConversionNote(report: shown.amountReport)
 
-                if let spentPill = pill(for: .spent, compact: false) {
-                    spentPill
-                        .padding(.top, 8)
+                    if let spentPill = pill(for: .spent, compact: false) {
+                        spentPill
+                            .padding(.top, 8)
+                    }
                 }
+                .padding(.horizontal, 16)
 
-                InsightsBarChart(buckets: chartBuckets, average: chartAverage, formatter: formatter, emptyText: emptyChartText, title: chartTitle, note: forecast, showsValues: period.showsBarValues) { bucket in
-                    onSelect(.bucket(bucket.date, income: false))
+                InsightsChartPager(looks: looks, period: period, formatter: formatter) {
+                    InsightsBarChart(buckets: chartBuckets, average: chartAverage, formatter: formatter, emptyText: emptyChartText, title: chartTitle, note: forecast, showsValues: period.showsBarValues) { bucket in
+                        onSelect(.bucket(bucket.date, income: false))
+                    }
+                    .id("\(period.start.timeIntervalSince1970)-\(period.end.timeIntervalSince1970)-spent")
                 }
-                .id("\(period.start.timeIntervalSince1970)-\(period.end.timeIntervalSince1970)-spent")
-                .padding(.top, 20)
             }
-            .padding(16)
+            .padding(.vertical, 16)
         }
     }
 
@@ -2117,7 +2240,8 @@ struct InsightsDashboard: View {
                 .padding(.top, 16)
                 .padding(.bottom, 13)
 
-                ForEach(categories.prefix(3)) { total in
+                // Filtered, the rows say which colour in the bars is which.
+                ForEach(categories.prefix(isNarrowed ? 8 : 3)) { total in
                     InsightsCategoryRow(total: total, formatter: formatter) {
                         onSelect(.category(total.slice))
                     }
@@ -2192,7 +2316,7 @@ struct InsightsDashboard: View {
     @ViewBuilder
     var recurringCard: some View {
         if recurring.isEmpty {
-            if period.isCurrent, !hidesRecurring {
+            if period.isCurrent, !hidesRecurring, !isNarrowed {
                 RecurringEmptyCard {
                     withAnimation(.easeInOut(duration: 0.2)) {
                         hidesRecurring = true
@@ -2207,6 +2331,8 @@ struct InsightsDashboard: View {
     }
 
     init(data: InsightsDashboardData, side: InsightsSide, incomeTracking: Bool, formatter: InsightsFormatter, onSide: @escaping (InsightsSide) -> Void, onSelect: @escaping (InsightsRoute) -> Void) {
+        let sides = Self.narrowedSides(spent: data.spent, income: data.income)
+        let side = data.isNarrowed && !sides.contains(side) ? sides[0] : side
         let showsIncome = side == .income && data.incomeSide != nil
         let showsTransfers = side == .transfers && data.selection != nil && data.overview.hasTransfers
         let shown = showsIncome ? data.incomeSide ?? data.spentSide : data.spentSide
@@ -2224,6 +2350,9 @@ struct InsightsDashboard: View {
         net = data.net
         overview = data.overview
         pace = data.pace
+        isNarrowed = data.isNarrowed
+        caption = data.caption
+        looks = data.looks
         // The data can trail a save by a moment, so a record deleted in it, or synced away, is left out until
         // the totals catch up rather than drawn from a deleted object.
         categories = shown.categories.filter { $0.slice.category?.isGone != true && $0.slice.group?.isGone != true }
@@ -2257,9 +2386,17 @@ struct InsightsDashboardData {
         let categories: [InsightsCategoryTotal]
         let largest: [Transaction]
         let accountTotals: [InsightsAccountTotal]
+        /// The categories in each bar, when Insights is filtered to more than one.
+        let stack: [InsightsStackPart]
     }
 
     let period: InsightsPeriod
+    /// Filtered by more than a single account. What's about whole accounts, such as net worth and goals, is left out.
+    let isNarrowed: Bool
+    /// What it's filtered to, in a few words.
+    let caption: String
+    /// More to see in spending than its bars.
+    let looks: InsightsLooks?
     /// Both sides are worked out up front, so switching between them redraws without fetching.
     let spentSide: Side
     /// Nil without income tracking.
@@ -2277,7 +2414,16 @@ struct InsightsDashboardData {
     /// Where the goal or debt shown is heading, in the period in progress.
     let pace: InsightsPace?
 
-    init(period: InsightsPeriod, dataController: DataController, incomeTracking: Bool, firstDay: Date?, breaksDownByAccount: Bool = false, selection: AccountChoice? = nil) {
+    init(period: InsightsPeriod, dataController: DataController, incomeTracking: Bool, firstDay: Date?, breaksDownByAccount: Bool = false, selection: AccountChoice? = nil, looks: InsightsLooks? = nil, caption: String = "") {
+        let isNarrowed = !InsightsFilter.current.isEmpty
+        let stacks = !InsightsFilter.current.base.categories.isEmpty
+        // Picked categories are shown each on its own, a picked group's too.
+        func categoryTotals(_ items: [Transaction], income: Bool) -> [InsightsCategoryTotal] {
+            stacks ? InsightsCategoryTotal.make(from: items) : InsightsCategoryTotal.make(from: items, groupedIn: dataController.container.viewContext, income: income)
+        }
+        self.isNarrowed = isNarrowed
+        self.looks = looks
+        self.caption = caption
         self.period = period
         self.selection = selection
         let accounts = InsightsAccountFilter.predicate(in: dataController)
@@ -2297,10 +2443,12 @@ struct InsightsDashboardData {
         let charges = InsightsRecurringCharge.make(dataController)
         let recurring = period.isCurrent ? charges : []
         self.recurring = RecurringCalendar.make(dataController, kind: period.recurringKind, interval: DateInterval(start: period.start, end: max(period.start, period.end)), charges: charges)
-        let projection = InsightsProjection.make(dataController, period: period, expenses: expenses, previous: lastSpent?.amount ?? 0, firstDay: firstDay, recurring: recurring)
+        // Some categories, days or amounts alone say little about how the rest of the period will go.
+        let projection = isNarrowed ? nil : InsightsProjection.make(dataController, period: period, expenses: expenses, previous: lastSpent?.amount ?? 0, firstDay: firstDay, recurring: recurring)
         // A forecast is of the whole period, so it compares with the whole of the last one.
         let spentBase = projection != nil ? lastSpent?.amount ?? 0 : baseSpent
         let spentCompared = projection?.amount ?? spentInsights.amount
+        let spentTotals = categoryTotals(expenses, income: false)
         spentSide = Side(
             buckets: period.buckets(dates: spentInsights.dates, values: spentInsights.values),
             amount: spentInsights.amount,
@@ -2309,15 +2457,17 @@ struct InsightsDashboardData {
             change: spentBase > 0 && spentInsights.amount > 0 ? (spentCompared - spentBase) / spentBase : nil,
             previous: spentBase,
             projection: projection,
-            categories: InsightsCategoryTotal.make(from: expenses, groupedIn: dataController.container.viewContext, income: false),
+            categories: spentTotals,
             largest: insightsLargestFirst(expenses, limit: 3),
-            accountTotals: breaksDownByAccount ? InsightsAccountTotal.make(from: expenses) : []
+            accountTotals: breaksDownByAccount ? InsightsAccountTotal.make(from: expenses) : [],
+            stack: stacks ? InsightsStackPart.make(from: expenses, totals: spentTotals, dates: spentInsights.dates, converter: converter) : []
         )
 
         if incomeTracking {
             let incomeInsights = InsightsSeries.make(dataController, period: period, income: true, accounts: accounts)
             let base = compares ? insightsTransactions(dataController, from: last.start, to: cutoff, income: true).total(using: converter).value : 0
             let items = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: true)
+            let totals = categoryTotals(items, income: true)
             incomeSide = Side(
                 buckets: period.buckets(dates: incomeInsights.dates, values: incomeInsights.values),
                 amount: incomeInsights.amount,
@@ -2326,9 +2476,10 @@ struct InsightsDashboardData {
                 change: base > 0 && incomeInsights.amount > 0 ? (incomeInsights.amount - base) / base : nil,
                 previous: base,
                 projection: nil,
-                categories: InsightsCategoryTotal.make(from: items, groupedIn: dataController.container.viewContext, income: true),
+                categories: totals,
                 largest: insightsLargestFirst(items, limit: 3),
-                accountTotals: breaksDownByAccount ? InsightsAccountTotal.make(from: items) : []
+                accountTotals: breaksDownByAccount ? InsightsAccountTotal.make(from: items) : [],
+                stack: stacks ? InsightsStackPart.make(from: items, totals: totals, dates: incomeInsights.dates, converter: converter) : []
             )
         } else {
             incomeSide = nil
@@ -2339,10 +2490,10 @@ struct InsightsDashboardData {
         net = income - spentInsights.amount
 
         // Without a last period there's no faded lead into the balance line, and no transfers to compare with.
-        overview = InsightsOverview.make(dataController, period: period, dates: spentSide.buckets.map(\.date), previousDates: lastSpent?.dates ?? [], previousCutoff: cutoff, selection: selection)
+        overview = isNarrowed ? InsightsOverview() : InsightsOverview.make(dataController, period: period, dates: spentSide.buckets.map(\.date), previousDates: lastSpent?.dates ?? [], previousCutoff: cutoff, selection: selection)
         // Across every account only: what moved into goals and debts isn't one account's.
-        setAside = selection == nil ? InsightsSetAside.make(dataController, from: period.start, to: period.queryEnd) : nil
-        pace = period.isCurrent ? selection?.account.flatMap { InsightsPace.make(account: $0, converter: converter) } : nil
+        setAside = selection == nil && !isNarrowed ? InsightsSetAside.make(dataController, from: period.start, to: period.queryEnd) : nil
+        pace = period.isCurrent && !isNarrowed ? selection?.account.flatMap { InsightsPace.make(account: $0, converter: converter) } : nil
     }
 }
 
@@ -3860,7 +4011,15 @@ struct InsightsBarChart: View {
     /// Each bar's amount, inside it or just above it, without the currency. Only for a month's weeks: a week's days and
     /// a year's months are too thin for them.
     var showsValues = false
+    /// What each bar is made of, from the bottom up. Empty for plain bars.
+    var stack: [Layer] = []
     var onSelect: ((InsightsBucket) -> Void)?
+
+    struct Layer {
+        let colour: Color
+        /// One for each bar.
+        let values: [Double]
+    }
 
     @AppStorage("animated", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var animated: Bool = true
     @State private var revealed = false
@@ -3875,7 +4034,8 @@ struct InsightsBarChart: View {
     // Headroom keeps the tallest bar off the top of its track.
     private var maxValue: Double {
         let maximum = max(buckets.map(\.value).max() ?? 0, average)
-        return maximum > 0 ? maximum * 1.12 : 1
+        // Amounts always go above a stacked bar, the tallest too.
+        return maximum > 0 ? maximum * (stack.isEmpty ? 1.12 : 1.18) : 1
     }
 
     private var spacing: CGFloat {
@@ -3920,7 +4080,7 @@ struct InsightsBarChart: View {
 
     /// An amount fits inside its bar once the bar is a line of text and its margins tall.
     func valueInside(_ barHeight: CGFloat) -> Bool {
-        barHeight >= valueHeight + 12
+        stack.isEmpty && barHeight >= valueHeight + 12
     }
 
     /// Whether the average's label, at the right end of its line, would cover a bar's amount. It moves above the
@@ -4061,6 +4221,28 @@ struct InsightsBarChart: View {
         .accessibilityHidden(movesUp)
     }
 
+    @ViewBuilder
+    func barFill(_ bucket: InsightsBucket, index: Int, height: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: min(radius, height / 2), style: .continuous)
+        let layers = stack.filter { $0.values.indices.contains(index) && $0.values[index] > 0 }
+
+        if layers.isEmpty || bucket.value <= 0 {
+            shape.fill(colour)
+        } else {
+            GeometryReader { proxy in
+                VStack(spacing: 0) {
+                    ForEach(Array(layers.enumerated().reversed()), id: \.offset) { _, layer in
+                        Rectangle()
+                            .fill(layer.colour)
+                            .frame(height: proxy.size.height * CGFloat(layer.values[index] / bucket.value))
+                    }
+                }
+                .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            .clipShape(shape)
+        }
+    }
+
     func bar(_ bucket: InsightsBucket, index: Int) -> some View {
         let filled = barHeight(bucket)
         let inside = valueInside(filled)
@@ -4076,8 +4258,7 @@ struct InsightsBarChart: View {
                 if filled > 0 {
                     // On the card's colour, so a see-through colour still hides the average's line behind it.
                     // Every bar is drawn alike; only the current one's label stands out.
-                    RoundedRectangle(cornerRadius: min(radius, filled / 2), style: .continuous)
-                        .fill(colour)
+                    barFill(bucket, index: index, height: filled)
                         .background(labelBackground, in: RoundedRectangle(cornerRadius: min(radius, filled / 2), style: .continuous))
                         .frame(height: shown ? filled : 0)
                         .animation(animated ? .spring(response: 0.55, dampingFraction: 0.85).delay(Double(index) * 0.02) : nil, value: revealed)
@@ -4972,57 +5153,6 @@ struct CustomDatePeriodBar: View {
         HStack(alignment: .bottom, spacing: 8) {
             DatePeriodMenu(selection: $selection, showMenu: $showMenu, options: options, onAllTime: onAllTime)
             CustomDateRangePicker(dates: $dates, firstLoggedDate: firstLoggedDate, isSearching: isSearching)
-        }
-    }
-}
-
-/// Every account, with All Accounts first; picking one scopes the whole dashboard.
-struct InsightsAccountMenu: View {
-    let choices: [AccountChoice]
-    let selectedKey: String
-    @Binding var showMenu: Bool
-    let onSelect: (String) -> Void
-
-    @State private var picked: String?
-
-    var current: String {
-        picked ?? selectedKey
-    }
-
-    var body: some View {
-        GlassPopoverMenu {
-            GlassPopoverRow("All Accounts", systemImage: "rectangle.stack", isSelected: current.isEmpty) {
-                pick("")
-            }
-
-            Divider()
-                .padding(.horizontal, 16)
-                .padding(.vertical, 4)
-
-            ForEach(choices, id: \.key) { choice in
-                GlassPopoverRow(verbatim: choice.name, systemImage: AccountIcons.displayable(choice.symbol), isSelected: current == choice.key) {
-                    pick(choice.key)
-                }
-            }
-        }
-    }
-
-    func pick(_ key: String) {
-        guard key != current else {
-            showMenu = false
-            return
-        }
-
-        // Like the time frame menu: the tick moves, then the menu closes.
-        withAnimation(.easeIn(duration: 0.15)) {
-            picked = key
-        }
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-            showMenu = false
-            withAnimation(.easeInOut(duration: 0.2)) {
-                onSelect(key)
-            }
         }
     }
 }

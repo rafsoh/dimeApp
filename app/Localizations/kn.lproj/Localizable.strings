@@ -1267,6 +1267,7 @@
 "Added" = "ಸೇರಿಸಿದ್ದು";
 "Without %@: there’s no exchange rate yet." = "%@ ಇಲ್ಲದೆ: ಇನ್ನೂ ವಿನಿಮಯ ದರ ಇಲ್ಲ.";
 "Show in Log" = "ಲಾಗ್‌ನಲ್ಲಿ ತೋರಿಸಿ";
+"See in Insights" = "ವಿಶ್ಲೇಷಣೆಯಲ್ಲಿ ನೋಡಿ";
 "%@, about %@" = "%@, ಸುಮಾರು %@";
 "%@ a month" = "ತಿಂಗಳಿಗೆ %@";
 "%@ interest" = "ಬಡ್ಡಿ %@";

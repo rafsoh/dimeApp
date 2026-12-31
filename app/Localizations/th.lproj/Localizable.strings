@@ -1270,6 +1270,7 @@
 "Added" = "เพิ่มแล้ว";
 "Without %@: there’s no exchange rate yet." = "ไม่รวม %@: ยังไม่มีอัตราแลกเปลี่ยน";
 "Show in Log" = "แสดงในบันทึก";
+"See in Insights" = "ดูในข้อมูลเชิงลึก";
 "%@, about %@" = "%@ ประมาณ %@";
 "%@ a month" = "%@ ต่อเดือน";
 "%@ interest" = "ดอกเบี้ย %@";

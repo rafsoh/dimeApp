@@ -1268,6 +1268,7 @@
 "Added" = "Eklenen";
 "Without %@: there’s no exchange rate yet." = "Şunlar hariç: %@. Henüz döviz kuru yok.";
 "Show in Log" = "Kayıtta Göster";
+"See in Insights" = "Analizde Gör";
 "%@, about %@" = "%@, yaklaşık %@";
 "%@ a month" = "Ayda %@";
 "%@ interest" = "%@ faiz";

@@ -8,16 +8,6 @@
 
 import Foundation
 
-/// One expense or income, in the main currency. Transfers and balance corrections are left out before this.
-struct InsightsEntry {
-    let date: Date
-    let amount: Double
-    let isIncome: Bool
-    let category: String
-    /// Where the transaction is in the list it came from.
-    let index: Int
-}
-
 enum InsightsSide: Hashable, CaseIterable {
     case spent, income, net
 }

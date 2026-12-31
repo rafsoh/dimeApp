@@ -86,6 +86,10 @@ struct InsightsCardTitle: View {
         self.title = Text(title)
     }
 
+    init(text title: Text) {
+        self.title = title
+    }
+
     var body: some View {
         title
             .font(.app(.subheadline, weight: .semibold))

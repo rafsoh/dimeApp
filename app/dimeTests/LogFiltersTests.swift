@@ -266,4 +266,78 @@ final class LogFiltersTests: XCTestCase {
         model.open()
         XCTAssertTrue(model.filters.isEmpty)
     }
+
+    // MARK: Insights
+
+    func testInsightsKeepsOneAccountApart() {
+        var filters = LogFilters()
+        filters.base.accounts = ["one"]
+        filters.show(.day(.now))
+        XCTAssertTrue(filters.insightsNarrowing.isEmpty)
+        filters.base.accounts = ["one", "two"]
+        XCTAssertEqual(filters.insightsNarrowing.base.accounts, ["one", "two"])
+        filters.base.accounts = ["one"]
+        filters.base.tags = ["trip"]
+        XCTAssertEqual(filters.insightsNarrowing.base.tags, ["trip"])
+        XCTAssertTrue(filters.insightsNarrowing.base.accounts.isEmpty)
+    }
+
+    func testInsightsOpensOnTheLogsDates() {
+        var filters = LogFilters()
+        let month = InsightsPeriod(type: 2, start: InsightsPeriod.start(containing: .now, type: 2, firstDayOfMonth: 1))
+        filters.show(.period(month))
+        XCTAssertEqual(filters.insightsPeriod(firstDay: nil, firstDayOfMonth: 1), month)
+
+        // Insights has no days of its own.
+        let today = calendar.startOfDay(for: .now)
+        filters.show(.day(today))
+        let week = filters.insightsPeriod(firstDay: nil, firstDayOfMonth: 1)
+        XCTAssertEqual(week.type, 1)
+        XCTAssertTrue(week.start <= today && today < week.end)
+
+        filters.show(nil)
+        let first = calendar.date(byAdding: .day, value: -40, to: today)!
+        let all = filters.insightsPeriod(firstDay: first, firstDayOfMonth: 1)
+        XCTAssertTrue(all.isCustom)
+        XCTAssertEqual(all.start, first)
+        XCTAssertEqual(all.dayCount, 41)
+    }
+
+    func testOnlyWhatInsightsHasGoesThere() {
+        var filters = LogFilters()
+        filters.kinds = [.expense]
+        XCTAssertTrue(filters.fitsInsights)
+        filters.kinds = [.expense, .transfer]
+        XCTAssertFalse(filters.fitsInsights)
+        filters.kinds = []
+        filters.toggleUpcoming()
+        XCTAssertFalse(filters.fitsInsights)
+    }
+
+    /// The dashboard, its bars and what they're made of all count only what passes.
+    @MainActor
+    func testInsightsCountsWhatPasses() throws {
+        let food = category("zfood"), coffee = category("zcoffee")
+        let day = calendar.startOfDay(for: .now)
+        make("lunch", amount: 30, category: food, on: day)
+        make("latte", amount: 5, category: coffee, on: day)
+        make("cinema", amount: 40, on: day)
+        try context.save()
+
+        InsightsFilter.current = LogFilters()
+        InsightsFilter.current.base.categories = [.category(food.objectID), .category(coffee.objectID)]
+        defer { InsightsFilter.current = LogFilters() }
+
+        let period = InsightsPeriod.custom(day...day)
+        let data = InsightsDashboardData(period: period, dataController: .shared, incomeTracking: true, firstDay: day)
+        XCTAssertTrue(data.isNarrowed)
+        XCTAssertEqual(data.spent, 35, accuracy: 0.001)
+        XCTAssertEqual(data.spentSide.stack.map(\.values), [[30], [5]])
+        XCTAssertNil(data.setAside)
+
+        InsightsFilter.current.base.minimum = 10
+        let large = InsightsDashboardData(period: period, dataController: .shared, incomeTracking: true, firstDay: day)
+        XCTAssertEqual(large.spent, 30, accuracy: 0.001)
+        XCTAssertTrue(large.spentSide.stack.isEmpty)
+    }
 }

@@ -1268,6 +1268,7 @@
 "Added" = "Añadido";
 "Without %@: there’s no exchange rate yet." = "Sin %@: aún no hay tipo de cambio.";
 "Show in Log" = "Mostrar en el registro";
+"See in Insights" = "Ver en Análisis";
 "%@, about %@" = "%@, unos %@";
 "%@ a month" = "%@ al mes";
 "%@ interest" = "%@ de interés";

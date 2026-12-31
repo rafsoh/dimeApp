@@ -4,10 +4,20 @@
 //
 //  What spending looks like beyond its totals: how it builds up against the period before, which days of the week cost
 //  the most, what a usual expense is, and where the money goes by name. Worked out from plain values, like
-//  InsightsFigures, so it can be tested without a store.
+//  InsightsFigures, so it can be tested without a store. The iPhone's Insights uses it too.
 //
 
 import Foundation
+
+/// One expense or income, in the main currency. Transfers and balance corrections are left out before this.
+struct InsightsEntry {
+    let date: Date
+    let amount: Double
+    let isIncome: Bool
+    let category: String
+    /// Where the transaction is in the list it came from.
+    let index: Int
+}
 
 struct InsightsPatterns {
     struct Day: Equatable {

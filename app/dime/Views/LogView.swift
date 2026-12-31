@@ -57,6 +57,7 @@ struct LogView: View {
 
     // filters
     @EnvironmentObject private var filterModel: LogFilterModel
+    @Environment(\.seeInInsights) private var seeInInsights
     private var filters: LogFilters { filterModel.filters }
     /// The filters the list follows, without dates that are only suggested.
     private var shownFilters: LogFilters { filterModel.isFiltering ? filters : LogFilters() }
@@ -123,6 +124,8 @@ struct LogView: View {
                         .equatable()
                         .environment(\.showsAccountNames, !accounts.isEmpty)
                         .environment(\.filterLogToAccount, filterLog(to:))
+                        // Not while they're still being picked.
+                        .environment(\.seeInInsights, filterModel.isOpen ? nil : seeInInsights)
                         .pullToSearch(pullToSearch, onTrigger: startSearch)
                 }
                 .tabBarClearance()

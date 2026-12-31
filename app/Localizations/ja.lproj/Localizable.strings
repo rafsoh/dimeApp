@@ -1268,6 +1268,7 @@
 "Added" = "追加済み";
 "Without %@: there’s no exchange rate yet." = "%@を除く：為替レートがまだありません。";
 "Show in Log" = "記録で表示";
+"See in Insights" = "分析で見る";
 "%@, about %@" = "%@、約%@";
 "%@ a month" = "月%@";
 "%@ interest" = "利息%@";

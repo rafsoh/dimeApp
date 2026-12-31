@@ -21,16 +21,47 @@ extension EnvironmentValues {
     }
 }
 
+private struct SeeInInsightsKey: EnvironmentKey {
+    static let defaultValue: ((LogFilters, Bool) -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    /// Opens Insights on the Log's filters, on spending or on income. Nil where there's no way there.
+    var seeInInsights: ((LogFilters, Bool) -> Void)? {
+        get { self[SeeInInsightsKey.self] }
+        set { self[SeeInInsightsKey.self] = newValue }
+    }
+}
+
 // MARK: - What's on
 
 /// The Log's filters and whether their panel is open, shared by the Log and the panel beside or below it.
 @MainActor
 final class LogFilterModel: ObservableObject {
+    enum Place { case log, insights }
+
+    let place: Place
     @Published var filters = LogFilters()
     @Published private(set) var isOpen = false
     /// Whether the dates are only the period the Log's total was already showing, which nobody picked.
     @Published private(set) var isDateSuggested = false
     let reader = LogFilterReader()
+    /// The Log's filters, for Insights to open on. Insights lets go of it once it has.
+    @Published var opening: LogFilters?
+    /// Whether Insights has put back the account it showed last time.
+    var hasAccount = false
+
+    init(place: Place = .log) { self.place = place }
+
+    /// The same filters, for the dates the Log has them for.
+    func open(from log: LogFilters) {
+        var copy = log
+        copy.show(nil)
+        copy.kinds = []
+        filters = copy
+        hasAccount = true
+        opening = log
+    }
 
     /// Whether the Log is narrowed. The suggested dates count once there's something else to go with them.
     var isFiltering: Bool {
@@ -73,7 +104,7 @@ final class LogFilterModel: ObservableObject {
 
     /// Starts from the period the Log's total is for, so opening the filters changes no number.
     func suggestDates() {
-        guard isOpen, isDateSuggested || filters.isEmpty else { return }
+        guard place == .log, isOpen, isDateSuggested || filters.isEmpty else { return }
         let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
         // As the total's own menu saves them, from 1. All time, the fifth, is no dates.
         let frames: [Int: ChartTimeFrame] = [1: .day, 2: .week, 3: .month, 4: .year]
@@ -203,16 +234,19 @@ struct LogFilterPanel: View {
 
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
-                kinds
+                // Insights picks spending or income in its own top row, and shows only what has happened.
+                if model.place == .log {
+                    kinds
+                    divider
+                }
 
                 // Without a type picked, spending comes first and income has a part of its own.
                 if !expenses.isEmpty || incomes.isEmpty {
-                    divider
                     categoryChips("Expense", rows: expenses, showsUncategorised: true)
                 }
 
                 if !incomes.isEmpty {
-                    divider
+                    if !expenses.isEmpty { divider }
                     categoryChips("Income", rows: incomes, showsUncategorised: expenses.isEmpty)
                 }
 
@@ -408,9 +442,9 @@ struct LogFilterPanel: View {
 
     // MARK: Accounts and tags
 
-    /// Goals and debts only when one is on already, from its balance.
+    /// Goals and debts only in Insights, or when one is on already, from its balance.
     private var accountChoices: [AccountChoice] {
-        [.main] + accounts.filter { $0.accountKind == .everyday || filters.base.accounts.contains($0.key) }.map(AccountChoice.account)
+        [.main] + accounts.filter { model.place == .insights || $0.accountKind == .everyday || filters.base.accounts.contains($0.key) }.map(AccountChoice.account)
     }
 
     private var accountChips: some View {
@@ -763,6 +797,7 @@ private struct LogFilterTotal: View {
     /// What it's narrowed to, after the word above the total.
     let caption: String
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.seeInInsights) private var seeInInsights
 
     private var showsIncome: Bool {
         guard let result else { return false }
@@ -783,6 +818,24 @@ private struct LogFilterTotal: View {
                     .animation(.easeOut(duration: 0.35), value: total.value)
 
                 ConversionNote(report: total.report)
+
+                if let seeInInsights, result.count > 0, result.filters.fitsInsights {
+                    Button {
+                        seeInInsights(result.filters, showsIncome)
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text("See in Insights")
+                            Image(systemName: "chevron.forward")
+                                .font(.app(.caption2, weight: .bold))
+                        }
+                        .font(.app(.subheadline, weight: .medium))
+                        .foregroundColor(Color.SubtitleText)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 36)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(BouncyButton(duration: 0.15, scale: 0.95))
+                }
             }
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 20)

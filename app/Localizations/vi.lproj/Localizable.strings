@@ -1270,6 +1270,7 @@
 "Added" = "Đã thêm";
 "Without %@: there’s no exchange rate yet." = "Chưa tính %@: chưa có tỷ giá.";
 "Show in Log" = "Hiển thị trong Nhật ký";
+"See in Insights" = "Xem trong Phân tích";
 "%@, about %@" = "%@, khoảng %@";
 "%@ a month" = "%@ mỗi tháng";
 "%@ interest" = "Lãi %@";

@@ -249,11 +249,13 @@ enum PlanGrid {
 /// anything in the log, asking for a transaction to be picked until one is.
 ///
 /// Its filters open as a panel of their own: in the side page's place, or below the log, which moves up for them.
+/// Insights uses it for its filters alone.
 struct LogSplitView<Log: View>: View {
     let paneWidth: CGFloat?
+    let showsDetails: Bool
     let log: Log
 
-    @StateObject private var filters = LogFilterModel()
+    @StateObject private var filters: LogFilterModel
     @EnvironmentObject private var tabBarManager: TabBarManager
     @EnvironmentObject private var transactionManager: OverallTransactionManager
     /// Whether the filters below the log take most of the height, rather than a third.
@@ -267,8 +269,10 @@ struct LogSplitView<Log: View>: View {
     /// Whether there's a transaction at all, without fetching them all.
     @FetchRequest private var anyTransaction: FetchedResults<Transaction>
 
-    init(paneWidth: CGFloat?, @ViewBuilder log: () -> Log) {
+    init(paneWidth: CGFloat?, showsDetails: Bool = true, filters: LogFilterModel? = nil, @ViewBuilder log: () -> Log) {
         self.paneWidth = paneWidth
+        self.showsDetails = showsDetails
+        _filters = StateObject(wrappedValue: filters ?? LogFilterModel())
         self.log = log()
 
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
@@ -277,12 +281,14 @@ struct LogSplitView<Log: View>: View {
         _anyTransaction = FetchRequest(fetchRequest: request)
     }
 
-    private var showsPane: Bool {
+    private var hasRoomBeside: Bool {
         paneWidth != nil && !anyTransaction.isEmpty
     }
 
-    private var showsFiltersBelow: Bool { filters.isOpen && !showsPane }
-    private var showsFiltersBeside: Bool { filters.isOpen && showsPane }
+    private var showsFiltersBelow: Bool { filters.isOpen && !hasRoomBeside }
+    private var showsFiltersBeside: Bool { filters.isOpen && hasRoomBeside }
+    /// Whether there's something beside the log: its details, or the filters.
+    private var showsPane: Bool { hasRoomBeside && (showsDetails || filters.isOpen) }
 
     private var shortHeight: CGFloat { max(236, height * 0.33) }
     private var tallHeight: CGFloat { max(shortHeight, height * 0.6) }
@@ -321,7 +327,9 @@ struct LogSplitView<Log: View>: View {
             HStack(spacing: 0) {
                 log
                     .environmentObject(filters)
-                    .environment(\.selectsLogRows, showsPane)
+                    .environment(\.selectsLogRows, showsPane && showsDetails)
+                    // The Log already counts on its side page being there.
+                    .transformEnvironment(\.largeScreen) { if showsFiltersBeside, !showsDetails { $0.contentWidth -= paneWidth ?? 0 } }
                     .transformEnvironment(\.windowSafeAreaBottom) { if showsFiltersBelow { $0 = nil } }
                     // With the page beside it, the log doesn't reach the window's trailing edge, so the Duo's side bar
                     // there mustn't inset it.
@@ -389,7 +397,7 @@ struct LogSplitView<Log: View>: View {
         // A link can open another tab, which needs its tab bar.
         .onDisappear { filters.close() }
         #if DEBUG
-        .modifier(SelectNewestForScreenshots(newest: anyTransaction.first))
+        .modifier(SelectNewestForScreenshots(newest: showsDetails ? anyTransaction.first : nil))
         #endif
     }
 }
@@ -627,7 +635,7 @@ private struct SelectNewestForScreenshots: ViewModifier {
             .onAppear {
                 let arguments = ProcessInfo.processInfo.arguments
                 let edits = arguments.contains("-editNewestTransaction")
-                guard edits || arguments.contains("-selectNewestTransaction") else { return }
+                guard newest != nil, edits || arguments.contains("-selectNewestTransaction") else { return }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                     if transactionManager.selected == nil {
                         transactionManager.selected = newest

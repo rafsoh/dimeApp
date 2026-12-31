@@ -1268,6 +1268,7 @@
 "Added" = "추가한 금액";
 "Without %@: there’s no exchange rate yet." = "%@ 제외: 아직 환율이 없습니다.";
 "Show in Log" = "기록에서 보기";
+"See in Insights" = "분석에서 보기";
 "%@, about %@" = "%@, 약 %@";
 "%@ a month" = "월 %@";
 "%@ interest" = "이자 %@";
