@@ -314,8 +314,8 @@ def allowed():
     found = agent.tool("search_transactions", text="Agent bulk", limit=100)["transactions"]
     refs = [{"id": t["id"], "version": t["version"]} for t in found]
     edited = agent.tool("edit_transactions", changes=[{**ref, "category": "Food"} for ref in refs])
-    check("edits many at once", isinstance(edited, dict) and all(t["category"] == "Food" for t in agent.tool("search_transactions", text="Agent bulk", limit=100)["transactions"]), edited)
-    check("undoes that", undo() == {"undone": True} and not any(t["category"] == "Food" for t in agent.tool("search_transactions", text="Agent bulk", limit=100)["transactions"]))
+    check("edits many at once", isinstance(edited, dict) and all(t.get("category") == "Food" for t in agent.tool("search_transactions", text="Agent bulk", limit=100)["transactions"]), edited)
+    check("undoes that", undo() == {"undone": True} and not any(t.get("category") == "Food" for t in agent.tool("search_transactions", text="Agent bulk", limit=100)["transactions"]))
     check("undoes adding them", undo() == {"undone": True} and overview() == before, (overview(), before))
 
     transfer = agent.tool("search_transactions", type="transfer")["transactions"][0]
