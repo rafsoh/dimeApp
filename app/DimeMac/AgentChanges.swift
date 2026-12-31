@@ -300,6 +300,7 @@ final class AgentChanges: ObservableObject {
             _ = ask(.edit, [AgentChange(id: id, version: version, name: "Second-hand books", amount: 15)])
         }
         print("DEMO AGENTS: \(history.map { "\($0.action) undone \($0.isUndone) can undo \(canUndo($0)) \($0.items.map(\.detail))" })")
+        fflush(stdout)
     }
     #endif
 
@@ -399,7 +400,7 @@ final class AgentChanges: ObservableObject {
             throw AgentToolError("Dime couldn't save this. Nothing was changed.")
         }
         return zip(edits, before).map { edit, before -> AgentHistoryEntry.Item in
-            let changed = zip(before.text, facts(edit.transaction)).filter { $0 != $1 }.map { "\($0) → \($1)" }
+            let changed = zip(before.text, facts(edit.transaction)).filter { $0 != $1 }.map { "\($0.isolated) → \($1.isolated)" }
             return AgentHistoryEntry.Item(transaction: edit.transaction.id ?? UUID(), title: edit.transaction.displayTitle, detail: changed.joined(separator: ", "),
                          before: before.values, version: edit.transaction.agentVersion)
         }
@@ -517,4 +518,10 @@ final class AgentChanges: ObservableObject {
         try? saved.write(to: historyFile, options: .atomic)
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: historyFile.path)
     }
+}
+
+extension String {
+    /// Keeps its own reading direction, so "12.50 $ → 15.00 $" stays in order in Arabic and Hebrew, and nothing in a name an
+    /// agent chose can reorder the words around it.
+    var isolated: String { "\u{2068}\(self)\u{2069}" }
 }

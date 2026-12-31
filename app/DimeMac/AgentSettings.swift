@@ -47,6 +47,8 @@ struct AgentSettings: View {
                                 agents = AgentAccess.agents
                             }
                             .buttonStyle(SecondaryButtonStyle(destructive: true))
+                            // Otherwise a long permission cuts it off.
+                            .fixedSize()
                         }
                     }
                 }
@@ -89,7 +91,7 @@ struct AgentSettings: View {
             VStack(alignment: .leading, spacing: 0) {
                 // As written, never as formatting: an agent chose these words.
                 ForEach(entry.items, id: \.transaction) { item in
-                    Text(verbatim: "\(item.title)  \(item.detail)").dmText(.body).lineLimit(2)
+                    Text(verbatim: "\(item.title.isolated)  \(item.detail)").dmText(.body).lineLimit(2)
                 }
                 let action = entry.action == .add ? String(localized: "Added") : String(localized: "Edited")
                 Text(verbatim: "\(entry.agent) · \(action) · \(entry.date.formatted(.relative(presentation: .named)))")
