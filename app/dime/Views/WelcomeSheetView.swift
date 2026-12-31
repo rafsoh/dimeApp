@@ -367,7 +367,7 @@ struct OnboardingCategoriesView: View {
                 }
             }
             .padding(.horizontal, .settingsPageInset)
-            .padding(.top, 12)
+            .padding(.top, 24)
             .padding(.bottom, 16)
             .onboardingColumn()
         }

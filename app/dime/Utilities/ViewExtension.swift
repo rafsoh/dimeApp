@@ -565,7 +565,7 @@ extension Popover.Attributes {
 struct GlassPopoverMenu<Content: View>: View {
     let content: Content
 
-    /// The rows' natural size, measured while they're laid out without a scroll view.
+    /// The rows' natural size, measured while they're laid out without a scroll view. Only on iOS 15.
     @State private var naturalSize: CGSize?
 
     init(@ViewBuilder content: () -> Content) {
@@ -580,23 +580,42 @@ struct GlassPopoverMenu<Content: View>: View {
 
     var body: some View {
         Group {
-            if let naturalSize, naturalSize.height > Self.maximumHeight {
-                ScrollView(.vertical, showsIndicators: false) {
-                    rows
-                }
-                .frame(width: naturalSize.width, height: Self.maximumHeight)
-            } else {
-                rows
-                    .background {
-                        GeometryReader { proxy in
-                            Color.clear
-                                .onAppear { naturalSize = proxy.size }
-                                .onChange(of: proxy.size) { naturalSize = $0 }
+            if #available(iOS 16.0, *) {
+                // Settled in the first layout pass. The popover is placed from the first size it reports, and one
+                // too tall for the screen is moved up over its button, then slides down once it shrinks.
+                CappedHeightLayout(maximumHeight: Self.maximumHeight) {
+                    ViewThatFits(in: .vertical) {
+                        rows
+
+                        ScrollView(.vertical, showsIndicators: false) {
+                            rows
                         }
                     }
+                }
+            } else {
+                measuredRows
             }
         }
         .glassPopoverBackground()
+    }
+
+    /// iOS 15 has no `ViewThatFits`, so the rows are measured first, then put in a scroll view if they're too tall.
+    @ViewBuilder private var measuredRows: some View {
+        if let naturalSize, naturalSize.height > Self.maximumHeight {
+            ScrollView(.vertical, showsIndicators: false) {
+                rows
+            }
+            .frame(width: naturalSize.width, height: Self.maximumHeight)
+        } else {
+            rows
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear
+                            .onAppear { naturalSize = proxy.size }
+                            .onChange(of: proxy.size) { naturalSize = $0 }
+                    }
+                }
+        }
     }
 
     private var rows: some View {
@@ -605,6 +624,25 @@ struct GlassPopoverMenu<Content: View>: View {
         }
         .padding(.vertical, 4)
         .fixedSize(horizontal: true, vertical: true)
+    }
+}
+
+/// Offers its one subview `maximumHeight` and its own natural width, and takes whatever size it picks. A plain
+/// `frame(maxHeight:)` would stretch to the full height around a short menu.
+@available(iOS 16.0, *)
+private struct CappedHeightLayout: Layout {
+    let maximumHeight: CGFloat
+
+    private var offer: ProposedViewSize {
+        ProposedViewSize(width: nil, height: maximumHeight)
+    }
+
+    func sizeThatFits(proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        subviews.first?.sizeThatFits(offer) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: offer)
     }
 }
 

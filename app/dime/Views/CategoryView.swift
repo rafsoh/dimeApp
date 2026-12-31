@@ -306,6 +306,7 @@ struct CategoryListView: View {
         }
     }
 
+    @Environment(\.isPresented) private var isPresented
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
 
     private var resolved: CategoryGroups.Resolved {
@@ -336,6 +337,8 @@ struct CategoryListView: View {
         }
         .font(.app(.subheadline, weight: .semibold))
         .frame(height: 32)
+        // The side page on a wide screen has a big title with room under it already.
+        .padding(.top, mode == .settings && !isPresented ? 0 : .settingsFirstHeaderSpacing)
         .foregroundColor(Color.SubtitleText)
         .textCase(picking == nil ? .uppercase : nil)
         .listRowInsets(EdgeInsets(top: 0, leading: .settingsRowInset, bottom: 0, trailing: .settingsRowInset))
