@@ -84,7 +84,7 @@ class Agent:
         self.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
         return answer
 
-    def tool(self, name, **arguments):
+    def tool(self, name, /, **arguments):
         result = self.request("tools/call", {"name": name, "arguments": arguments})["result"]
         text = result["content"][0]["text"]
         return text if result["isError"] else json.loads(text)
