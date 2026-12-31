@@ -190,8 +190,7 @@ def record_uitest(device, name, test, out):
     video = os.path.join(out, f"{name}.mp4")
     recorder, started = start_recording(device, video)
     if recorder is None:
-        print(f"Recording {name} didn't start", flush=True)
-        return
+        print(f"Recording {name} didn't start; running the test without it", flush=True)
 
     command = [
         "xcodebuild", "test-without-building",
@@ -209,11 +208,14 @@ def record_uitest(device, name, test, out):
     except subprocess.TimeoutExpired as error:
         log = (error.stdout or b"").decode(errors="replace") if isinstance(error.stdout, bytes) else (error.stdout or "")
         print(f"{test} timed out", flush=True)
-    stop_recording(recorder)
+    if recorder is not None:
+        stop_recording(recorder)
 
     for line in log.splitlines():
         if re.search(r"error:|Test Case|\*\* TEST|UITEST ", line):
             print(line, flush=True)
+    if recorder is None:
+        return
 
     stills = []
     for match in re.finditer(r"UITEST still ([A-Za-z0-9._-]+) ([0-9.]+)", log):

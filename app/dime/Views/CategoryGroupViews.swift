@@ -223,7 +223,6 @@ struct PickCircle: View {
 /// Cancel and Group, in place of the page's usual bottom bar. With nothing ticked in a group that exists, Group turns
 /// into Delete, as a group is never empty.
 struct GroupPickingBar: View {
-    let isUnderAddButton: Bool
     let count: Int
     let isUpdating: Bool
     let anchors: FlightAnchors
@@ -290,7 +289,7 @@ struct GroupPickingBar: View {
             .accessibilityLabel(isDeleting ? Text("Delete Group") : isUpdating ? Text("Update Group") : Text("Make Group"))
             .accessibilityValue(Text("\(count) categories"))
         }
-        .settingsBarInset(isUnderAddButton: isUnderAddButton)
+        .padding(.horizontal, .settingsPageInset)
         .padding(.top, 8)
         .padding(.bottom, 12)
     }

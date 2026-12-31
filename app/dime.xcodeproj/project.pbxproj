@@ -412,6 +412,7 @@
 		4C545BBCAD13DF3D8244FBA1 /* WatchModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82FDDCD8FDB2FA843C569642 /* WatchModels.swift */; };
 		03EA8D1FF5F5811FBC455733 /* WatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4555284479126E61093D049D /* WatchTests.swift */; };
 		C0FFEE0A1B2C3D4E5F600002 /* IPadSheetUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0A1B2C3D4E5F600001 /* IPadSheetUITests.swift */; };
+		C0FFEE5E771A5ADDB0770002 /* SettingsAddButtonUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE5E771A5ADDB0770001 /* SettingsAddButtonUITests.swift */; };
 		D1CE5EA2C4F0000000000002 /* PullToSearchUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1CE5EA2C4F0000000000001 /* PullToSearchUITests.swift */; };
 		D1CE5EA2C4F00000000A0002 /* RepeatPromptsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1CE5EA2C4F00000000A0001 /* RepeatPromptsUITests.swift */; };
 		D1CE5EA2C4F00000000B0002 /* NoteFieldUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1CE5EA2C4F00000000B0001 /* NoteFieldUITests.swift */; };
@@ -1054,6 +1055,7 @@
 		A1B2C3D4E5F60718293A4B5E /* ReorderUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReorderUITests.swift; sourceTree = "<group>"; };
 		C47E6A1B2D3F4051A6B7C8D0 /* CategoryScreensUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryScreensUITests.swift; sourceTree = "<group>"; };
 		C0FFEE0A1B2C3D4E5F600001 /* IPadSheetUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPadSheetUITests.swift; sourceTree = "<group>"; };
+		C0FFEE5E771A5ADDB0770001 /* SettingsAddButtonUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsAddButtonUITests.swift; sourceTree = "<group>"; };
 		D1CE5EA2C4F0000000000001 /* PullToSearchUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PullToSearchUITests.swift; sourceTree = "<group>"; };
 		D1CE5EA2C4F00000000A0001 /* RepeatPromptsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepeatPromptsUITests.swift; sourceTree = "<group>"; };
 		D1CE5EA2C4F00000000B0001 /* NoteFieldUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteFieldUITests.swift; sourceTree = "<group>"; };
@@ -1646,6 +1648,7 @@
 				A1B2C3D4E5F60718293A4B5E /* ReorderUITests.swift */,
 				C47E6A1B2D3F4051A6B7C8D0 /* CategoryScreensUITests.swift */,
 				C0FFEE0A1B2C3D4E5F600001 /* IPadSheetUITests.swift */,
+				C0FFEE5E771A5ADDB0770001 /* SettingsAddButtonUITests.swift */,
 				D1CE5EA2C4F0000000000001 /* PullToSearchUITests.swift */,
 				D1CE5EA2C4F00000000A0001 /* RepeatPromptsUITests.swift */,
 				D1CE5EA2C4F00000000B0001 /* NoteFieldUITests.swift */,
@@ -2636,6 +2639,7 @@
 				A1B2C3D4E5F60718293A4B5F /* ReorderUITests.swift in Sources */,
 				C47E6A1B2D3F4051A6B7C8D1 /* CategoryScreensUITests.swift in Sources */,
 				C0FFEE0A1B2C3D4E5F600002 /* IPadSheetUITests.swift in Sources */,
+				C0FFEE5E771A5ADDB0770002 /* SettingsAddButtonUITests.swift in Sources */,
 				D1CE5EA2C4F0000000000002 /* PullToSearchUITests.swift in Sources */,
 				D1CE5EA2C4F00000000A0002 /* RepeatPromptsUITests.swift in Sources */,
 				D1CE5EA2C4F00000000B0002 /* NoteFieldUITests.swift in Sources */,
