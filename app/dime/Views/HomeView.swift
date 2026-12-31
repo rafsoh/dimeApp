@@ -275,7 +275,7 @@ struct HomeView: View {
                         DeleteTransactionAlert()
                     }
                     .environmentObject(transactionManager)
-                    .environment(\.tabBarTop, usesVerticalBar || largeScreen.sidebar != nil || tabBarManager.isHidden ? nil : tabBarTop)
+                    .environment(\.tabBarTop, usesVerticalBar || largeScreen.sidebar != nil || (tabBarManager.isHidden && !tabBarManager.showsLogFilters) ? nil : tabBarTop)
                     .environment(\.usesVerticalBar, usesVerticalBar)
                     .environment(\.largeScreen, largeScreen)
                     .addTransactionSheet(isPresented: $addTransaction)
