@@ -174,7 +174,7 @@ struct AccountsPage: View {
             model.showInLog(monthsAgo: months[index].id)
         } detail: { index in
             let month = months[index]
-            return ChartDetail(title: month.name, value: MoneyText.string(month.total, currencyCode: model.mainCurrency, sign: month.total < 0 ? .expense : .none),
+            return ChartDetail(title: month.shortName, value: MoneyText.string(month.total, currencyCode: model.mainCurrency, sign: month.total < 0 ? .expense : .none),
                                lines: [(String(localized: "Net"), MoneyText.string(month.change, currencyCode: model.mainCurrency, sign: .signed))])
         }
         .clickProbe("netWorthChart")
@@ -315,6 +315,8 @@ struct NetWorthMonth: Identifiable {
     let id: Int
     let label: String
     let name: String
+    /// For the card over the chart, where the full name can be cut off.
+    let shortName: String
     let total: Double
     /// What the month added to it.
     let change: Double
@@ -359,6 +361,7 @@ struct AccountsContent {
                 : model.transactions(in: interval).heldTotal(using: converter, currencies: summary.currencies, now: .now).value
             let month = model.namedMonth(startingAt: interval.start)
             history.insert(NetWorthMonth(id: ago, label: month.formatted(.dateTime.month(.abbreviated)), name: month.formatted(.dateTime.month(.wide).year()),
+                                         shortName: month.formatted(.dateTime.month(.abbreviated).year()),
                                          total: running, change: change), at: 0)
             running -= change
             // Not a sliver of a cent left over from the sums.

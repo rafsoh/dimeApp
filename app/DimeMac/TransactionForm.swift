@@ -232,6 +232,7 @@ final class TransactionForm: ObservableObject {
         } else {
             guard canSave, let amount else { return false }
             saveNew(amount: amount, model: model, data: data, undoManager: undoManager)
+            model.celebrate()
         }
         MacCurrency.publishIfUnset(data)
         return true
