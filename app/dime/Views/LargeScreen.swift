@@ -393,7 +393,8 @@ struct LogSplitView<Log: View>: View {
                         facing: showsPane ? .trailing : .bottom,
                         radius: isRaised ? LogFilterGap.radius * min(1, raise / 90) : (filters.isOpen ? LogFilterGap.radius : 0),
                         overrun: isRaised ? max(0, safeArea.bottom - raise) : (filters.isOpen ? 0 : 60),
-                        sides: safeArea
+                        sides: safeArea,
+                        isStepped: isRaised
                     ))
 
                 if showsFiltersBeside, let paneWidth {
@@ -421,10 +422,13 @@ struct LogSplitView<Log: View>: View {
 
                     LogFilterPanel(model: filters, reader: filters.reader, resize: resize)
                         .frame(height: panelHeight)
-                        .clipShape(LogPanelShape(facing: .top, radius: LogFilterGap.radius, sides: safeArea))
+                        .clipShape(LogPanelShape(facing: .top, radius: LogFilterGap.radius, sides: safeArea, isStepped: true))
                 }
                 .background(LogFilterGap.color)
                 .offset(y: panelHeight + LogFilterGap.size + safeArea.bottom - raise)
+                // These are already steps of the move, and animating to them as well would trail behind it. The height
+                // also changes on its own at the start, when the tab bar goes and leaves more room.
+                .animation(nil, value: [raise, panelHeight, safeArea.bottom])
                 .transition(.identity)
             }
         }
