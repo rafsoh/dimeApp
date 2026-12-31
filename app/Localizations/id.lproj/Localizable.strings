@@ -1768,9 +1768,7 @@
 "Transactions that repeat will stop." = "Transaksi berulang akan berhenti.";
 "Transactions that repeat will keep going." = "Transaksi berulang akan berlanjut.";
 "Some of these repeat. Past payments stay as they are." = "Sebagian dari ini berulang. Pembayaran sebelumnya tetap seperti semula.";
-"left this quarter" = "tersisa kuartal ini";
 "paid" = "dibayar";
-"due" = "jatuh tempo";
 "Nothing due" = "Tidak ada yang jatuh tempo";
 "See what's due and when" = "Lihat apa yang jatuh tempo dan kapan";
 "Next Up" = "Berikutnya";

@@ -1765,9 +1765,7 @@
 "Transactions that repeat will stop." = "ആവർത്തിക്കുന്ന ഇടപാടുകൾ നിലയ്ക്കും.";
 "Transactions that repeat will keep going." = "ആവർത്തിക്കുന്ന ഇടപാടുകൾ തുടരും.";
 "Some of these repeat. Past payments stay as they are." = "ഇവയിൽ ചിലത് ആവർത്തിക്കുന്നു. കഴിഞ്ഞ പേയ്‌മെന്റുകൾ അതേപടി തുടരും.";
-"left this quarter" = "ഈ പാദത്തിൽ ബാക്കി";
 "paid" = "അടച്ചു";
-"due" = "അടയ്ക്കാനുള്ളത്";
 "Nothing due" = "അടയ്ക്കാൻ ഒന്നുമില്ല";
 "See what's due and when" = "എന്ത് എപ്പോൾ അടയ്ക്കണമെന്ന് കാണുക";
 "Next Up" = "അടുത്തത്";

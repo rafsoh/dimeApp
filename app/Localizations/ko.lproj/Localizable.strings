@@ -1766,9 +1766,7 @@
 "Transactions that repeat will stop." = "반복 거래가 중지됩니다.";
 "Transactions that repeat will keep going." = "반복 거래는 계속됩니다.";
 "Some of these repeat. Past payments stay as they are." = "이 중 일부는 반복됩니다. 지난 결제는 그대로 유지됩니다.";
-"left this quarter" = "이번 분기 남음";
 "paid" = "결제됨";
-"due" = "결제 예정";
 "Nothing due" = "결제 예정 없음";
 "See what's due and when" = "무엇을 언제 결제하는지 확인하세요";
 "Next Up" = "다음 결제";

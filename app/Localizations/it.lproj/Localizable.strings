@@ -1766,9 +1766,7 @@
 "Transactions that repeat will stop." = "Le transazioni ricorrenti si interromperanno.";
 "Transactions that repeat will keep going." = "Le transazioni ricorrenti continueranno.";
 "Some of these repeat. Past payments stay as they are." = "Alcune si ripetono. I pagamenti passati restano come sono.";
-"left this quarter" = "rimasti questo trimestre";
 "paid" = "pagati";
-"due" = "da pagare";
 "Nothing due" = "Niente da pagare";
 "See what's due and when" = "Vedi cosa scade e quando";
 "Next Up" = "Prossimi";

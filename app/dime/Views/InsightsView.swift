@@ -1628,11 +1628,6 @@ struct InsightsDashboard: View {
                 transfersCard
             }
         case .spent, .income:
-            // Right under the chart: what's still to come beside what's been spent.
-            if !showsIncome {
-                recurringCard
-            }
-
             // Without the top row, goals and debts sit under spending as they always have.
             if !hasTiles, let setAside {
                 setAsideCard(setAside)
@@ -1652,6 +1647,11 @@ struct InsightsDashboard: View {
             if !largest.isEmpty {
                 largestCard
                     .id(Self.largestCardID)
+            }
+
+            // After everything about what was spent, and before goals and debts.
+            if !showsIncome {
+                recurringCard
             }
 
             // What moved into goals and debts is spending's neighbour: money that left everyday accounts.

@@ -110,7 +110,7 @@ struct RecurringCalendarCard: View {
     }
 }
 
-/// "$455.97 left this month", or a day's total and how many make it up.
+/// What the period comes to, or a day's total and how many make it up.
 struct RecurringAmountLine: View {
     let calendar: RecurringCalendar
     var day: RecurringCalendar.Day?
@@ -134,9 +134,7 @@ struct RecurringAmountLine: View {
                     .foregroundColor(Color.PrimaryText)
                     .lineLimit(1)
             } else {
-                let heading = calendar.heading
-                amount(heading.amount)
-                caption(Text(verbatim: heading.caption))
+                amount(calendar.total)
             }
         }
         .accessibilityElement(children: .combine)
@@ -487,7 +485,7 @@ struct RecurringMonthDetail: View {
                 rows(day.payments)
             } else {
                 if !calendar.due.isEmpty {
-                    group(calendar.isCurrent ? String(localized: "Upcoming") : calendar.heading.caption, calendar.due)
+                    group(String(localized: "Upcoming"), calendar.due)
                 }
 
                 if calendar.paid > 0 {

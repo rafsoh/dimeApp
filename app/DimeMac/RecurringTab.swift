@@ -88,9 +88,8 @@ struct RecurringTab<Control: View>: View {
         MoneyText.string(amount, currencyCode: model.mainCurrency, showCents: showCents)
     }
 
-    /// "$455.97 left this month · $8,808/year".
+    /// "$455.97 · $8,808/year".
     private func summary(_ calendar: RecurringCalendar) -> some View {
-        let heading = calendar.heading
         let isWide = width >= 620
         return HStack(spacing: 5) {
             if canLookAhead, ahead > 0 {
@@ -100,8 +99,7 @@ struct RecurringTab<Control: View>: View {
             if calendar.payments.isEmpty {
                 Text("Nothing due").dmText(.body).foregroundStyle(DM.secondary)
             } else {
-                MoneyText(amount: heading.amount, currencyCode: model.mainCurrency, weight: .semibold, style: .body)
-                Text(verbatim: heading.caption).dmText(.body).foregroundStyle(DM.secondary)
+                MoneyText(amount: calendar.total, currencyCode: model.mainCurrency, weight: .semibold, style: .body)
             }
             if isWide, ahead == 0, calendar.yearly > 0 {
                 Text(verbatim: "·").dmText(.body).foregroundStyle(DM.secondary)

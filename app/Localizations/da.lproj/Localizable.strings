@@ -1768,9 +1768,7 @@
 "Transactions that repeat will stop." = "Transaktioner, der gentages, stopper.";
 "Transactions that repeat will keep going." = "Transaktioner, der gentages, fortsætter.";
 "Some of these repeat. Past payments stay as they are." = "Nogle af dem gentages. Tidligere betalinger forbliver, som de er.";
-"left this quarter" = "tilbage dette kvartal";
 "paid" = "betalt";
-"due" = "forfalder";
 "Nothing due" = "Intet forfalder";
 "See what's due and when" = "Se, hvad der forfalder og hvornår";
 "Next Up" = "Næste";

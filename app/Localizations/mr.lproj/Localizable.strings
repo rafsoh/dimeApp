@@ -1767,9 +1767,7 @@
 "Transactions that repeat will stop." = "आवर्ती व्यवहार थांबतील.";
 "Transactions that repeat will keep going." = "आवर्ती व्यवहार सुरू राहतील.";
 "Some of these repeat. Past payments stay as they are." = "यांपैकी काही आवर्ती आहेत. मागील पेमेंट आहेत तशीच राहतील.";
-"left this quarter" = "या तिमाहीत शिल्लक";
 "paid" = "भरले";
-"due" = "देय";
 "Nothing due" = "काहीही देय नाही";
 "See what's due and when" = "काय आणि कधी देय आहे ते पहा";
 "Next Up" = "पुढील";

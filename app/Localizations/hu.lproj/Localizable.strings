@@ -1767,9 +1767,7 @@
 "Transactions that repeat will stop." = "Az ismétlődő tranzakciók leállnak.";
 "Transactions that repeat will keep going." = "Az ismétlődő tranzakciók folytatódnak.";
 "Some of these repeat. Past payments stay as they are." = "Ezek közül néhány ismétlődik. A korábbi fizetések változatlanok maradnak.";
-"left this quarter" = "maradt ebben a negyedévben";
 "paid" = "kifizetve";
-"due" = "esedékes";
 "Nothing due" = "Semmi sem esedékes";
 "See what's due and when" = "Nézd meg, mi mikor esedékes";
 "Next Up" = "Következik";

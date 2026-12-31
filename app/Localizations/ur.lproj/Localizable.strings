@@ -1765,9 +1765,7 @@
 "Transactions that repeat will stop." = "دہرائے جانے والے لین دین رک جائیں گے۔";
 "Transactions that repeat will keep going." = "دہرائے جانے والے لین دین جاری رہیں گے۔";
 "Some of these repeat. Past payments stay as they are." = "ان میں سے کچھ دہرائے جاتے ہیں۔ پچھلی ادائیگیاں جوں کی توں رہیں گی۔";
-"left this quarter" = "اس سہ ماہی میں باقی";
 "paid" = "ادا شدہ";
-"due" = "واجب الادا";
 "Nothing due" = "کچھ واجب الادا نہیں";
 "See what's due and when" = "دیکھیں کیا اور کب ادا کرنا ہے";
 "Next Up" = "اگلا";

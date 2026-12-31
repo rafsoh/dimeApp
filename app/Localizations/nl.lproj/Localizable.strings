@@ -1765,9 +1765,7 @@
 "Transactions that repeat will stop." = "Terugkerende transacties stoppen.";
 "Transactions that repeat will keep going." = "Terugkerende transacties gaan door.";
 "Some of these repeat. Past payments stay as they are." = "Sommige hiervan worden herhaald. Eerdere betalingen blijven zoals ze zijn.";
-"left this quarter" = "over dit kwartaal";
 "paid" = "betaald";
-"due" = "te betalen";
 "Nothing due" = "Niets te betalen";
 "See what's due and when" = "Zie wat je wanneer betaalt";
 "Next Up" = "Hierna";

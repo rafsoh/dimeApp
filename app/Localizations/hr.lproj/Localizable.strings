@@ -1768,9 +1768,7 @@
 "Transactions that repeat will stop." = "Transakcije koje se ponavljaju će stati.";
 "Transactions that repeat will keep going." = "Transakcije koje se ponavljaju će se nastaviti.";
 "Some of these repeat. Past payments stay as they are." = "Neke od njih se ponavljaju. Prošle uplate ostaju kakve jesu.";
-"left this quarter" = "preostalo ovog tromjesečja";
 "paid" = "plaćeno";
-"due" = "za platiti";
 "Nothing due" = "Ništa za platiti";
 "See what's due and when" = "Pogledajte što i kada dospijeva";
 "Next Up" = "Sljedeće";

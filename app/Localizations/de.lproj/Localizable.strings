@@ -1766,9 +1766,7 @@
 "Transactions that repeat will stop." = "Wiederkehrende Buchungen werden gestoppt.";
 "Transactions that repeat will keep going." = "Wiederkehrende Buchungen laufen weiter.";
 "Some of these repeat. Past payments stay as they are." = "Einige davon wiederholen sich. Frühere Zahlungen bleiben, wie sie sind.";
-"left this quarter" = "dieses Quartal übrig";
 "paid" = "bezahlt";
-"due" = "fällig";
 "Nothing due" = "Nichts fällig";
 "See what's due and when" = "Sieh, was wann fällig ist";
 "Next Up" = "Als Nächstes";

@@ -1768,9 +1768,7 @@
 "Transactions that repeat will stop." = "Οι συναλλαγές που επαναλαμβάνονται θα σταματήσουν.";
 "Transactions that repeat will keep going." = "Οι συναλλαγές που επαναλαμβάνονται θα συνεχιστούν.";
 "Some of these repeat. Past payments stay as they are." = "Κάποιες από αυτές επαναλαμβάνονται. Οι προηγούμενες πληρωμές μένουν όπως είναι.";
-"left this quarter" = "απομένουν αυτό το τρίμηνο";
 "paid" = "πληρωμένα";
-"due" = "οφείλονται";
 "Nothing due" = "Τίποτα προς πληρωμή";
 "See what's due and when" = "Δείτε τι πληρώνετε και πότε";
 "Next Up" = "Επόμενα";

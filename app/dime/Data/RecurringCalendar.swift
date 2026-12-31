@@ -109,7 +109,7 @@ struct RecurringCalendar: Equatable {
     let isPast: Bool
 
     var paid: Double { Self.total(payments.filter(\.isPaid)) }
-    var left: Double { Self.total(payments.filter { !$0.isPaid }) }
+    /// Everything in the period, paid or not: the amount in its heading.
     var total: Double { Self.total(payments) }
     var due: [RecurringPayment] { payments.filter { !$0.isPaid } }
     /// Nothing repeats, and nothing in the period did.
@@ -338,19 +338,6 @@ extension RecurringPayment {
 }
 
 extension RecurringCalendar {
-    /// What the amount in its heading is: left, paid or due.
-    var heading: (amount: Double, caption: String) {
-        if isPast || (isCurrent && due.isEmpty) { return (paid, String(localized: "paid")) }
-        guard isCurrent else { return (left, String(localized: "due")) }
-        switch kind {
-        case .week: return (left, String(localized: "left this week"))
-        case .month: return (left, String(localized: "left this month"))
-        case .quarter: return (left, String(localized: "left this quarter"))
-        case .year: return (left, String(localized: "left this year"))
-        case .day, .custom: return (left, String(localized: "left"))
-        }
-    }
-
     /// "15", or "Dec 1" where the month changes in a calendar that runs across two.
     static func label(_ day: Day, in section: Section, calendar: Calendar = .current) -> String {
         let number = CachedFormatter.date(template: "d").string(from: day.date)

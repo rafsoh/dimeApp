@@ -1766,9 +1766,7 @@
 "Transactions that repeat will stop." = "重复的交易将停止。";
 "Transactions that repeat will keep going." = "重复的交易将继续。";
 "Some of these repeat. Past payments stay as they are." = "其中有些会重复。过去的款项保持不变。";
-"left this quarter" = "本季度剩余";
 "paid" = "已付";
-"due" = "待付";
 "Nothing due" = "没有待付款项";
 "See what's due and when" = "查看何时该付什么";
 "Next Up" = "接下来";

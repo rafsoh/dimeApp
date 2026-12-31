@@ -1771,9 +1771,7 @@
 "Transactions that repeat will stop." = "Les transactions récurrentes s’arrêteront.";
 "Transactions that repeat will keep going." = "Les transactions récurrentes continueront.";
 "Some of these repeat. Past payments stay as they are." = "Certaines se répètent. Les paiements passés restent tels quels.";
-"left this quarter" = "restants ce trimestre";
 "paid" = "payés";
-"due" = "à payer";
 "Nothing due" = "Rien à payer";
 "See what's due and when" = "Voyez quoi payer et quand";
 "Next Up" = "À suivre";

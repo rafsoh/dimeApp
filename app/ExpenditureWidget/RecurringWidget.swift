@@ -2,7 +2,7 @@
 //  RecurringWidget.swift
 //  ExpenditureWidgetExtension
 //
-//  What repeats this month: how much of it is left, the days it falls on, and what's next.
+//  What repeats this month: what it comes to, the days it falls on, and what's next.
 //
 
 import SwiftUI
@@ -129,10 +129,10 @@ struct RecurringWidgetView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             } else {
-                InsightsAmountText(amount: calendar.heading.amount, sign: calendar.report.approximatePrefix, formatter: formatter, font: .app(.title2, weight: .semibold))
+                InsightsAmountText(amount: calendar.total, sign: calendar.report.approximatePrefix, formatter: formatter, font: .app(.title2, weight: .semibold))
                     .widgetAmount()
 
-                Text(verbatim: calendar.heading.caption)
+                Text("this month")
                     .font(.app(.footnote, weight: .medium))
                     .foregroundColor(Color.SubtitleText)
                     .lineLimit(1)
@@ -281,10 +281,10 @@ struct RecurringWidgetView: View {
 
     // MARK: Lock Screen
 
-    /// "$455.97 left this month".
+    /// "$456 this month".
     private var summary: String {
         guard !calendar.payments.isEmpty else { return String(localized: "Nothing due") }
-        return "\(formatter.rounded(calendar.heading.amount)) \(calendar.heading.caption)"
+        return "\(formatter.rounded(calendar.total)) \(String(localized: "this month"))"
     }
 
     private var inline: some View {

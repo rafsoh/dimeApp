@@ -1767,9 +1767,7 @@
 "Transactions that repeat will stop." = "עסקאות חוזרות ייפסקו.";
 "Transactions that repeat will keep going." = "עסקאות חוזרות יימשכו.";
 "Some of these repeat. Past payments stay as they are." = "חלק מהעסקאות חוזרות. תשלומים קודמים יישארו כפי שהם.";
-"left this quarter" = "נותרו ברבעון הזה";
 "paid" = "שולם";
-"due" = "לתשלום";
 "Nothing due" = "אין מה לשלם";
 "See what's due and when" = "מה צריך לשלם ומתי";
 "Next Up" = "הבא בתור";

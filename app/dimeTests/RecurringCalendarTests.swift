@@ -138,20 +138,20 @@ final class RecurringCalendarTests: XCTestCase {
         XCTAssertEqual(long.sections.map(\.name), [day(2024, 1, 1), day(2025, 1, 1), day(2026, 1, 1)])
     }
 
-    // MARK: Left and paid
+    // MARK: Total and rows
 
-    func testWhatsLeftAndWhatsListed() {
+    func testTheTotalAndWhatsListed() {
         let next = payment("Rent", day(2027, 1, 1), 900)
         let month = make(.month, day(2026, 12, 1), day(2027, 1, 1), [
             payment("Rent", day(2026, 12, 1), 900, isPaid: true), payment("Phone", day(2026, 12, 9), 25), payment("Internet", day(2026, 12, 12), 60)
         ], upcoming: [next])
         XCTAssertEqual(month.paid, 900)
-        XCTAssertEqual(month.left, 85)
+        XCTAssertEqual(month.total, 985)
         XCTAssertEqual(month.highlights.map(\.name), ["Phone", "Internet"])
 
         // All paid: what comes next, whatever period that's in.
         let done = make(.month, day(2026, 12, 1), day(2027, 1, 1), [payment("Rent", day(2026, 12, 1), 900, isPaid: true)], upcoming: [next])
-        XCTAssertEqual(done.heading.amount, 900)
+        XCTAssertEqual(done.total, 900)
         XCTAssertEqual(done.highlights, [next])
 
         let past = make(.month, day(2026, 11, 1), day(2026, 12, 1), [

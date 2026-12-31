@@ -1768,9 +1768,7 @@
 "Transactions that repeat will stop." = "รายการที่เกิดซ้ำจะหยุด";
 "Transactions that repeat will keep going." = "รายการที่เกิดซ้ำจะดำเนินต่อไป";
 "Some of these repeat. Past payments stay as they are." = "บางรายการเกิดซ้ำ การชำระที่ผ่านมาจะคงเดิม";
-"left this quarter" = "เหลือในไตรมาสนี้";
 "paid" = "จ่ายแล้ว";
-"due" = "ต้องจ่าย";
 "Nothing due" = "ไม่มีรายการที่ต้องจ่าย";
 "See what's due and when" = "ดูว่าต้องจ่ายอะไรและเมื่อไร";
 "Next Up" = "ถัดไป";

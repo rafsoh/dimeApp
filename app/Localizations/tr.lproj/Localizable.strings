@@ -1766,9 +1766,7 @@
 "Transactions that repeat will stop." = "Yinelenen işlemler duracak.";
 "Transactions that repeat will keep going." = "Yinelenen işlemler devam edecek.";
 "Some of these repeat. Past payments stay as they are." = "Bunlardan bazıları yineleniyor. Geçmiş ödemeler olduğu gibi kalır.";
-"left this quarter" = "bu çeyrekte kaldı";
 "paid" = "ödendi";
-"due" = "ödenecek";
 "Nothing due" = "Ödenecek bir şey yok";
 "See what's due and when" = "Neyin ne zaman ödeneceğini görün";
 "Next Up" = "Sıradaki";

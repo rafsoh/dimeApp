@@ -1768,9 +1768,7 @@
 "Transactions that repeat will stop." = "Transactions that repeat will stop.";
 "Transactions that repeat will keep going." = "Transactions that repeat will keep going.";
 "Some of these repeat. Past payments stay as they are." = "Some of these repeat. Past payments stay as they are.";
-"left this quarter" = "left this quarter";
 "paid" = "paid";
-"due" = "due";
 "Nothing due" = "Nothing due";
 "See what's due and when" = "See what's due and when";
 "Next Up" = "Next Up";
