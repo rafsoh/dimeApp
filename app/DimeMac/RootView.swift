@@ -108,7 +108,6 @@ struct RootView: View {
         case .insights: InsightsPage()
         case .plan: PlanPage()
         case .accounts: AccountsPage()
-        case .agents: AgentsPage()
         }
     }
 
@@ -141,7 +140,6 @@ private struct StoreStateView<Actions: View>: View {
 
 struct Sidebar: View {
     @EnvironmentObject private var model: MacModel
-    @ObservedObject private var agents = AgentList.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -151,7 +149,7 @@ struct Sidebar: View {
 
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 0) {
-                    ForEach(MacPage.shown) { page in
+                    ForEach(MacPage.allCases) { page in
                         SidebarRow(title: page.title, symbol: page.symbol, isOn: model.page == page && model.openViewID == nil) { model.open(page) }
                             // ⌘1 to ⌘4 are in the View menu, so they work with the sidebar hidden too.
                             .help("\(page.title) (⌘\(String(page.shortcut.character)))")

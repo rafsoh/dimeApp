@@ -61,7 +61,7 @@ struct SettingsView: View {
                 case Self.categoriesTab: CategoriesSettings()
                 case 3: SettingsPage { ReminderSettings() }
                 case Self.dataTab: SettingsPage { DataSettings() }
-                case Self.agentsTab: SettingsPage { AgentSettings() }
+                case Self.agentsTab: AgentSettings()
                 default: SettingsPage { GeneralSettings() }
                 }
             }
@@ -155,7 +155,7 @@ struct SettingsRow<Control: View>: View {
 }
 
 /// A tab's groups, scrolling when they're taller than the window.
-private struct SettingsPage<Content: View>: View {
+struct SettingsPage<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {

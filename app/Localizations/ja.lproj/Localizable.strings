@@ -1722,6 +1722,7 @@
 "Usual" = "通常";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "「通常」は最近の期間の中央の値です。半分はこれより多く、半分は少なくなっています。";
 "Agents" = "エージェント";
+"Activity" = "アクティビティ";
 "Read Only" = "読み取りのみ";
 "Ask First" = "先に確認";
 "Full Access" = "フルアクセス";

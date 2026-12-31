@@ -1722,6 +1722,7 @@
 "Usual" = "平时";
 "Usual is the middle of your recent periods: half were higher and half were lower." = "“平时”是您最近各时段的中间值：一半更高，一半更低。";
 "Agents" = "智能体";
+"Activity" = "活动";
 "Read Only" = "仅读取";
 "Ask First" = "先询问";
 "Full Access" = "完全访问";

@@ -259,7 +259,7 @@ private struct ViewCommands: View {
     }
 
     var body: some View {
-        ForEach(MacPage.shown) { page in
+        ForEach(MacPage.allCases) { page in
             Button(page.title) { show { model.open(page) } }.keyboardShortcut(page.shortcut, modifiers: .command)
         }
         // The first five views carry on from the pages: ⌘5 to ⌘9.

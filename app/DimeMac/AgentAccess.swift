@@ -87,7 +87,7 @@ enum AgentAccess {
     nonisolated(unsafe) private static var demo = [
         ConnectedAgent(id: UUID(), name: "Claude Code", keyHash: "demo-write", canWrite: true), ConnectedAgent(id: UUID(), name: "Codex", keyHash: "demo-full", canWrite: true, neverAsks: true),
         ConnectedAgent(id: UUID(), name: "Cursor", keyHash: "demo"),
-    ]
+    ].filter { $0.name != "Claude Code" || !CommandLine.arguments.contains("-demoConnect") }
 
     static func agent(withKey key: String) -> ConnectedAgent? {
         guard !key.isEmpty else { return nil }

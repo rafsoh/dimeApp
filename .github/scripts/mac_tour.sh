@@ -46,39 +46,41 @@ for language in en de ru ml ar; do
   screencapture -x -o "-l$("$OUT/window" "$app")" "$OUT/agents-$language.png"
   kill "$app" 2> /dev/null
 done
-# The Agents page: as it opens, with a row open, with the menu of levels, and connecting. Whole screen: the menu is a window of its own.
-picture() {
+# Its Activity, with a row open, then on the whole screen the menu of levels, which is a window of its own.
+settings() {
   name=$1; shift
-  "$BINARY" -demoData empty -macDemo YES -macPage agents -demoAgents "$@" > "$OUT/page-$name.txt" 2>&1 &
+  "$BINARY" -demoData empty -macDemo YES -macSettings YES -macSettingsTab 5 -demoAgents "$@" > "$OUT/agents-$name.txt" 2>&1 &
   app=$!
-  sleep 12
-  screencapture -x "$OUT/page-$name.png"
+  sleep 10
+  case $name in
+    levels*) screencapture -x "$OUT/agents-$name.png" ;;
+    *) screencapture -x -o "-l$("$OUT/window" "$app")" "$OUT/agents-$name.png" ;;
+  esac
   kill "$app" 2> /dev/null
-  grep "DEMO" "$OUT/page-$name.txt"
 }
-picture closed -demoColourScheme 1
-picture open -demoColourScheme 1 -demoOpenChange
-picture dark -demoColourScheme 2 -demoOpenChange
-picture levels -demoColourScheme 1 -demoLevels
-picture sheet -demoColourScheme 1 -demoConnectSheet
-picture open-ar -demoColourScheme 1 -demoOpenChange -AppleLanguages "(ar)"
-picture levels-de -demoColourScheme 1 -demoLevels -AppleLanguages "(de)"
+settings dark -demoColourScheme 2
+settings activity -demoColourScheme 1 -demoActivity
+settings activity-open -demoColourScheme 1 -demoActivity -demoOpenChange
+settings activity-dark -demoColourScheme 2 -demoActivity -demoOpenChange
+settings activity-ar -demoColourScheme 1 -demoActivity -demoOpenChange -AppleLanguages "(ar)"
+settings levels -demoColourScheme 1 -demoLevels
+settings levels-de -demoColourScheme 1 -demoLevels -AppleLanguages "(de)"
 # Connecting for real, to a settings file made here: the picture shows what macOS asks.
 if [ -n "$GITHUB_ACTIONS" ]; then
   echo '{"kept": 1}' > "$HOME/.claude.json"
-  "$BINARY" -demoData empty -macDemo YES -macPage agents -demoAgents -demoColourScheme 1 -demoConnectSheet -demoConnect > "$OUT/connect.txt" 2>&1 &
+  "$BINARY" -demoData empty -macDemo YES -macSettings YES -macSettingsTab 5 -demoAgents -demoColourScheme 1 -demoConnect > "$OUT/connect.txt" 2>&1 &
   app=$!
   sleep 9
-  screencapture -x "$OUT/page-connecting.png"
+  screencapture -x "$OUT/agents-connecting.png"
   sleep 9
-  screencapture -x "$OUT/page-connected.png"
+  screencapture -x "$OUT/agents-connected.png"
   kill "$app" 2> /dev/null
   grep "DEMO CONNECT" "$OUT/connect.txt"
   echo "DEMO CONNECT file: $(sed 's/dime_[0-9a-f]*/KEY/' "$HOME/.claude.json" | tr '\n' ' ')"
 fi
 # The question before an agent deletes something.
 for language in en de ar; do
-  "$BINARY" -demoData empty -macDemo YES -demoColourScheme 1 -macPage agents -demoAgents -demoQuestion -AppleLanguages "($language)" > "$OUT/question-$language.txt" 2>&1 &
+  "$BINARY" -demoData empty -macDemo YES -demoColourScheme 1 -macSettings YES -macSettingsTab 5 -demoAgents -demoQuestion -AppleLanguages "($language)" > "$OUT/question-$language.txt" 2>&1 &
   app=$!
   sleep 12
   screencapture -x -o "-l$("$OUT/window" "$app" 480)" "$OUT/question-$language.png"

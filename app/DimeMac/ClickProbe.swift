@@ -1054,7 +1054,7 @@ enum ClickProbe {
         await click("goForward", "\(name), forward", window) { model.page == .accounts }
 
         if !model.sidebarVisible {
-            for page in MacPage.shown {
+            for page in MacPage.allCases {
                 await go(to: page, model)
                 await click("showSidebar", "\(name), \(page) show sidebar", window) { model.sidebarVisible }
                 if model.sidebarVisible {

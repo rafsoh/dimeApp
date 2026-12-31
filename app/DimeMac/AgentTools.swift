@@ -249,7 +249,7 @@ final class AgentTools {
     static func request(_ name: String, _ arguments: [String: Any], from agent: ConnectedAgent) throws -> AgentRequest {
         guard let (action, list, known) = changes[name] else { throw AgentToolError("Unknown tool.") }
         guard agent.canWrite == true else {
-            throw AgentToolError("The user lets this agent read Dime, not change it. They can change that in Dime, on the Agents page.")
+            throw AgentToolError("The user lets this agent read Dime, not change it. They can change that in Dime, in Settings, under Agents.")
         }
         var rows = [arguments]
         if let list {

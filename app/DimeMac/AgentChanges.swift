@@ -423,7 +423,7 @@ final class AgentChanges: ObservableObject {
     }
 
     #if DEBUG
-    /// `-demoAgents` (with `-macDemo`) fills the Agents page with three agents and what one of them changed: many at
+    /// `-demoAgents` (with `-macDemo`) fills Settings > Agents with three agents and what one of them changed: many at
     /// once, an edit, a goal that was undone, and one the person changed since.
     func fillDemo() {
         guard MacDemo.isRequested, CommandLine.arguments.contains("-demoAgents"), history.isEmpty,
@@ -470,7 +470,7 @@ final class AgentChanges: ObservableObject {
     /// Throws an `AgentQuestion` for what needs the person's yes, and with that yes does exactly what they saw.
     private func carryOut(_ request: AgentRequest, from agent: ConnectedAgent, approving question: AgentQuestion? = nil) throws -> AgentAnswer {
         guard agent.canWrite == true else {
-            throw AgentToolError("The user lets this agent read Dime, not change it. They can change that in Dime, on the Agents page.")
+            throw AgentToolError("The user lets this agent read Dime, not change it. They can change that in Dime, in Settings, under Agents.")
         }
         guard data.isStoreLoaded, MacDemo.isRequested || dimeDefaults?.bool(forKey: MacOnboarding.doneKey) == true else {
             throw AgentToolError("Dime isn't set up on this Mac yet. Ask the user to open it.")

@@ -119,7 +119,7 @@
 		A6E1C0DE0000000000000022 /* AgentAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E1C0DE0000000000000012 /* AgentAccess.swift */; };
 		A6E1C0DE0000000000000023 /* AgentSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E1C0DE0000000000000013 /* AgentSettings.swift */; };
 		A6E1C0DE0000000000000025 /* AgentChanges.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E1C0DE0000000000000015 /* AgentChanges.swift */; };
-		A6E1C0DE0000000000000029 /* AgentsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E1C0DE0000000000000019 /* AgentsPage.swift */; };
+		A6E1C0DE0000000000000029 /* AgentActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E1C0DE0000000000000019 /* AgentActivity.swift */; };
 		A6E1C0DE0000000000000028 /* AgentSetupFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E1C0DE0000000000000018 /* AgentSetupFile.swift */; };
 		A6E1C0DE0000000000000027 /* AgentQuestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E1C0DE0000000000000017 /* AgentQuestion.swift */; };
 		A6E1C0DE0000000000000026 /* AgentPlans.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E1C0DE0000000000000016 /* AgentPlans.swift */; };
@@ -656,7 +656,7 @@
 		A6E1C0DE0000000000000012 /* AgentAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentAccess.swift; sourceTree = "<group>"; };
 		A6E1C0DE0000000000000013 /* AgentSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentSettings.swift; sourceTree = "<group>"; };
 		A6E1C0DE0000000000000015 /* AgentChanges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentChanges.swift; sourceTree = "<group>"; };
-		A6E1C0DE0000000000000019 /* AgentsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentsPage.swift; sourceTree = "<group>"; };
+		A6E1C0DE0000000000000019 /* AgentActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentActivity.swift; sourceTree = "<group>"; };
 		A6E1C0DE0000000000000018 /* AgentSetupFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentSetupFile.swift; sourceTree = "<group>"; };
 		A6E1C0DE0000000000000017 /* AgentQuestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentQuestion.swift; sourceTree = "<group>"; };
 		A6E1C0DE0000000000000016 /* AgentPlans.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentPlans.swift; sourceTree = "<group>"; };
@@ -1723,7 +1723,7 @@
 				A6E1C0DE0000000000000012 /* AgentAccess.swift */,
 				A6E1C0DE0000000000000013 /* AgentSettings.swift */,
 				A6E1C0DE0000000000000015 /* AgentChanges.swift */,
-				A6E1C0DE0000000000000019 /* AgentsPage.swift */,
+				A6E1C0DE0000000000000019 /* AgentActivity.swift */,
 				A6E1C0DE0000000000000018 /* AgentSetupFile.swift */,
 				A6E1C0DE0000000000000017 /* AgentQuestion.swift */,
 				A6E1C0DE0000000000000016 /* AgentPlans.swift */,
@@ -2734,7 +2734,7 @@
 				A6E1C0DE0000000000000022 /* AgentAccess.swift in Sources */,
 				A6E1C0DE0000000000000023 /* AgentSettings.swift in Sources */,
 				A6E1C0DE0000000000000025 /* AgentChanges.swift in Sources */,
-				A6E1C0DE0000000000000029 /* AgentsPage.swift in Sources */,
+				A6E1C0DE0000000000000029 /* AgentActivity.swift in Sources */,
 				A6E1C0DE0000000000000028 /* AgentSetupFile.swift in Sources */,
 				A6E1C0DE0000000000000027 /* AgentQuestion.swift in Sources */,
 				A6E1C0DE0000000000000026 /* AgentPlans.swift in Sources */,
