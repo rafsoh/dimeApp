@@ -1,0 +1,55 @@
+name: Space Test build
+
+# Compiles and opens the throwaway app in experiments/space-test. Goes when that folder does.
+on:
+  pull_request:
+    paths:
+      - "experiments/space-test/**"
+      - ".github/workflows/space-test.yml"
+
+concurrency:
+  group: space-test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - name: Build
+        run: |
+          set -o pipefail
+          # Signed to run locally, so the simulator build keeps its iCloud entitlements.
+          xcodebuild build -project experiments/space-test/SpaceTest.xcodeproj -scheme SpaceTest \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
+            | grep -E "error:|warning:|\*\* BUILD"
+
+      - name: Open it in a simulator
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -E '^ +iPhone' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/SpaceTest.app
+          xcrun simctl launch "$UDID" com.rafaelsoh.dime.spacetest
+          sleep 20
+          xcrun simctl io "$UDID" screenshot space-test.png
+          # Listed only while it runs, so a crash fails here.
+          xcrun simctl spawn "$UDID" launchctl list | grep com.rafaelsoh.dime.spacetest
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: space-test
+          path: space-test.png
+          if-no-files-found: ignore
