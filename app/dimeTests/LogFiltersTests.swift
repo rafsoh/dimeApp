@@ -234,11 +234,12 @@ final class LogFiltersTests: XCTestCase {
         let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
         let saved = defaults?.object(forKey: "logInsightsTimeFrame")
         defer { defaults?.set(saved, forKey: "logInsightsTimeFrame") }
+        // The total's menu counts from 1: this week is 2.
         defaults?.set(2, forKey: "logInsightsTimeFrame")
 
         let model = LogFilterModel()
         model.open()
-        XCTAssertEqual(model.filters.dates?.frame, .month)
+        XCTAssertEqual(model.filters.dates?.frame, .week)
         XCTAssertFalse(model.isFiltering)
         model.close()
         XCTAssertTrue(model.filters.isEmpty)
@@ -248,7 +249,7 @@ final class LogFiltersTests: XCTestCase {
         model.filters.base.tags = ["ztrip"]
         XCTAssertTrue(model.isFiltering)
         model.close()
-        XCTAssertEqual(model.filters.dates?.frame, .month)
+        XCTAssertEqual(model.filters.dates?.frame, .week)
         XCTAssertTrue(model.isFiltering)
 
         // Dates picked by hand count by themselves.
@@ -261,7 +262,7 @@ final class LogFiltersTests: XCTestCase {
 
         // The total's all time suggests none.
         model.clear()
-        defaults?.set(4, forKey: "logInsightsTimeFrame")
+        defaults?.set(5, forKey: "logInsightsTimeFrame")
         model.open()
         XCTAssertTrue(model.filters.isEmpty)
     }

@@ -75,9 +75,9 @@ final class LogFilterModel: ObservableObject {
     func suggestDates() {
         guard isOpen, isDateSuggested || filters.isEmpty else { return }
         let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
-        let frames: [ChartTimeFrame] = [.day, .week, .month, .year]
-        let index = defaults?.object(forKey: "logInsightsTimeFrame") as? Int ?? 2
-        guard frames.indices.contains(index), let type = frames[index].periodType else {
+        // As the total's own menu saves them, from 1. All time, the fifth, is no dates.
+        let frames: [Int: ChartTimeFrame] = [1: .day, 2: .week, 3: .month, 4: .year]
+        guard let type = frames[defaults?.object(forKey: "logInsightsTimeFrame") as? Int ?? 2]?.periodType else {
             filters.show(nil)
             isDateSuggested = false
             return
