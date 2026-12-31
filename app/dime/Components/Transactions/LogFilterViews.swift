@@ -190,10 +190,14 @@ struct LogPanelShape: Shape {
     var overrun: CGFloat = 0
     /// What the safe area takes off the sides.
     var sides = EdgeInsets()
+    /// Whether it's given each step of a move, rather than where the move ends. Animating from step to step as well
+    /// would leave it off the edge it outlines.
+    var isStepped = false
 
     var animatableData: AnimatablePair<CGFloat, CGFloat> {
         get { AnimatablePair(radius, overrun) }
         set {
+            guard !isStepped else { return }
             radius = newValue.first
             overrun = newValue.second
         }
