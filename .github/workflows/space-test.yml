@@ -51,9 +51,10 @@ jobs:
           # Listed only while it runs, so a crash fails here.
           xcrun simctl spawn "$UDID" launchctl list | grep com.rafaelsoh.dime.spacetest
 
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: space-test
-          path: space-test*.png
-          if-no-files-found: ignore
+      - name: Print the pictures
+        # Small enough for the log, where they can be read without downloading anything.
+        run: |
+          for f in space-test space-test-entries; do
+            sips -Z 1000 -s format jpeg -s formatOptions 45 "$f.png" --out "$f.jpg" > /dev/null
+            echo "PICTURE $f $(base64 -i "$f.jpg" | tr -d '\n')"
+          done
