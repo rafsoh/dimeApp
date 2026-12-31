@@ -20,6 +20,8 @@ extension CGFloat {
     static let settingsSectionSpacing: CGFloat = 25
     /// Between one section and the next section's header.
     static let settingsHeaderSpacing: CGFloat = 25
+    /// Above a section header that opens a list, so it stands clear of the page's title.
+    static let settingsFirstHeaderSpacing: CGFloat = 16
 }
 
 struct SettingsSubviewModifier: ViewModifier {

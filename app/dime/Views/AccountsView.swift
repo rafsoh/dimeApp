@@ -939,6 +939,8 @@ struct AccountsView: View {
         }
         .font(.app(.subheadline, weight: .semibold))
         .frame(height: 32)
+        // Onboarding's currency and the announcement come before it, and keep their own distance.
+        .padding(.top, mode == .settings || mode == .picker ? .settingsFirstHeaderSpacing : 0)
         .foregroundColor(Color.SubtitleText)
         .textCase(.uppercase)
         .listRowInsets(EdgeInsets(top: 0, leading: .settingsRowInset, bottom: 0, trailing: .settingsRowInset))

@@ -336,6 +336,7 @@ struct CategoryListView: View {
         }
         .font(.app(.subheadline, weight: .semibold))
         .frame(height: 32)
+        .padding(.top, .settingsFirstHeaderSpacing)
         .foregroundColor(Color.SubtitleText)
         .textCase(picking == nil ? .uppercase : nil)
         .listRowInsets(EdgeInsets(top: 0, leading: .settingsRowInset, bottom: 0, trailing: .settingsRowInset))
