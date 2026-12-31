@@ -93,35 +93,6 @@ final class PullToSearchUITests: XCTestCase {
         checkFocus("tap")
     }
 
-    func testTotalMenu() {
-        for (name, heading, extra) in [("net", "Net total", [String]()), ("balances", "Net worth", ["-demoBalances", "-demoAccounts"])] {
-            app = XCUIApplication()
-            app.launchArguments = ["-demoData", "varied", "-skipOnboarding", "-uiTestProbe"] + extra
-            app.launch()
-            let title = app.staticTexts[heading].firstMatch
-            XCTAssertTrue(title.waitForExistence(timeout: 30), "No \(heading)")
-            sleep(3)
-            title.press(forDuration: 1.2)
-            sleep(2)
-            print("UITEST still \(name)-menu \(Date().timeIntervalSince1970)")
-            for option in ["Total Spent", "Total Income", "Net Total", "Balances"] {
-                let row = app.buttons[option].firstMatch
-                XCTAssertTrue(row.exists, "No \(option)")
-                guard row.exists else { continue }
-                print("UITEST \(name) \(option): row \(row.frame) selected \(row.isSelected) text \(row.staticTexts.firstMatch.exists ? "\(row.staticTexts.firstMatch.frame)" : "-")")
-            }
-            sleep(1)
-            if name == "net" {
-                app.buttons["Net Total"].firstMatch.tap()
-                sleep(2)
-                XCTAssertTrue(app.staticTexts["Net total"].firstMatch.exists, "Picking the checked option changed it")
-                print("UITEST still net-repicked \(Date().timeIntervalSince1970)")
-                sleep(1)
-            }
-            app.terminate()
-        }
-    }
-
     private func checkFocus(_ name: String, types: Bool = true) {
         let keyboard = app.keyboards.firstMatch.waitForExistence(timeout: 3)
         print("UITEST still \(name)-after \(Date().timeIntervalSince1970)")
