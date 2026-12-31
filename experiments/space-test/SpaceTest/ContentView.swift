@@ -27,6 +27,13 @@ struct ContentView: View {
                 }
             }
             .sheet(item: $sharing) { SharingSheet(share: $0.share).ignoresSafeArea() }
+            .task {
+                // Lets the build check open the main screen without anyone tapping.
+                if ProcessInfo.processInfo.arguments.contains("-try"), store.space == nil {
+                    await store.createSpace()
+                    store.send(3)
+                }
+            }
         }
     }
 

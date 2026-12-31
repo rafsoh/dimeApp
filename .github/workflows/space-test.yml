@@ -38,12 +38,16 @@ jobs:
 
       - name: Open it in a simulator
         run: |
-          UDID=$(xcrun simctl list devices available | grep -E '^ +iPhone' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          UDID=$(xcrun simctl list devices available | grep -E '^ +iPhone' | grep -v Duo | tail -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/SpaceTest.app
           xcrun simctl launch "$UDID" com.rafaelsoh.dime.spacetest
           sleep 20
           xcrun simctl io "$UDID" screenshot space-test.png
+          # Again with a space and some entries. There's no iCloud account here, so nothing is sent.
+          xcrun simctl launch --terminate-running-process "$UDID" com.rafaelsoh.dime.spacetest -try
+          sleep 20
+          xcrun simctl io "$UDID" screenshot space-test-entries.png
           # Listed only while it runs, so a crash fails here.
           xcrun simctl spawn "$UDID" launchctl list | grep com.rafaelsoh.dime.spacetest
 
@@ -51,5 +55,5 @@ jobs:
         if: always()
         with:
           name: space-test
-          path: space-test.png
+          path: space-test*.png
           if-no-files-found: ignore
