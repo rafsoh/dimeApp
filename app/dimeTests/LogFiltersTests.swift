@@ -208,4 +208,59 @@ final class LogFiltersTests: XCTestCase {
         XCTAssertEqual(find("#z", filters).map(\.title), ["#zwork"])
         XCTAssertEqual(find("over 50", filters).first?.isCertain, true)
     }
+
+    // MARK: What the total says, and the dates it starts from
+
+    func testCaptionLeavesOutWhatIsSaidElsewhere() throws {
+        let food = category("zfood"), coffee = category("zcoffee")
+        try context.save()
+        func caption(_ filters: LogFilters) -> String { filters.caption(in: context, accounts: [.main], currency: "USD") }
+
+        var filters = LogFilters()
+        filters.show(LogDateFilter(InsightsPeriod(type: 2, start: calendar.startOfDay(for: .now))))
+        filters.kinds = [.expense]
+        XCTAssertEqual(caption(filters), "")
+
+        filters.base.categories = [.category(food.objectID), .category(coffee.objectID)]
+        XCTAssertEqual(caption(filters), "zcoffee, zfood")
+        filters.base.tags = ["ztrip"]
+        XCTAssertEqual(caption(filters), "zcoffee, zfood +1")
+    }
+
+    @MainActor
+    func testOpeningSuggestsDatesThatOnlyCountWithSomethingElse() {
+        let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
+        let saved = defaults?.object(forKey: "logInsightsTimeFrame")
+        defer { defaults?.set(saved, forKey: "logInsightsTimeFrame") }
+        defaults?.set(2, forKey: "logInsightsTimeFrame")
+
+        let model = LogFilterModel()
+        model.open()
+        XCTAssertEqual(model.filters.dates?.frame, .month)
+        XCTAssertFalse(model.isFiltering)
+        model.close()
+        XCTAssertTrue(model.filters.isEmpty)
+
+        // Kept once there's something to go with them.
+        model.open()
+        model.filters.base.tags = ["ztrip"]
+        XCTAssertTrue(model.isFiltering)
+        model.close()
+        XCTAssertEqual(model.filters.dates?.frame, .month)
+        XCTAssertTrue(model.isFiltering)
+
+        // Dates picked by hand count by themselves.
+        model.clear()
+        model.open()
+        model.show(.day(calendar.startOfDay(for: .now)))
+        XCTAssertTrue(model.isFiltering)
+        model.close()
+        XCTAssertTrue(model.isFiltering)
+
+        // The total's all time suggests none.
+        model.clear()
+        defaults?.set(4, forKey: "logInsightsTimeFrame")
+        model.open()
+        XCTAssertTrue(model.filters.isEmpty)
+    }
 }

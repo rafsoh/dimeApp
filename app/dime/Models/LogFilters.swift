@@ -213,7 +213,7 @@ struct LogFilters: Equatable {
 // MARK: - In words
 
 extension LogFilters {
-    /// What's on, short enough for the pill in the header.
+    /// What's on, short enough for the search field.
     struct Summary: Equatable {
         /// Up to three, for picked categories.
         var emojis: [String] = []
@@ -248,6 +248,18 @@ extension LogFilters {
         if base.isSet(.weekdays) { add(Self.title(ofWeekdays: base.weekdays, calendar: calendar)) }
         if base.isSet(.amount) { add(Self.title(ofAmounts: base.amounts, currency: currency)) }
         return summary
+    }
+
+    /// What's on in a few words, to go beside the total: no dates, which the bar below says, and no type or Upcoming
+    /// where the word before it already does.
+    func caption(in context: NSManagedObjectContext, accounts: [AccountChoice], currency: String, calendar: Calendar = .current) -> String {
+        var rest = self
+        rest.dates = nil
+        rest.isUpcoming = false
+        if kinds == [.expense] || kinds == [.income] { rest.kinds = [] }
+        let words = rest.summary(in: context, accounts: accounts, currency: currency, calendar: calendar).spoken
+        let shown = words.prefix(2).joined(separator: ", ")
+        return words.count > 2 ? "\(shown) +\(words.count - 2)" : shown
     }
 
     private func addCategories(to summary: inout Summary, in context: NSManagedObjectContext) {

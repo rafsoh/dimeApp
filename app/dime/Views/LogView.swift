@@ -44,7 +44,7 @@ struct LogView: View {
     @AppStorage("incomeTracking", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var incomeTracking: Bool = true
 
     func resetIncomeFilterIfNeeded() {
-        if !incomeTracking { filters.kinds.remove(.income) }
+        if !incomeTracking { filterModel.filters.kinds.remove(.income) }
     }
 
     @State private var dataVersion = 0
@@ -52,13 +52,15 @@ struct LogView: View {
     // top bar
     @State var showMenu = false
     @AppStorage("logTimeFrame", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var logTimeFrame = 2
+    @AppStorage("logInsightsTimeFrame", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var logInsightsTimeFrame = 2
     let subtitleText = ["today", "this week", "this month", "this year"]
 
     // filters
-    @State private var showFilter = false
-    @State private var filters = LogFilters()
-    // Held in @State rather than @StateObject so what they read only redraws the list and the sheet.
-    @State private var filterReader = LogFilterReader()
+    @EnvironmentObject private var filterModel: LogFilterModel
+    private var filters: LogFilters { filterModel.filters }
+    /// The filters the list follows, without dates that are only suggested.
+    private var shownFilters: LogFilters { filterModel.isFiltering ? filters : LogFilters() }
+    // Held in @State rather than @StateObject so what it reads only redraws the results.
     @State private var searchReader = LogFilterReader()
     /// Every tag in use, kept only while searching.
     @State private var tags: [NoteTag] = []
@@ -89,7 +91,7 @@ struct LogView: View {
     /// A week or month picked before the setting for where it starts changed isn't one any more.
     private func realignDates() {
         guard case .period = filters.dates, let frame = filters.dates?.frame, let type = frame.periodType else { return }
-        filters.show(LogDateFilter(InsightsPeriod(type: type, start: dateBounds(frame).upperBound)))
+        filterModel.show(LogDateFilter(InsightsPeriod(type: type, start: dateBounds(frame).upperBound)))
     }
 
     private var filterSummary: LogFilters.Summary {
@@ -117,7 +119,7 @@ struct LogView: View {
         } else {
             ZStack {
                 ScrollView(showsIndicators: false) {
-                    LogListContent(filters: filters, reader: filterReader, showCents: showCents, dataVersion: dataVersion)
+                    LogListContent(filters: shownFilters, reader: filterModel.reader, showCents: showCents, dataVersion: dataVersion)
                         .equatable()
                         .environment(\.showsAccountNames, !accounts.isEmpty)
                         .environment(\.filterLogToAccount, filterLog(to:))
@@ -151,14 +153,14 @@ struct LogView: View {
             }
             .animation(.easeInOut(duration: 0.2), value: searchMode)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay {
-                // The sheet leaves the log undimmed. A tap on it closes the sheet, as on a dimmed one.
-                if showFilter {
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .onTapGesture { showFilter = false }
-                        .accessibilityHidden(true)
+            .floatingAboveTabBar {
+                ZStack {
+                    if showsDateBar {
+                        LogDateBar(model: filterModel, firstLoggedDate: firstDatedTransaction.first?.date, dateBounds: dateBounds)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
                 }
+                .animation(LogFilterMotion.spring, value: showsDateBar)
             }
             .tabHeader {
                 headerRow
@@ -192,11 +194,11 @@ struct LogView: View {
                 let arguments = ProcessInfo.processInfo.arguments
                 if let index = arguments.firstIndex(of: "-logAccount"), index + 1 < arguments.count,
                    let account = accounts.first(where: { $0.wrappedName == arguments[index + 1] }) {
-                    filters.base.accounts = [account.key]
+                    filterModel.filters.base.accounts = [account.key]
                 }
                 // `-logTag <name>` opens the log filtered to that tag, and `-logSearch <text>` searches it.
                 if let index = arguments.firstIndex(of: "-logTag"), index + 1 < arguments.count {
-                    filters.base.tags = [NoteTag(arguments[index + 1]).key]
+                    filterModel.filters.base.tags = [NoteTag(arguments[index + 1]).key]
                 }
                 if let index = arguments.firstIndex(of: "-logSearch"), index + 1 < arguments.count {
                     startSearch()
@@ -214,19 +216,19 @@ struct LogView: View {
                 if let index = arguments.firstIndex(of: "-logDateFrame"), index + 1 < arguments.count,
                    let frame = ChartTimeFrame(rawValue: arguments[index + 1]), ChartTimeFrame.logOptions.contains(frame) {
                     let type = frame.periodType ?? InsightsPeriod.customType
-                    filters.show(frame == .custom ? .custom(InsightsPeriod.customSelection(nil)) : LogDateFilter(InsightsPeriod(type: type, start: dateBounds(frame).upperBound)))
+                    filterModel.show(frame == .custom ? .custom(InsightsPeriod.customSelection(nil)) : LogDateFilter(InsightsPeriod(type: type, start: dateBounds(frame).upperBound)))
                 }
-                // `-logCategories <name,name>` and `-logMinimum <amount>` filter it too, and `-logFilters` opens the sheet over it.
+                // `-logCategories <name,name>` and `-logMinimum <amount>` filter it too, and `-logFilters` opens the filters.
                 if let index = arguments.firstIndex(of: "-logCategories"), index + 1 < arguments.count {
                     let names = arguments[index + 1].split(separator: ",").map(String.init)
                     let categories = CategoryGroups.resolve(in: moc).flattenedCategories.filter { names.contains($0.wrappedName) }
-                    filters.base.categories = Set(categories.map { .category($0.objectID) })
+                    filterModel.filters.base.categories = Set(categories.map { .category($0.objectID) })
                 }
                 if let index = arguments.firstIndex(of: "-logMinimum"), index + 1 < arguments.count {
-                    filters.base.minimum = Double(arguments[index + 1])
+                    filterModel.filters.base.minimum = Double(arguments[index + 1])
                 }
                 if arguments.contains("-logFilters") {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { showFilter = true }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { filterModel.open() }
                 }
                 #endif
             }
@@ -235,9 +237,8 @@ struct LogView: View {
             }
             .onChange(of: firstWeekday) { _ in realignDates() }
             .onChange(of: firstDayOfMonth) { _ in realignDates() }
-            .diagnosedSheet("logFilters", isPresented: $showFilter) {
-                LogFilterSheet(filters: $filters, reader: filterReader, tracksIncome: incomeTracking, firstLoggedDate: firstDatedTransaction.first?.date, dateBounds: dateBounds)
-                    .environment(\.managedObjectContext, moc)
+            .onChange(of: logInsightsTimeFrame) { _ in
+                if filterModel.isDateSuggested { filterModel.suggestDates() }
             }
             .diagnosedSheet("logAdjustBalance", item: $adjustingAccount) { account in
                 BalanceAdjustmentView(account: account)
@@ -250,7 +251,7 @@ struct LogView: View {
         if !suggestions.isEmpty {
             LogFilterSuggestionRow(suggestions: suggestions) { suggestion in
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-                    filters = suggestion.filters
+                    filterModel.filters = suggestion.filters
                     searchQuery = ""
                     searchResults = nil
                     suggestions = []
@@ -284,14 +285,14 @@ struct LogView: View {
         if searchMode { tags = NoteTags.all(in: moc) }
         guard !filters.base.isEmpty else { return }
         let kept = filters.withoutMissing(in: moc, accounts: Array(accounts))
-        if kept != filters { filters = kept }
+        if kept != filters { filterModel.filters = kept }
     }
 
     /// Shows only `account`'s logs, as picking it in the account filter does.
     func filterLog(to account: AccountChoice) {
         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-            filters = LogFilters()
-            filters.base.accounts = [account.key]
+            filterModel.clear()
+            filterModel.filters.base.accounts = [account.key]
         }
     }
 
@@ -306,31 +307,24 @@ struct LogView: View {
 
             if !searchMode {
                 Spacer(minLength: 0)
-
-                if !filters.isEmpty {
-                    LogFilterPill(summary: filterSummary) {
-                        showFilter = true
-                    } onClear: {
-                        withAnimation(.easeIn(duration: 0.15)) { filters = LogFilters() }
-                    }
-                    .transition(.opacity)
-                }
-
-                Spacer(minLength: 0)
             }
 
             GlassIconButton(
                 systemName: searchMode ? "xmark" : "line.3.horizontal.decrease",
                 accessibilityLabel: searchMode ? "Close search" : "Filter",
-                tint: filterButtonActive ? Color.PrimaryText.opacity(0.25) : .glassTint,
-                fallback: filterButtonActive ? Color.PrimaryText.opacity(0.2) : .SecondaryBackground
+                foreground: filterButtonActive ? .LightIcon : .PrimaryText,
+                tint: filterButtonActive ? .DarkBackground : .glassTint,
+                fallback: filterButtonActive ? .DarkBackground : .SecondaryBackground
             ) {
                 if searchMode {
                     endSearch()
+                } else if filterModel.isOpen {
+                    filterModel.close()
                 } else {
-                    showFilter = true
+                    filterModel.open()
                 }
             }
+            .accessibilityValue(Text(verbatim: filterButtonActive ? filterSummary.spoken.joined(separator: ", ") : ""))
         }
         .frame(height: 44)
         .padding(.horizontal, 5)
@@ -401,7 +395,7 @@ struct LogView: View {
     /// What the search is inside. Tapping it searches everything again.
     private var searchToken: some View {
         Button {
-            withAnimation(.easeIn(duration: 0.15)) { filters = LogFilters() }
+            withAnimation(.easeIn(duration: 0.15)) { filterModel.clear() }
         } label: {
             HStack(spacing: 6) {
                 LogFilterSummaryLabel(summary: filterSummary)
@@ -428,7 +422,12 @@ struct LogView: View {
     }
 
     var filterButtonActive: Bool {
-        !searchMode && !filters.isEmpty
+        !searchMode && filterModel.isFiltering
+    }
+
+    /// Upcoming has no past dates to pick from.
+    private var showsDateBar: Bool {
+        !searchMode && !filters.isUpcoming && (filterModel.isOpen || filterModel.isFiltering)
     }
 
     func startSearch() {
@@ -437,7 +436,7 @@ struct LogView: View {
             return
         }
 
-        showFilter = false
+        filterModel.close()
 
         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
             searchMode = true

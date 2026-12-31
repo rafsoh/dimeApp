@@ -153,9 +153,9 @@ struct HomeView: View {
     private var logTab: some View {
         LogSplitView(paneWidth: largeScreen.detailPaneWidth) {
             LogView(topEdge: topEdge, launchSearch: $launchSearch)
-                .id(timeFrameID)
                 .ignoresSafeArea(.all, edges: .vertical)
         }
+        .id(timeFrameID)
     }
 
     private var insightsTab: some View {
@@ -196,7 +196,7 @@ struct HomeView: View {
     }
 
     private func updateTabBarTop(_ top: CGFloat) {
-        if !tabBarManager.hideTab {
+        if !tabBarManager.isHidden {
             tabBarTop = top
         }
     }
@@ -259,7 +259,7 @@ struct HomeView: View {
                         DeleteTransactionAlert()
                     }
                     .environmentObject(transactionManager)
-                    .environment(\.tabBarTop, usesVerticalBar || largeScreen.sidebar != nil || tabBarManager.hideTab ? nil : tabBarTop)
+                    .environment(\.tabBarTop, usesVerticalBar || largeScreen.sidebar != nil || tabBarManager.isHidden ? nil : tabBarTop)
                     .environment(\.usesVerticalBar, usesVerticalBar)
                     .environment(\.largeScreen, largeScreen)
                     .addTransactionSheet(isPresented: $addTransaction, counter: $counter)
@@ -273,7 +273,7 @@ struct HomeView: View {
                 }
             }
 
-            if largeScreen.sidebar != nil && !showsReceiptCamera {
+            if largeScreen.sidebar != nil && !showsReceiptCamera && !tabBarManager.showsLogFilters {
                 FloatingAddButton(action: startNewTransaction)
                     .id(appFont)
                     // Up and in from the corner, clear of iPadOS's window resize handle there.
@@ -293,7 +293,7 @@ struct HomeView: View {
                                 .onChange(of: top) { updateTabBarTop($0) }
                         }
                     }
-                    .offset(y: tabBarManager.hideTab ? (70 + bottomEdge) : 0)
+                    .offset(y: tabBarManager.isHidden ? (70 + bottomEdge) : 0)
             }
         }
         .overlay {
