@@ -1015,7 +1015,7 @@ private struct HistoryBar: View {
         .accessibilityLabel(period.label)
         .accessibilityValue(amount)
         .accessibilityHint("Show in Log")
-        .clickProbe("budgetPeriod")
+        .clickProbe(period.isCurrent ? "budgetPeriodNow" : "budgetPeriod")
     }
 }
 

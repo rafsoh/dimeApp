@@ -589,7 +589,7 @@ enum ClickProbe {
         }
         await click("overallHistory", "Journey, the overall budget's history opens", window) { marker("overallOpen") != nil }
         await wait(0.4)
-        await click("budgetPeriod", "Journey, an earlier period shows in the Log", window) { model.page == .log && (model.offset < 0 || model.span == .custom) }
+        await click("budgetPeriod", "Journey, an earlier period shows in the Log", window) { model.page == .log && model.span == .month && model.offset == -1 && !model.logOrder.isEmpty }
         await click("goBack", "Journey, back to the plan again", window) { model.page == .plan }
 
         // The menu's pages bring a minimised window back.
