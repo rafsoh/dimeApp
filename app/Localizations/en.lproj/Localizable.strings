@@ -1768,3 +1768,11 @@
 "Transactions that repeat will stop." = "Transactions that repeat will stop.";
 "Transactions that repeat will keep going." = "Transactions that repeat will keep going.";
 "Some of these repeat. Past payments stay as they are." = "Some of these repeat. Past payments stay as they are.";
+"paid" = "paid";
+"Nothing due" = "Nothing due";
+"See what's due and when" = "See what's due and when";
+"Next Up" = "Next Up";
+"Nothing Recurring" = "Nothing Recurring";
+"Rent, bills and subscriptions show here once they repeat." = "Rent, bills and subscriptions show here once they repeat.";
+"New Recurring Expense" = "New Recurring Expense";
+"Recurring Calendar" = "Recurring Calendar";

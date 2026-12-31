@@ -1768,3 +1768,11 @@
 "Transactions that repeat will stop." = "Transaktioner som upprepas stoppas.";
 "Transactions that repeat will keep going." = "Transaktioner som upprepas fortsätter.";
 "Some of these repeat. Past payments stay as they are." = "Några av dessa upprepas. Tidigare betalningar förblir som de är.";
+"paid" = "betalt";
+"Nothing due" = "Inget att betala";
+"See what's due and when" = "Se vad som ska betalas och när";
+"Next Up" = "Härnäst";
+"Nothing Recurring" = "Inget återkommande";
+"Rent, bills and subscriptions show here once they repeat." = "Hyra, räkningar och prenumerationer visas här när de upprepas.";
+"New Recurring Expense" = "Ny återkommande utgift";
+"Recurring Calendar" = "Återkommande kalender";

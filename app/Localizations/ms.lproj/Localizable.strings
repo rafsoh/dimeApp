@@ -1768,3 +1768,11 @@
 "Transactions that repeat will stop." = "Transaksi berulang akan berhenti.";
 "Transactions that repeat will keep going." = "Transaksi berulang akan diteruskan.";
 "Some of these repeat. Past payments stay as they are." = "Sebahagian daripada ini berulang. Bayaran lalu kekal seperti sedia ada.";
+"paid" = "dibayar";
+"Nothing due" = "Tiada yang perlu dibayar";
+"See what's due and when" = "Lihat apa yang perlu dibayar dan bila";
+"Next Up" = "Seterusnya";
+"Nothing Recurring" = "Tiada yang Berulang";
+"Rent, bills and subscriptions show here once they repeat." = "Sewa, bil dan langganan dipaparkan di sini apabila berulang.";
+"New Recurring Expense" = "Perbelanjaan Berulang Baharu";
+"Recurring Calendar" = "Kalendar Berulang";

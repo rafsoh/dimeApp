@@ -6468,6 +6468,9 @@ extension DataController {
             streaming.recurringCoefficient = 1
             updateRecurringTransaction(transaction: streaming)
 
+            // `-demoRecurring` adds a home's worth of bills and subscriptions, for the recurring calendar.
+            if ProcessInfo.processInfo.arguments.contains("-demoRecurring") { seedDemoRecurring() }
+
             // `-demoAccounts none` leaves everything in Main, as for someone updating from before accounts.
             if !ProcessInfo.processInfo.arguments.contains("-demoAccounts") {
                 seedDemoAccounts(groceries: groceries, shopping: shopping, coffee: coffee, firstOfMonth: firstOfMonth)
@@ -6518,6 +6521,41 @@ extension DataController {
         }
 
         save()
+    }
+
+    /// Bills and subscriptions since five months ago, spread over the month with three on the 15th and one tomorrow.
+    /// Shared with the Mac's demo.
+    func seedDemoRecurring() {
+        let context = container.viewContext
+        let calendar = Calendar.current
+        let now = Date.now
+        let known = Dictionary(getAllCategories(income: false).map { ($0.wrappedName, $0) }) { first, _ in first }
+        func category(_ name: String, _ emoji: String, _ colour: String) -> Category {
+            if let category = known[DemoLocale.text(name)] { return category }
+            let category = Category(context: context)
+            category.id = UUID()
+            category.name = DemoLocale.text(name)
+            category.emoji = emoji
+            category.colour = colour
+            category.order = 99
+            category.dateCreated = now
+            return category
+        }
+        let home = category("Home", "🏠", "#279AF4")
+        let bills = category("Bills", "💡", "#F3BF56")
+        let health = category("Health", "💪", "#5FAF9F")
+        let music = category("Music", "🎧", "#C56AF7")
+        let phone = category("Phone", "📱", "#EC7A58")
+        let tomorrow = calendar.component(.day, from: calendar.date(byAdding: .day, value: 1, to: now) ?? now)
+        let charges: [(String, Category, Double, Int)] = [
+            ("Parking", home, 180, 1), ("Internet", bills, 59.99, 12), ("Gym", health, 30, 15), ("Spotify", music, 10.99, 15),
+            ("iCloud+", phone, 2.99, 15), ("Electricity", bills, 74.20, 21), ("Home insurance", home, 38.50, 26), ("Phone", phone, 25, tomorrow)
+        ]
+        let start = calendar.date(byAdding: .month, value: -5, to: calendar.dateInterval(of: .month, for: now)?.start ?? now) ?? now
+        for (name, category, amount, day) in charges {
+            let date = calendar.date(byAdding: .day, value: day - 1, to: start) ?? start
+            _ = insertTransaction(note: DemoLocale.text(name), category: category, income: false, amount: DemoLocale.amount(amount), date: date, repeatType: 3)
+        }
     }
 
     /// Groceries and shopping go on a card and coffee is paid in cash; the rest stays in Main. Savings is fed

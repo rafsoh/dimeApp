@@ -5,7 +5,7 @@
 //  Where the money went. One chart, switched between spent, income and net by the three totals above it, then every
 //  category with its share, how it compares with the period before, and what's usual. A category opens in place to
 //  its largest transactions, and the chart shows its part of each day. The table can go by account instead, and the
-//  period's largest transactions and what repeats are listed under it. Any transaction opens in place to edit.
+//  period's largest transactions are listed under it. What repeats has a calendar of its own, see RecurringTab. Any transaction opens in place to edit.
 //
 
 import CoreData
@@ -20,13 +20,13 @@ struct InsightsPage: View {
     @State private var cursor: String?
     @StateObject private var lines = OpenLine()
     @State private var sort = CategorySort()
-    @State private var showsAllRecurring = false
     @State private var memo = Memo<InsightsContent.Key, InsightsContent>()
     @FocusState private var tableFocused: Bool
 
     /// Spending alone while income isn't tracked. The choice comes back with it.
     private var side: InsightsSide { tracksIncome ? model.insights.side : .spent }
     private var goesByAccount: Bool { model.insights.goesByAccount }
+    private var showsRecurring: Bool { model.insights.showsRecurring && side == .spent }
     /// The open category or account.
     private var opened: String? {
         get { model.insights.opened }
@@ -63,6 +63,11 @@ struct InsightsPage: View {
         }
         .environmentObject(lines)
         .onChange(of: model.span) { opened = nil }
+        .onChange(of: showsRecurring) {
+            lines.close(undoManager)
+            opened = nil
+            model.insights.ticked = []
+        }
         .onChange(of: goesByAccount) {
             opened = nil
             model.insights.ticked = []
@@ -302,14 +307,14 @@ struct InsightsPage: View {
             let rows = sort.apply(to: self.rows(content), name: { content.look($0).name })
             let largest = rows.map(\.total).max() ?? 0
             let columns = InsightsColumns(width: width, months: content.span == .year)
-            if content.byAccount != nil, !rows.isEmpty {
-                Segmented(options: [(false, "Categories"), (true, "Accounts")], selection: $model.insights.goesByAccount)
-                    .fixedSize()
-                    .padding(.bottom, 8)
-                    .accessibilityIdentifier("insightsGrouping")
-                    .clickProbe("insightsGrouping")
+            if showsRecurring {
+                RecurringTab(content: content, width: width) { groupings(content) }
+            } else if !rows.isEmpty || side == .spent {
+                groupings(content).padding(.bottom, 8)
             }
-            if rows.isEmpty {
+            if showsRecurring {
+                EmptyView()
+            } else if rows.isEmpty {
                 // The chart says there's nothing.
                 if !model.insightsFilters.isEmpty {
                     Button("Clear Filters") { model.insightsFilters = Filters() }.buttonStyle(SecondaryButtonStyle())
@@ -361,6 +366,31 @@ struct InsightsPage: View {
         }
     }
 
+    private enum Grouping { case category, account, recurring }
+
+    private func groupingOptions(_ content: InsightsContent) -> [(Grouping, String)] {
+        var options: [(Grouping, String)] = [(.category, "Categories")]
+        if content.byAccount != nil { options.append((.account, "Accounts")) }
+        if side == .spent { options.append((.recurring, "Recurring")) }
+        return options
+    }
+
+    /// By category, by account with more than one, or what repeats.
+    @ViewBuilder private func groupings(_ content: InsightsContent) -> some View {
+        let options = groupingOptions(content)
+        if options.count > 1 {
+            Segmented(options: options, selection: Binding {
+                showsRecurring ? .recurring : (isByAccount(content) ? .account : .category)
+            } set: { picked in
+                model.insights.showsRecurring = picked == .recurring
+                if picked != .recurring { model.insights.goesByAccount = picked == .account }
+            })
+            .fixedSize()
+            .accessibilityIdentifier("insightsGrouping")
+            .clickProbe("insightsGrouping")
+        }
+    }
+
     /// The months' totals, under a year's table.
     private func everything(_ columns: InsightsColumns, _ rows: [InsightsFigures.CategoryRow]) -> some View {
         let months = (rows.first?.columns.indices ?? 0 ..< 0).map { month in rows.reduce(0) { $0 + $1.columns[month] } }
@@ -378,27 +408,15 @@ struct InsightsPage: View {
 
     // MARK: Lists
 
-    /// The period's largest, then what repeats: with spending, in the period in progress, as on the iPhone.
+    /// The period's largest.
     @ViewBuilder private func lists(_ content: InsightsContent, columns: InsightsColumns, _ scroller: ScrollViewProxy) -> some View {
         let largest = content.largest(side)
-        if side != .net, !largest.isEmpty {
+        if side != .net, !largest.isEmpty, !showsRecurring {
             list(side == .income ? "Largest income" : "Largest expenses", columns: columns) {
                 ForEach(largest, id: \.objectID) { transaction in
                     TransactionLine(transaction: transaction, place: .largest, scroller: scroller, note: transaction.wrappedDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()),
                                     shortNote: transaction.wrappedDate.formatted(.dateTime.month(.abbreviated).day()),
                                     amount: model.value(transaction), columns: columns)
-                }
-            }
-        }
-        if side == .spent, !content.recurring.isEmpty {
-            let monthly = MoneyText.string(content.recurring.reduce(0) { $0 + $1.monthly }, currencyCode: model.mainCurrency)
-            list("Recurring", note: String(localized: "\(monthly) a month"), columns: columns) {
-                ForEach(showsAllRecurring ? content.recurring : Array(content.recurring.prefix(5))) { charge in
-                    TransactionLine(transaction: charge.transaction, place: .recurring, scroller: scroller, note: charge.subtitle, shortNote: charge.due,
-                                    amount: charge.amount, columns: columns)
-                }
-                if content.recurring.count > 5, !showsAllRecurring {
-                    MoreLine(count: content.recurring.count - 5) { withAnimation(DMMotion.open) { showsAllRecurring = true } }
                 }
             }
         }
@@ -497,8 +515,8 @@ struct InsightsContent {
     let earning: [InsightsFigures.CategoryRow]
     /// The same figures with accounts in place of categories, when more than one is shown.
     let byAccount: InsightsFigures?
-    /// Charges that repeat, soonest first. Only for the period in progress.
-    let recurring: [InsightsRecurringCharge]
+    /// What repeats, by day: what was logged in the period, and what's still to come.
+    let calendar: RecurringCalendar
     /// What spending is heading for by the end of the period in progress.
     let forecast: Double?
     let transactions: [Transaction]
@@ -588,10 +606,8 @@ struct InsightsContent {
 
         // Whatever day the next one falls on: it's the charge that was picked, not when it's due.
         let matches = model.matcher(filters.clearing(.weekdays))
-        let charges = figures.isInProgress
-            ? InsightsRecurringCharge.make(model.data).filter { !$0.transaction.isGone && matches($0.transaction, $0.transaction.wrappedDate) }
-            : []
-        recurring = charges
+        let charges = InsightsRecurringCharge.make(model.data).filter { !$0.transaction.isGone && matches($0.transaction, $0.transaction.wrappedDate) }
+        calendar = RecurringCalendar.make(model.data, kind: span.recurringKind, interval: periods[6], charges: charges, now: now) { matches($0, $0.wrappedDate) }
         // Only some days or amounts say nothing about how the rest of the period will go. A day, or dates picked up to
         // today, are as good as over.
         if figures.isInProgress, span != .day, span != .custom, !filters.isSet(.weekdays), !filters.isSet(.amount), let shown = periods.last {
@@ -629,6 +645,12 @@ struct InsightsContent {
         isFirstRun = first == nil
         spending = InsightsFigures.grouped(figures.spending, by: groups, averages: figures.spendingAverages)
         earning = InsightsFigures.grouped(figures.earning, by: groups, averages: figures.earningAverages)
+    }
+
+    /// The calendar of another period, with the page's filters.
+    func recurringCalendar(_ model: MacModel, in interval: DateInterval, kind: RecurringCalendar.Kind) -> RecurringCalendar {
+        let matches = model.matcher(model.insightsFilters.clearing(.weekdays))
+        return RecurringCalendar.make(model.data, kind: kind, interval: interval) { matches($0, $0.wrappedDate) }
     }
 
     func look(_ id: String) -> Look {
@@ -1172,7 +1194,7 @@ private struct MemberLine: View {
 @MainActor
 private final class OpenLine: ObservableObject {
     /// The same transaction can be listed twice: in its category, and among the largest.
-    enum Place { case category, largest, recurring }
+    enum Place { case category, largest }
 
     struct Item {
         let id: NSManagedObjectID
@@ -1393,30 +1415,6 @@ private struct ShowAllLine: View {
 }
 
 /// "3 more", under a list's first lines. Shows the rest.
-private struct MoreLine: View {
-    let count: Int
-    let action: () -> Void
-    @State private var isHovered = false
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                Text("\(count) more").dmText(.body)
-                DimeIcon("chevron.down", size: 12)
-                Spacer(minLength: 0)
-            }
-            .foregroundStyle(isHovered ? DM.ink : DM.secondary)
-            .padding(.leading, DM.rowInset + DM.tile + 12)
-            .frame(height: 32)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .clickProbe("insightsMore")
-        .focusable(false)
-        .onHover { isHovered = $0 }
-    }
-}
-
 /// Net's table: this period and the ones before it, with what came in, went out and was kept.
 private struct PeriodsTable: View {
     let content: InsightsContent

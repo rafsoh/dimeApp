@@ -1767,3 +1767,11 @@
 "Transactions that repeat will stop." = "மீண்டும் வரும் பரிவர்த்தனைகள் நின்றுவிடும்.";
 "Transactions that repeat will keep going." = "மீண்டும் வரும் பரிவர்த்தனைகள் தொடரும்.";
 "Some of these repeat. Past payments stay as they are." = "இவற்றில் சில மீண்டும் வருபவை. முந்தைய கட்டணங்கள் அப்படியே இருக்கும்.";
+"paid" = "செலுத்தப்பட்டது";
+"Nothing due" = "செலுத்த எதுவும் இல்லை";
+"See what's due and when" = "எதை எப்போது செலுத்த வேண்டும் எனப் பாருங்கள்";
+"Next Up" = "அடுத்து";
+"Nothing Recurring" = "தொடர்வது எதுவும் இல்லை";
+"Rent, bills and subscriptions show here once they repeat." = "வாடகை, கட்டணங்கள், சந்தாக்கள் மீண்டும் வரும்போது இங்கே தெரியும்.";
+"New Recurring Expense" = "புதிய தொடர் செலவு";
+"Recurring Calendar" = "தொடர் நாட்காட்டி";

@@ -1768,3 +1768,11 @@
 "Transactions that repeat will stop." = "Transaksjoner som gjentas, stopper.";
 "Transactions that repeat will keep going." = "Transaksjoner som gjentas, fortsetter.";
 "Some of these repeat. Past payments stay as they are." = "Noen av disse gjentas. Tidligere betalinger forblir som de er.";
+"paid" = "betalt";
+"Nothing due" = "Ingenting forfaller";
+"See what's due and when" = "Se hva som forfaller og når";
+"Next Up" = "Neste";
+"Nothing Recurring" = "Ingenting gjentas";
+"Rent, bills and subscriptions show here once they repeat." = "Husleie, regninger og abonnementer vises her når de gjentas.";
+"New Recurring Expense" = "Ny gjentakende utgift";
+"Recurring Calendar" = "Kalender for faste betalinger";

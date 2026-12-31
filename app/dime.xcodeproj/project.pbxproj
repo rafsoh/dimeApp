@@ -465,6 +465,16 @@
 		C4B1D2E3F4A5061728395D2B /* ReceiptScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75264F9A78086631D87B51FF /* ReceiptScanner.swift */; };
 		C4B1D2E3F4A5061728395D29 /* AutoCategorizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41D9F009939E5BE8F8BB81D /* AutoCategorizer.swift */; };
 		C4B1D2E3F4A5061728395D2A /* AutoCategoryGlimmer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 853DF0C1C86E7AA78EC67A98 /* AutoCategoryGlimmer.swift */; };
+		D5E6F7A8B9C0D1E2F3A40002 /* RecurringCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5E6F7A8B9C0D1E2F3A40001 /* RecurringCalendar.swift */; };
+		D5E6F7A8B9C0D1E2F3A40003 /* RecurringCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5E6F7A8B9C0D1E2F3A40001 /* RecurringCalendar.swift */; };
+		D5E6F7A8B9C0D1E2F3A40004 /* RecurringCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5E6F7A8B9C0D1E2F3A40001 /* RecurringCalendar.swift */; };
+		D5E6F7A8B9C0D1E2F3A40006 /* RecurringCalendarGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5E6F7A8B9C0D1E2F3A40005 /* RecurringCalendarGrid.swift */; };
+		D5E6F7A8B9C0D1E2F3A40007 /* RecurringCalendarGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5E6F7A8B9C0D1E2F3A40005 /* RecurringCalendarGrid.swift */; };
+		D5E6F7A8B9C0D1E2F3A40009 /* RecurringCalendarCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5E6F7A8B9C0D1E2F3A40008 /* RecurringCalendarCard.swift */; };
+		D5E6F7A8B9C0D1E2F3A4000B /* RecurringWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5E6F7A8B9C0D1E2F3A4000A /* RecurringWidget.swift */; };
+		D5E6F7A8B9C0D1E2F3A4000D /* RecurringTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5E6F7A8B9C0D1E2F3A4000C /* RecurringTab.swift */; };
+		D5E6F7A8B9C0D1E2F3A4000F /* RecurringCalendarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5E6F7A8B9C0D1E2F3A4000E /* RecurringCalendarTests.swift */; };
+		D5E6F7A8B9C0D1E2F3A40010 /* InsightsRecurring.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B1D2E3F4A5061728395E01 /* InsightsRecurring.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1086,6 +1096,12 @@
 		C4B1D2E3F4A5061728395D01 /* ExportCSV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportCSV.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395D11 /* ExportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportSheet.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395D28 /* DayPicture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayPicture.swift; sourceTree = "<group>"; };
+		D5E6F7A8B9C0D1E2F3A40001 /* RecurringCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurringCalendar.swift; sourceTree = "<group>"; };
+		D5E6F7A8B9C0D1E2F3A40005 /* RecurringCalendarGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurringCalendarGrid.swift; sourceTree = "<group>"; };
+		D5E6F7A8B9C0D1E2F3A40008 /* RecurringCalendarCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurringCalendarCard.swift; sourceTree = "<group>"; };
+		D5E6F7A8B9C0D1E2F3A4000A /* RecurringWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurringWidget.swift; sourceTree = "<group>"; };
+		D5E6F7A8B9C0D1E2F3A4000C /* RecurringTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurringTab.swift; sourceTree = "<group>"; };
+		D5E6F7A8B9C0D1E2F3A4000E /* RecurringCalendarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurringCalendarTests.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395D2D /* ReceiptScans.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptScans.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395D2F /* Celebration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Celebration.swift; sourceTree = "<group>"; };
 		C4B1D2E3F4A5061728395D31 /* TipJarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TipJarView.swift; sourceTree = "<group>"; };
@@ -1335,6 +1351,7 @@
 				B7C1D2E3F4A50617283A5B20 /* CalendarInput.swift */,
 				C4B1D2E3F4A5061728395C01 /* BudgetFormatter.swift */,
 				C4B1D2E3F4A5061728395E01 /* InsightsRecurring.swift */,
+				D5E6F7A8B9C0D1E2F3A40001 /* RecurringCalendar.swift */,
 				C4B1D2E3F4A5061728395F01 /* InsightsPace.swift */,
 				C4B1D2E3F4A5061728395C11 /* NotificationScheduler.swift */,
 				C4B1D2E3F4A5061728395D01 /* ExportCSV.swift */,
@@ -1387,6 +1404,8 @@
 				536CC385293106180081E401 /* LineGraph.swift */,
 				5327D2D4287C6B5E00F76ADF /* InsightsView.swift */,
 				D7A1B2C32E9F001000A1B2C3 /* InsightsStyle.swift */,
+				D5E6F7A8B9C0D1E2F3A40008 /* RecurringCalendarCard.swift */,
+				D5E6F7A8B9C0D1E2F3A40005 /* RecurringCalendarGrid.swift */,
 				5327D2D3287C6B5E00F76ADF /* BudgetView.swift */,
 				D7A1B2C32E9F000100A1B2C3 /* BudgetModel.swift */,
 				5608FC5AF0CAFD97AE292CEA /* SavingsShared.swift */,
@@ -1445,6 +1464,7 @@
 				53B1D190288ED7E500E28062 /* ExpenditureWidget.swift */,
 				5324985428A64DA7007B34D1 /* RecentTransactionsWidget.swift */,
 				53D5F02228A8E0E4004573C8 /* InsightsWidget.swift */,
+				D5E6F7A8B9C0D1E2F3A4000A /* RecurringWidget.swift */,
 				53B7D0D029701DB700F81002 /* MainBudgetWidget.swift */,
 				530C9DFC28ACE14A0038535F /* BudgetWidget.swift */,
 				53620B8A28CAE3520058F216 /* LockBudgetWidget.swift */,
@@ -1559,6 +1579,7 @@
 			children = (
 				C4A7E0B1D2F3040506070806 /* InsightsFiguresTests.swift */,
 				C4B1D2E3F4A5061728395D23 /* PeriodsTests.swift */,
+				D5E6F7A8B9C0D1E2F3A4000E /* RecurringCalendarTests.swift */,
 				B7C1D2E3F4A50617283A5A04 /* ListSelectionTests.swift */,
 				B7C1D2E3F4A50617283A5F06 /* FiltersTests.swift */,
 				D41A7C93E5B2486F90C35E0A /* SavedViewTests.swift */,
@@ -1665,6 +1686,7 @@
 				B7C1D2E3F4A50617283A5F01 /* Filters.swift */,
 				D41A7C93E5B2486F90C35E01 /* SavedView.swift */,
 				B7C1D2E3F4A50617283A5F14 /* InsightsPanels.swift */,
+				D5E6F7A8B9C0D1E2F3A4000C /* RecurringTab.swift */,
 				B7C1D2E3F4A50617283A5F11 /* InsightsPatterns.swift */,
 				B7C1D2E3F4A50617283A5B07 /* CurrencyMenu.swift */,
 				B7C1D2E3F4A50617283A5B16 /* CalendarPicker.swift */,
@@ -2309,6 +2331,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D5E6F7A8B9C0D1E2F3A4000F /* RecurringCalendarTests.swift in Sources */,
 				B7C1D2E3F4A50617283A5A05 /* ListSelectionTests.swift in Sources */,
 				B7C1D2E3F4A50617283A5B19 /* CalendarInputTests.swift in Sources */,
 				B7C1D2E3F4A50617283A5B11 /* TransactionCurrencyTests.swift in Sources */,
@@ -2391,6 +2414,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D5E6F7A8B9C0D1E2F3A40009 /* RecurringCalendarCard.swift in Sources */,
+				D5E6F7A8B9C0D1E2F3A40006 /* RecurringCalendarGrid.swift in Sources */,
+				D5E6F7A8B9C0D1E2F3A40002 /* RecurringCalendar.swift in Sources */,
 				C4B1D2E3F4A5061728395D02 /* ExportCSV.swift in Sources */,
 				C4B1D2E3F4A5061728395C12 /* NotificationScheduler.swift in Sources */,
 				C4B1D2E3F4A5061728395C02 /* BudgetFormatter.swift in Sources */,
@@ -2544,6 +2570,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D5E6F7A8B9C0D1E2F3A40010 /* InsightsRecurring.swift in Sources */,
+				D5E6F7A8B9C0D1E2F3A4000B /* RecurringWidget.swift in Sources */,
+				D5E6F7A8B9C0D1E2F3A40007 /* RecurringCalendarGrid.swift in Sources */,
+				D5E6F7A8B9C0D1E2F3A40003 /* RecurringCalendar.swift in Sources */,
 				C4B1D2E3F4A5061728395C03 /* BudgetFormatter.swift in Sources */,
 				0E0220E9447B0798236001A2 /* AutoCategoryQueue.swift in Sources */,
 				F8725A966530F3F5DDF859E9 /* Accounts.swift in Sources */,
@@ -2630,6 +2660,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D5E6F7A8B9C0D1E2F3A4000D /* RecurringTab.swift in Sources */,
+				D5E6F7A8B9C0D1E2F3A40004 /* RecurringCalendar.swift in Sources */,
 				C4B1D2E3F4A5061728395D12 /* ExportSheet.swift in Sources */,
 				C4B1D2E3F4A5061728395D27 /* DayPicture.swift in Sources */,
 				C4B1D2E3F4A5061728395D2C /* ReceiptScans.swift in Sources */,

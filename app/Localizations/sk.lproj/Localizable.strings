@@ -1768,3 +1768,11 @@
 "Transactions that repeat will stop." = "Opakované transakcie sa zastavia.";
 "Transactions that repeat will keep going." = "Opakované transakcie budú pokračovať.";
 "Some of these repeat. Past payments stay as they are." = "Niektoré z nich sa opakujú. Minulé platby zostanú, ako sú.";
+"paid" = "zaplatené";
+"Nothing due" = "Nič na zaplatenie";
+"See what's due and when" = "Pozrite si, čo a kedy zaplatiť";
+"Next Up" = "Ďalej";
+"Nothing Recurring" = "Nič sa neopakuje";
+"Rent, bills and subscriptions show here once they repeat." = "Nájom, účty a predplatné sa tu zobrazia, keď sa začnú opakovať.";
+"New Recurring Expense" = "Nový opakovaný výdavok";
+"Recurring Calendar" = "Kalendár opakovaných platieb";

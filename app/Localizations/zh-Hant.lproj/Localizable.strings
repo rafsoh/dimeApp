@@ -1766,3 +1766,11 @@
 "Transactions that repeat will stop." = "重複的交易將停止。";
 "Transactions that repeat will keep going." = "重複的交易將繼續。";
 "Some of these repeat. Past payments stay as they are." = "其中有些會重複。過去的款項維持不變。";
+"paid" = "已付";
+"Nothing due" = "沒有待付款項";
+"See what's due and when" = "查看何時該付什麼";
+"Next Up" = "接下來";
+"Nothing Recurring" = "沒有週期性支出";
+"Rent, bills and subscriptions show here once they repeat." = "房租、帳單和訂閱設為重複後會顯示在這裡。";
+"New Recurring Expense" = "新增週期性支出";
+"Recurring Calendar" = "週期性日曆";

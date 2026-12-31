@@ -1768,3 +1768,11 @@
 "Transactions that repeat will stop." = "Các giao dịch lặp lại sẽ dừng.";
 "Transactions that repeat will keep going." = "Các giao dịch lặp lại sẽ tiếp tục.";
 "Some of these repeat. Past payments stay as they are." = "Một số giao dịch này lặp lại. Các khoản trước đây giữ nguyên.";
+"paid" = "đã trả";
+"Nothing due" = "Không có gì cần trả";
+"See what's due and when" = "Xem cần trả gì và khi nào";
+"Next Up" = "Sắp tới";
+"Nothing Recurring" = "Không có khoản định kỳ";
+"Rent, bills and subscriptions show here once they repeat." = "Tiền nhà, hóa đơn và gói đăng ký sẽ hiện ở đây khi lặp lại.";
+"New Recurring Expense" = "Chi tiêu định kỳ mới";
+"Recurring Calendar" = "Lịch định kỳ";
