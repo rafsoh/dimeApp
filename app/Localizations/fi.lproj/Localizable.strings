@@ -676,8 +676,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "iCloud-tallennustilasi on täynnä";
 "Your changes aren't reaching iCloud" = "Muutoksesi eivät päädy iCloudiin";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Muutokset ajankohdan %@ jälkeen ovat vain tällä laitteella. Ne eivät synkronoidu muille laitteillesi eivätkä säily iCloudissa. Vapauta iCloud-tilaa Asetukset-apissa. Dime säilyttää myös varmuuskopioita tällä laitteella kohdassa Asetukset › Varmuuskopiot.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Muutokset ajankohdan %@ jälkeen eivät ole vielä synkronoituneet iCloudiin, joten ne ovat vain tällä laitteella. Dime yrittää yhä uudelleen ja säilyttää varmuuskopioita tällä laitteella kohdassa Asetukset › Varmuuskopiot.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "Muutokset ajankohdan %@ jälkeen ovat vain tällä laitteella. Ne eivät synkronoidu muille laitteillesi eivätkä säily iCloudissa. Vapauta iCloud-tilaa Asetukset-apissa. Dime säilyttää myös varmuuskopioita tällä laitteella kohdassa Asetukset › Tiedot ja synkronointi.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "Muutokset ajankohdan %@ jälkeen eivät ole vielä synkronoituneet iCloudiin, joten ne ovat vain tällä laitteella. Dime yrittää yhä uudelleen ja säilyttää varmuuskopioita tällä laitteella kohdassa Asetukset › Tiedot ja synkronointi.";
 
 /* Added so every locale covers the catalog. */
 "Spend at most" = "Käytä enintään";
@@ -1774,3 +1774,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "Vuokra, laskut ja tilaukset näkyvät täällä, kun ne toistuvat.";
 "New Recurring Expense" = "Uusi toistuva kulu";
 "Recurring Calendar" = "Toistuvien kalenteri";
+
+/* Settings pages */
+"New Transactions" = "Uudet tapahtumat";
+"Log & Insights" = "Kirjaukset ja katsaukset";
+"Data & Sync" = "Tiedot ja synkronointi";
+"Help & About" = "Ohjeet ja tietoja";
+"Automatic Decimal" = "Automaattinen pilkku";
+"Manual Decimal" = "Pilkku itse";

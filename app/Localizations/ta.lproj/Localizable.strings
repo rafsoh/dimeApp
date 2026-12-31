@@ -708,8 +708,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "உங்கள் iCloud சேமிப்பகம் நிரம்பிவிட்டது";
 "Your changes aren't reaching iCloud" = "உங்கள் மாற்றங்கள் iCloud ஐச் சென்றடையவில்லை";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "%@ முதல் செய்த மாற்றங்கள் இந்தச் சாதனத்தில் மட்டுமே உள்ளன. அவை உங்கள் பிற சாதனங்களுடன் ஒத்திசைக்கப்படவில்லை, iCloud இல் சேமிக்கப்படவும் இல்லை. அமைப்புகள் ஆப்ஸில் iCloud சேமிப்பகத்தைக் காலிசெய்யுங்கள். Dime இந்தச் சாதனத்தில் அமைப்புகள் › காப்புப்பிரதிகள் என்பதில் காப்புப்பிரதிகளையும் வைத்திருக்கிறது.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "%@ முதல் செய்த மாற்றங்கள் இன்னும் iCloud உடன் ஒத்திசைக்கப்படவில்லை, அதனால் அவை இந்தச் சாதனத்தில் மட்டுமே உள்ளன. Dime தொடர்ந்து முயலும், மேலும் இந்தச் சாதனத்தில் அமைப்புகள் › காப்புப்பிரதிகள் என்பதில் காப்புப்பிரதிகளை வைத்திருக்கிறது.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "%@ முதல் செய்த மாற்றங்கள் இந்தச் சாதனத்தில் மட்டுமே உள்ளன. அவை உங்கள் பிற சாதனங்களுடன் ஒத்திசைக்கப்படவில்லை, iCloud இல் சேமிக்கப்படவும் இல்லை. அமைப்புகள் ஆப்ஸில் iCloud சேமிப்பகத்தைக் காலிசெய்யுங்கள். Dime இந்தச் சாதனத்தில் அமைப்புகள் › தரவும் ஒத்திசைவும் என்பதில் காப்புப்பிரதிகளையும் வைத்திருக்கிறது.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "%@ முதல் செய்த மாற்றங்கள் இன்னும் iCloud உடன் ஒத்திசைக்கப்படவில்லை, அதனால் அவை இந்தச் சாதனத்தில் மட்டுமே உள்ளன. Dime தொடர்ந்து முயலும், மேலும் இந்தச் சாதனத்தில் அமைப்புகள் › தரவும் ஒத்திசைவும் என்பதில் காப்புப்பிரதிகளை வைத்திருக்கிறது.";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "கடைசி காப்புப்பிரதி தோல்வி: இந்தச் சாதனத்தில் இடமில்லை. இடத்தைக் காலி செய்து “இப்போதே காப்புப்பிரதி எடு” என்பதைத் தட்டவும்.";
@@ -1775,3 +1775,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "வாடகை, கட்டணங்கள், சந்தாக்கள் மீண்டும் வரும்போது இங்கே தெரியும்.";
 "New Recurring Expense" = "புதிய தொடர் செலவு";
 "Recurring Calendar" = "தொடர் நாட்காட்டி";
+
+/* Settings pages */
+"New Transactions" = "புதிய பரிவர்த்தனைகள்";
+"Log & Insights" = "பதிவேடும் பகுப்பாய்வும்";
+"Data & Sync" = "தரவும் ஒத்திசைவும்";
+"Help & About" = "உதவியும் தகவலும்";
+"Automatic Decimal" = "தானியங்கு தசமம்";
+"Manual Decimal" = "நேரடி தசமம்";

@@ -708,8 +708,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "ଆପଣଙ୍କ iCloud ଷ୍ଟୋରେଜ୍ ଭରିଯାଇଛି";
 "Your changes aren't reaching iCloud" = "ଆପଣଙ୍କ ପରିବର୍ତ୍ତନ iCloudରେ ପହଞ୍ଚୁନାହିଁ";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "%@ ଠାରୁ କରାଯାଇଥିବା ପରିବର୍ତ୍ତନ କେବଳ ଏହି ଡିଭାଇସରେ ଅଛି। ସେଗୁଡ଼ିକ ଆପଣଙ୍କ ଅନ୍ୟ ଡିଭାଇସ ସହ ସିଙ୍କ୍ ହେଉନାହିଁ କିମ୍ବା iCloudରେ ରଖାଯାଉନାହିଁ। ସେଟିଂସ ଆପରେ iCloud ଷ୍ଟୋରେଜ୍ ଖାଲି କରନ୍ତୁ। Dime ଏହି ଡିଭାଇସରେ ସେଟିଂସ › ବ୍ୟାକଅପ୍‌ରେ ବ୍ୟାକଅପ୍ ମଧ୍ୟ ରଖେ।";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "%@ ଠାରୁ କରାଯାଇଥିବା ପରିବର୍ତ୍ତନ ଏପର୍ଯ୍ୟନ୍ତ iCloud ସହ ସିଙ୍କ୍ ହୋଇନାହିଁ, ତେଣୁ ସେଗୁଡ଼ିକ କେବଳ ଏହି ଡିଭାଇସରେ ଅଛି। Dime ଚେଷ୍ଟା ଜାରି ରଖିବ, ଏବଂ ଏହି ଡିଭାଇସରେ ସେଟିଂସ › ବ୍ୟାକଅପ୍‌ରେ ବ୍ୟାକଅପ୍ ରଖେ।";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "%@ ଠାରୁ କରାଯାଇଥିବା ପରିବର୍ତ୍ତନ କେବଳ ଏହି ଡିଭାଇସରେ ଅଛି। ସେଗୁଡ଼ିକ ଆପଣଙ୍କ ଅନ୍ୟ ଡିଭାଇସ ସହ ସିଙ୍କ୍ ହେଉନାହିଁ କିମ୍ବା iCloudରେ ରଖାଯାଉନାହିଁ। ସେଟିଂସ ଆପରେ iCloud ଷ୍ଟୋରେଜ୍ ଖାଲି କରନ୍ତୁ। Dime ଏହି ଡିଭାଇସରେ ସେଟିଂସ › ଡାଟା ଓ ସିଙ୍କ୍‌ରେ ବ୍ୟାକଅପ୍ ମଧ୍ୟ ରଖେ।";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "%@ ଠାରୁ କରାଯାଇଥିବା ପରିବର୍ତ୍ତନ ଏପର୍ଯ୍ୟନ୍ତ iCloud ସହ ସିଙ୍କ୍ ହୋଇନାହିଁ, ତେଣୁ ସେଗୁଡ଼ିକ କେବଳ ଏହି ଡିଭାଇସରେ ଅଛି। Dime ଚେଷ୍ଟା ଜାରି ରଖିବ, ଏବଂ ଏହି ଡିଭାଇସରେ ସେଟିଂସ › ଡାଟା ଓ ସିଙ୍କ୍‌ରେ ବ୍ୟାକଅପ୍ ରଖେ।";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "ଶେଷ ବ୍ୟାକଅପ୍ ବିଫଳ ହେଲା କାରଣ ଏହି ଡିଭାଇସରେ ସ୍ଥାନ ନାହିଁ। ସ୍ଥାନ ଖାଲି କରି “ଏବେ ବ୍ୟାକଅପ୍ ନିଅନ୍ତୁ” ଟ୍ୟାପ୍ କରନ୍ତୁ।";
@@ -1773,3 +1773,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "ଭଡ଼ା, ବିଲ୍ ଓ ସବସ୍କ୍ରିପସନ୍ ପୁନରାବୃତ୍ତ ହେଲେ ଏଠାରେ ଦେଖାଯିବ।";
 "New Recurring Expense" = "ନୂଆ ପୁନରାବୃତ୍ତ ଖର୍ଚ୍ଚ";
 "Recurring Calendar" = "ପୁନରାବୃତ୍ତ କ୍ୟାଲେଣ୍ଡର";
+
+/* Settings pages */
+"New Transactions" = "ନୂଆ ଟ୍ରାଞ୍ଜାକ୍ସନ୍";
+"Log & Insights" = "ଲଗ୍ ଓ ବିଶ୍ଳେଷଣ";
+"Data & Sync" = "ଡାଟା ଓ ସିଙ୍କ୍";
+"Help & About" = "ସହାୟତା ଓ ସୂଚନା";
+"Automatic Decimal" = "ସ୍ୱୟଂଚାଳିତ ଦଶମିକ";
+"Manual Decimal" = "ନିଜେ ଦଶମିକ";

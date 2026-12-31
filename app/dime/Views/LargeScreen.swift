@@ -230,9 +230,9 @@ extension View {
 
 enum PlanGrid {
     /// Budgets, goals and debts across the Plan page: two on iPhone, three or four on a wide screen, and one per row
-    /// when rows are picked or the text is very large (two on a wide screen).
-    static func columnCount(rows: Bool, dynamicTypeSize: DynamicTypeSize, largeScreen: LargeScreenLayout) -> Int {
-        let oneAcross = rows || dynamicTypeSize >= .xxLarge
+    /// when the text is very large (two on a wide screen).
+    static func columnCount(dynamicTypeSize: DynamicTypeSize, largeScreen: LargeScreenLayout) -> Int {
+        let oneAcross = dynamicTypeSize >= .xxLarge
         guard largeScreen.isWide else {
             return oneAcross ? 1 : 2
         }

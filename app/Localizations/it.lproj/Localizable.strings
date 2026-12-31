@@ -703,8 +703,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "Lo spazio iCloud è pieno";
 "Your changes aren't reaching iCloud" = "Le tue modifiche non arrivano su iCloud";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Le modifiche dal %@ sono solo su questo dispositivo. Non vengono sincronizzate con gli altri dispositivi né conservate su iCloud. Libera spazio iCloud nell’app Impostazioni. Dime conserva anche dei backup su questo dispositivo in Impostazioni › Backup.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Le modifiche dal %@ non sono ancora state sincronizzate con iCloud, quindi sono solo su questo dispositivo. Dime continuerà a riprovare e conserva dei backup su questo dispositivo in Impostazioni › Backup.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "Le modifiche dal %@ sono solo su questo dispositivo. Non vengono sincronizzate con gli altri dispositivi né conservate su iCloud. Libera spazio iCloud nell’app Impostazioni. Dime conserva anche dei backup su questo dispositivo in Impostazioni › Dati e sincronizzazione.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "Le modifiche dal %@ non sono ancora state sincronizzate con iCloud, quindi sono solo su questo dispositivo. Dime continuerà a riprovare e conserva dei backup su questo dispositivo in Impostazioni › Dati e sincronizzazione.";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "L’ultimo backup non è riuscito perché lo spazio su questo dispositivo è esaurito. Libera spazio, poi tocca «Esegui backup ora».";
@@ -1774,3 +1774,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "Affitto, bollette e abbonamenti compaiono qui quando si ripetono.";
 "New Recurring Expense" = "Nuova spesa ricorrente";
 "Recurring Calendar" = "Calendario ricorrenti";
+
+/* Settings pages */
+"New Transactions" = "Nuove transazioni";
+"Log & Insights" = "Registro e analisi";
+"Data & Sync" = "Dati e sincronizzazione";
+"Help & About" = "Aiuto e informazioni";
+"Automatic Decimal" = "Virgola automatica";
+"Manual Decimal" = "Virgola manuale";

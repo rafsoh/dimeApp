@@ -709,8 +709,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "Хранилище iCloud заполнено";
 "Your changes aren't reaching iCloud" = "Изменения не попадают в iCloud";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Изменения с %@ есть только на этом устройстве. Они не синхронизируются с другими вашими устройствами и не сохраняются в iCloud. Освободите место в iCloud в приложении «Настройки». Кроме того, Dime хранит резервные копии на этом устройстве в разделе «Настройки» › «Резервные копии».";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Изменения с %@ ещё не синхронизированы с iCloud, поэтому они есть только на этом устройстве. Dime продолжит попытки и хранит резервные копии на этом устройстве в разделе «Настройки» › «Резервные копии».";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "Изменения с %@ есть только на этом устройстве. Они не синхронизируются с другими вашими устройствами и не сохраняются в iCloud. Освободите место в iCloud в приложении «Настройки». Кроме того, Dime хранит резервные копии на этом устройстве в разделе «Настройки» › «Данные и синхронизация».";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "Изменения с %@ ещё не синхронизированы с iCloud, поэтому они есть только на этом устройстве. Dime продолжит попытки и хранит резервные копии на этом устройстве в разделе «Настройки» › «Данные и синхронизация».";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "Последняя копия не создана: на устройстве не хватает места. Освободите место и нажмите «Создать копию сейчас».";
@@ -1778,3 +1778,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "Аренда, счета и подписки появятся здесь, когда начнут повторяться.";
 "New Recurring Expense" = "Новый регулярный расход";
 "Recurring Calendar" = "Календарь регулярных платежей";
+
+/* Settings pages */
+"New Transactions" = "Новые операции";
+"Log & Insights" = "Лог и отчет";
+"Data & Sync" = "Данные и синхронизация";
+"Help & About" = "Помощь и о приложении";
+"Automatic Decimal" = "Запятая автоматически";
+"Manual Decimal" = "Запятая вручную";

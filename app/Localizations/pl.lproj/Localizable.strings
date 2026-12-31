@@ -677,8 +677,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "Twój iCloud jest pełny";
 "Your changes aren't reaching iCloud" = "Twoje zmiany nie docierają do iCloud";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Zmiany od %@ są tylko na tym urządzeniu. Nie synchronizują się z innymi urządzeniami ani nie są trzymane w iCloud. Zwolnij miejsce w iCloud w aplikacji Ustawienia. Dime trzyma też kopie na tym urządzeniu w Ustawienia › Kopie zapasowe.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Zmiany od %@ jeszcze nie trafiły do iCloud, więc są tylko na tym urządzeniu. Dime będzie próbować dalej i trzyma kopie na tym urządzeniu w Ustawienia › Kopie zapasowe.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "Zmiany od %@ są tylko na tym urządzeniu. Nie synchronizują się z innymi urządzeniami ani nie są trzymane w iCloud. Zwolnij miejsce w iCloud w aplikacji Ustawienia. Dime trzyma też kopie na tym urządzeniu w Ustawienia › Dane i synchronizacja.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "Zmiany od %@ jeszcze nie trafiły do iCloud, więc są tylko na tym urządzeniu. Dime będzie próbować dalej i trzyma kopie na tym urządzeniu w Ustawienia › Dane i synchronizacja.";
 
 /* Added so every locale covers the catalog. */
 "Spend at most" = "Wydaj najwyżej";
@@ -1775,3 +1775,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "Czynsz, rachunki i subskrypcje pojawią się tutaj, gdy będą się powtarzać.";
 "New Recurring Expense" = "Nowy cykliczny wydatek";
 "Recurring Calendar" = "Kalendarz cykliczny";
+
+/* Settings pages */
+"New Transactions" = "Nowe transakcje";
+"Log & Insights" = "Dziennik i analizy";
+"Data & Sync" = "Dane i synchronizacja";
+"Help & About" = "Pomoc i informacje";
+"Automatic Decimal" = "Automatyczny przecinek";
+"Manual Decimal" = "Ręczny przecinek";

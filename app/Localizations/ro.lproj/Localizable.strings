@@ -677,8 +677,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "Spațiul tău iCloud e plin";
 "Your changes aren't reaching iCloud" = "Modificările tale nu ajung în iCloud";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Modificările de la %@ sunt doar pe dispozitivul ăsta. Nu se sincronizează cu celelalte dispozitive și nu se păstrează în iCloud. Eliberează spațiu iCloud în aplicația Configurări. Dime păstrează și copii de rezervă pe dispozitivul ăsta, în Configurări › Copii de rezervă.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Modificările de la %@ nu s-au sincronizat încă în iCloud, așa că sunt doar pe dispozitivul ăsta. Dime continuă să încerce și păstrează copii de rezervă pe dispozitivul ăsta, în Configurări › Copii de rezervă.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "Modificările de la %@ sunt doar pe dispozitivul ăsta. Nu se sincronizează cu celelalte dispozitive și nu se păstrează în iCloud. Eliberează spațiu iCloud în aplicația Configurări. Dime păstrează și copii de rezervă pe dispozitivul ăsta, în Configurări › Date și sincronizare.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "Modificările de la %@ nu s-au sincronizat încă în iCloud, așa că sunt doar pe dispozitivul ăsta. Dime continuă să încerce și păstrează copii de rezervă pe dispozitivul ăsta, în Configurări › Date și sincronizare.";
 
 /* Added so every locale covers the catalog. */
 "Spend at most" = "Cel mult";
@@ -1776,3 +1776,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "Chiria, facturile și abonamentele apar aici când se repetă.";
 "New Recurring Expense" = "Cheltuială recurentă nouă";
 "Recurring Calendar" = "Calendar recurent";
+
+/* Settings pages */
+"New Transactions" = "Tranzacții noi";
+"Log & Insights" = "Jurnal și analiză";
+"Data & Sync" = "Date și sincronizare";
+"Help & About" = "Ajutor și informații";
+"Automatic Decimal" = "Virgulă automată";
+"Manual Decimal" = "Virgulă manuală";

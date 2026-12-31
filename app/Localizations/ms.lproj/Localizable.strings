@@ -708,8 +708,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "Storan iCloud anda penuh";
 "Your changes aren't reaching iCloud" = "Perubahan anda tidak sampai ke iCloud";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Perubahan sejak %@ hanya ada pada peranti ini. Ia tidak disegerakkan ke peranti anda yang lain atau disimpan dalam iCloud. Kosongkan storan iCloud dalam app Seting. Dime juga menyimpan sandaran pada peranti ini dalam Seting › Sandaran.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Perubahan sejak %@ belum disegerakkan ke iCloud, jadi ia hanya ada pada peranti ini. Dime akan terus mencuba, dan menyimpan sandaran pada peranti ini dalam Seting › Sandaran.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "Perubahan sejak %@ hanya ada pada peranti ini. Ia tidak disegerakkan ke peranti anda yang lain atau disimpan dalam iCloud. Kosongkan storan iCloud dalam app Seting. Dime juga menyimpan sandaran pada peranti ini dalam Seting › Data & Penyegerakan.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "Perubahan sejak %@ belum disegerakkan ke iCloud, jadi ia hanya ada pada peranti ini. Dime akan terus mencuba, dan menyimpan sandaran pada peranti ini dalam Seting › Data & Penyegerakan.";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "Sandaran terakhir gagal kerana peranti ini kehabisan ruang. Kosongkan ruang, kemudian ketik “Sandarkan Sekarang”.";
@@ -1776,3 +1776,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "Sewa, bil dan langganan dipaparkan di sini apabila berulang.";
 "New Recurring Expense" = "Perbelanjaan Berulang Baharu";
 "Recurring Calendar" = "Kalendar Berulang";
+
+/* Settings pages */
+"New Transactions" = "Transaksi Baharu";
+"Log & Insights" = "Log & Analisis";
+"Data & Sync" = "Data & Penyegerakan";
+"Help & About" = "Bantuan & Perihal";
+"Automatic Decimal" = "Perpuluhan Automatik";
+"Manual Decimal" = "Perpuluhan Manual";

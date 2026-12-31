@@ -708,8 +708,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "మీ iCloud స్టోరేజ్ నిండిపోయింది";
 "Your changes aren't reaching iCloud" = "మీ మార్పులు iCloudకు చేరడం లేదు";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "%@ నుండి చేసిన మార్పులు ఈ పరికరంలో మాత్రమే ఉన్నాయి. అవి మీ ఇతర పరికరాలతో సింక్ అవ్వడం లేదు, iCloudలో ఉంచబడటం లేదు. సెట్టింగ్‌ల యాప్‌లో iCloud స్టోరేజ్‌ను ఖాళీ చేయండి. Dime ఈ పరికరంలో సెట్టింగ్‌లు › బ్యాకప్‌లులో బ్యాకప్‌లను కూడా ఉంచుతుంది.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "%@ నుండి చేసిన మార్పులు ఇంకా iCloudతో సింక్ కాలేదు, కాబట్టి అవి ఈ పరికరంలో మాత్రమే ఉన్నాయి. Dime ప్రయత్నిస్తూనే ఉంటుంది, మరియు ఈ పరికరంలో సెట్టింగ్‌లు › బ్యాకప్‌లులో బ్యాకప్‌లను ఉంచుతుంది.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "%@ నుండి చేసిన మార్పులు ఈ పరికరంలో మాత్రమే ఉన్నాయి. అవి మీ ఇతర పరికరాలతో సింక్ అవ్వడం లేదు, iCloudలో ఉంచబడటం లేదు. సెట్టింగ్‌ల యాప్‌లో iCloud స్టోరేజ్‌ను ఖాళీ చేయండి. Dime ఈ పరికరంలో సెట్టింగ్‌లు › డేటా మరియు సింక్లో బ్యాకప్‌లను కూడా ఉంచుతుంది.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "%@ నుండి చేసిన మార్పులు ఇంకా iCloudతో సింక్ కాలేదు, కాబట్టి అవి ఈ పరికరంలో మాత్రమే ఉన్నాయి. Dime ప్రయత్నిస్తూనే ఉంటుంది, మరియు ఈ పరికరంలో సెట్టింగ్‌లు › డేటా మరియు సింక్లో బ్యాకప్‌లను ఉంచుతుంది.";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "చివరి బ్యాకప్ విఫలమైంది, ఎందుకంటే ఈ పరికరంలో నిల్వ లేదు. స్థలం ఖాళీ చేసి “ఇప్పుడే బ్యాకప్ చేయి” నొక్కండి.";
@@ -1775,3 +1775,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "అద్దె, బిల్లులు, సభ్యత్వాలు పునరావృతమైనప్పుడు ఇక్కడ కనిపిస్తాయి.";
 "New Recurring Expense" = "కొత్త పునరావృత ఖర్చు";
 "Recurring Calendar" = "పునరావృత క్యాలెండర్";
+
+/* Settings pages */
+"New Transactions" = "కొత్త లావాదేవీలు";
+"Log & Insights" = "లాగ్ మరియు విశ్లేషణ";
+"Data & Sync" = "డేటా మరియు సింక్";
+"Help & About" = "సహాయం మరియు సమాచారం";
+"Automatic Decimal" = "ఆటోమేటిక్ దశాంశం";
+"Manual Decimal" = "మాన్యువల్ దశాంశం";

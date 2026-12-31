@@ -708,8 +708,8 @@
 /* iCloud upload alerts */
 "Your iCloud storage is full" = "Penyimpanan iCloud Anda penuh";
 "Your changes aren't reaching iCloud" = "Perubahan Anda tidak sampai ke iCloud";
-"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Backups." = "Perubahan sejak %@ hanya ada di perangkat ini. Perubahan tersebut tidak disinkronkan ke perangkat Anda yang lain atau disimpan di iCloud. Kosongkan penyimpanan iCloud di app Pengaturan. Dime juga menyimpan cadangan di perangkat ini di Pengaturan › Cadangan.";
-"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Backups." = "Perubahan sejak %@ belum disinkronkan ke iCloud, jadi hanya ada di perangkat ini. Dime akan terus mencoba, dan menyimpan cadangan di perangkat ini di Pengaturan › Cadangan.";
+"Changes since %@ are only on this device. They aren't syncing to your other devices or being kept in iCloud. Free up iCloud storage in the Settings app. Dime also keeps backups on this device in Settings › Data & Sync." = "Perubahan sejak %@ hanya ada di perangkat ini. Perubahan tersebut tidak disinkronkan ke perangkat Anda yang lain atau disimpan di iCloud. Kosongkan penyimpanan iCloud di app Pengaturan. Dime juga menyimpan cadangan di perangkat ini di Pengaturan › Data & Sinkronisasi.";
+"Changes since %@ haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync." = "Perubahan sejak %@ belum disinkronkan ke iCloud, jadi hanya ada di perangkat ini. Dime akan terus mencoba, dan menyimpan cadangan di perangkat ini di Pengaturan › Data & Sinkronisasi.";
 
 /* Added so every locale covers the catalog. */
 "The last backup failed because this device is out of storage. Free up space, then tap Back Up Now." = "Cadangan terakhir gagal karena penyimpanan perangkat ini penuh. Kosongkan ruang, lalu ketuk “Cadangkan Sekarang”.";
@@ -1776,3 +1776,11 @@
 "Rent, bills and subscriptions show here once they repeat." = "Sewa, tagihan, dan langganan muncul di sini setelah berulang.";
 "New Recurring Expense" = "Pengeluaran Berulang Baru";
 "Recurring Calendar" = "Kalender Berulang";
+
+/* Settings pages */
+"New Transactions" = "Transaksi Baru";
+"Log & Insights" = "Catatan & Analisis";
+"Data & Sync" = "Data & Sinkronisasi";
+"Help & About" = "Bantuan & Tentang";
+"Automatic Decimal" = "Desimal Otomatis";
+"Manual Decimal" = "Desimal Manual";

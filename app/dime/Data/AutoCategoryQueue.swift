@@ -142,7 +142,7 @@ struct AutoCategoryQueue {
         }
     }
 
-    /// Queues the transactions that want a category, when the Feature Lab switch is on. Call it once
+    /// Queues the transactions that want a category, when the Auto-Categorise setting is on. Call it once
     /// they're saved.
     ///
     /// - Parameter announce: Whether to post `didQueueNotification`, so the app starts on them.

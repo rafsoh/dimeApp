@@ -372,17 +372,13 @@ struct TransactionView: View {
 
     @State var textFieldFocused: Bool = false
 
-    @AppStorage(
-        "showTransactionRecommendations", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
-    var showRecommendations: Bool = true
-
     /// Every tag in use, latest first. Read when the note field is picked rather than on each redraw.
     @State private var knownTags: [NoteTag] = []
 
     var suggestedTransactions: [Transaction] {
         let words = NoteTags.removing(from: note).trimmingCharacters(in: .whitespacesAndNewlines)
         // A tag being typed isn't part of what's searched for, and nor are words already finished with one.
-        guard showRecommendations, !isEditing, !words.isEmpty, note.last?.isWhitespace == false,
+        guard !isEditing, !words.isEmpty, note.last?.isWhitespace == false,
               !NoteTags.startsTag(NoteTags.lastWord(of: note)) else { return [] }
         return dataController.getSuggestedNotes(searchQuery: words, category: category, income: income)
     }
@@ -444,7 +440,7 @@ struct TransactionView: View {
 
     // calculator
 
-    /// Settings › Calculator, off by default: shows the button that brings up the operator row.
+    /// Settings › New Transactions › Calculator, off by default: shows the button that brings up the operator row.
     @AppStorage("showCalculator", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
     var showCalculator: Bool = false
     /// Whether the operator row was left open, so it's there next time for people who calculate a lot.
@@ -714,7 +710,7 @@ struct TransactionView: View {
                             offer: tagOffer,
                             transactions: suggestedTransactions,
                             showsHint: note.isEmpty && knownTags.isEmpty,
-                            searchesPast: showRecommendations && !isEditing,
+                            searchesPast: !isEditing,
                             mainCurrency: currency,
                             select: fillIn,
                             toggle: toggleTag,
@@ -883,7 +879,6 @@ struct TransactionView: View {
                 // With -screenshotAdd and -screenshotKeyboard, `-screenshotSuggestions <text>` shows the note suggestions
                 // for that text (none for an empty note), on an entry with nothing else filled in.
                 if toEdit == nil && editedTemplate == nil, let index = arguments.firstIndex(of: "-screenshotSuggestions"), index + 1 < arguments.count {
-                    showRecommendations = true
                     price = 0
                     isEditingDecimal = false
                     decimalValuesAssigned = .none
@@ -1693,7 +1688,7 @@ struct TransactionView: View {
                 }
             }
 
-            // Feature Lab: still without a category, and not because the user took it away.
+            // Auto-Categorise: still without a category, and not because the user took it away.
             AutoCategorizer.shared.categoriseIfNeeded([editedTransaction] + occurrences)
         }
     }

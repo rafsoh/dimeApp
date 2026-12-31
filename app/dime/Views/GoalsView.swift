@@ -237,7 +237,6 @@ struct SavingsList: View {
     @ObservedObject var dataController = DataController.shared
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
     @Environment(\.largeScreen) private var largeScreen
-    @AppStorage("budgetViewStyle", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var budgetRows: Bool = false
 
     @FetchRequest private var accounts: FetchedResults<Account>
 
@@ -256,7 +255,7 @@ struct SavingsList: View {
     }
 
     var columns: [GridItem] {
-        let count = PlanGrid.columnCount(rows: budgetRows, dynamicTypeSize: dynamicTypeSize, largeScreen: largeScreen)
+        let count = PlanGrid.columnCount(dynamicTypeSize: dynamicTypeSize, largeScreen: largeScreen)
         return Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: count)
     }
 

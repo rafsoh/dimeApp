@@ -20,6 +20,8 @@ extension CGFloat {
     static let settingsSectionSpacing: CGFloat = 25
     /// Between one section and the next section's header.
     static let settingsHeaderSpacing: CGFloat = 25
+    /// Between the groups on Settings' own page, which have no headers.
+    static let settingsGroupSpacing: CGFloat = 16
     /// Above a section header that opens a list, so it stands clear of the page's title.
     static let settingsFirstHeaderSpacing: CGFloat = 16
 }
