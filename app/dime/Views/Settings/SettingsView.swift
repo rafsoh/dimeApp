@@ -160,6 +160,10 @@ struct SettingsView: View {
               SettingsRowView(systemImage: AccountSymbol.filled, title: "Accounts", colour: 105)
             }
 
+            pageLink(.quickAdd) {
+              SettingsRowView(systemImage: "bolt.fill", title: "Quick Add", colour: 115)
+            }
+
             pageLink(.data) {
               SettingsRowView(
                 systemImage: "icloud.fill", title: "Data & Sync", colour: 111,
