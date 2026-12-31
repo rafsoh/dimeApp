@@ -633,6 +633,8 @@ struct LogInsightsView: View {
     @AppStorage(MainAccount.nameKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainAccountName = ""
     @AppStorage(MainAccount.symbolKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainAccountSymbol = ""
     @State private var balances = AccountBalancesSummary()
+    /// Its accounts are being shown and hidden.
+    @State private var choosesShownBalances = false
     /// `insightsType` for Balances mode, after Net Total (1), Total Income (2) and Total Spent (3).
     static let balancesType = 4
     /// From the top of the Log to the title over its total, as it sits centred in the header.
@@ -774,16 +776,18 @@ struct LogInsightsView: View {
                 menuOption("Balances", type: Self.balancesType)
 
                 if showsAccountLines {
-                    Menu("Accounts") {
-                        ShownBalancesMenu(choices: accountChoices)
+                    Button("Accounts") {
+                        choosesShownBalances = true
                     }
                 }
             }
 
             if showsAccountLines {
-                BalanceLines(choices: accountChoices, balances: balances, currencyCode: dataController.currencyConverter.mainCurrency, showCents: showCents)
-                    .opacity(loadedKey?.balances == true ? 1 : 0)
-                    .padding(.top, 14)
+                BalanceLines(choices: accountChoices, balances: balances, currencyCode: dataController.currencyConverter.mainCurrency, showCents: showCents) {
+                    choosesShownBalances = true
+                }
+                .opacity(loadedKey?.balances == true ? 1 : 0)
+                .padding(.top, 14)
             }
 
             if totalSpent != 0 && totalIncome != 0 && displayType == 1 {
@@ -839,6 +843,9 @@ struct LogInsightsView: View {
         // The lines take the height they need, under a title that stays where it is in every other mode.
         .padding(.top, showsAccountLines ? Self.titleInset - 7 : 0)
         .frame(height: showsAccountLines ? nil : 225)
+        .diagnosedSheet("shownBalances", isPresented: $choosesShownBalances) {
+            ShownBalancesSheet(choices: accountChoices, balances: balances, currencyCode: dataController.currencyConverter.mainCurrency, showCents: showCents)
+        }
         .task(id: summaryKey) {
             await loadSummary()
         }

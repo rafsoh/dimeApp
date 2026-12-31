@@ -88,7 +88,7 @@ final class LogFiltersUITests: XCTestCase {
     }
 }
 
-/// Balances in the Log: holds the lines to hide some, brings them back, and opens one account. Prints
+/// Balances in the Log: holds a line to hide some in a sheet, brings them back, and opens one account. Prints
 /// `UITEST still` lines, as above.
 final class LogBalancesUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -123,34 +123,42 @@ final class LogBalancesUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(account), ")).firstMatch
     }
 
-    private func closeMenu() {
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).tap()
-        Thread.sleep(forTimeInterval: 1)
-    }
-
     func testHidingBalances() {
         XCTAssertTrue(line("Card").waitForExistence(timeout: 10))
         still("balances")
 
         line("Card").press(forDuration: 1.2)
-        XCTAssertTrue(button("Cash").waitForExistence(timeout: 5), "Holding the lines didn't list the accounts")
-        still("menu")
+        XCTAssertTrue(button("Cash").waitForExistence(timeout: 5), "Holding a line didn't open the accounts")
+        still("sheet")
         button("Cash").tap()
-        still("menu-hidden")
-        // It may have closed itself, on an iOS that can't keep it open.
-        if button("Cash").exists { closeMenu() }
+        XCTAssertTrue(line("Card").exists, "Holding a line opened its account too")
+        still("sheet-hidden")
+        button("Close").tap()
 
         XCTAssertTrue(line("Cash").waitForNonExistence(timeout: 5))
         XCTAssertTrue(line("Card").exists)
         XCTAssertTrue(button("1 hidden").waitForExistence(timeout: 3))
         still("hidden")
 
+        // Everything back, then everything away: "hidden" is still there to undo it.
         button("1 hidden").tap()
-        XCTAssertTrue(button("Cash").waitForExistence(timeout: 5))
-        button("Cash").tap()
-        if button("Cash").exists { closeMenu() }
-        XCTAssertTrue(line("Cash").waitForExistence(timeout: 5), "It didn't come back")
-        XCTAssertFalse(button("1 hidden").exists)
+        XCTAssertTrue(button("Select All").waitForExistence(timeout: 5))
+        button("Select All").tap()
+        XCTAssertTrue(button("Deselect All").waitForExistence(timeout: 3))
+        button("Deselect All").tap()
+        still("sheet-none")
+        button("Close").tap()
+        let allHidden = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", " hidden")).firstMatch
+        XCTAssertTrue(allHidden.waitForExistence(timeout: 5))
+        XCTAssertFalse(line("Card").exists)
+        still("none")
+
+        allHidden.tap()
+        XCTAssertTrue(button("Select All").waitForExistence(timeout: 5))
+        button("Select All").tap()
+        button("Close").tap()
+        XCTAssertTrue(line("Cash").waitForExistence(timeout: 5), "They didn't come back")
+        XCTAssertFalse(allHidden.exists)
     }
 
     func testOpeningABalance() {
