@@ -1823,6 +1823,3 @@
 "Help & About" = "Ohjeet ja tietoja";
 "Automatic Decimal" = "Automaattinen pilkku";
 "Manual Decimal" = "Pilkku itse";
-"%@ more than %@" = "%@ enemmän kuin %@";
-"%@ less than %@" = "%@ vähemmän kuin %@";
-"Most spent on" = "Eniten rahaa kului";

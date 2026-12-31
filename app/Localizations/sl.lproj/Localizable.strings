@@ -1824,6 +1824,3 @@
 "Help & About" = "Pomoč in informacije";
 "Automatic Decimal" = "Samodejna vejica";
 "Manual Decimal" = "Ročna vejica";
-"%@ more than %@" = "%@ več kot %@";
-"%@ less than %@" = "%@ manj kot %@";
-"Most spent on" = "Največ porabljeno za";

@@ -1824,6 +1824,3 @@
 "Help & About" = "Súgó és névjegy";
 "Automatic Decimal" = "Automatikus tizedesvessző";
 "Manual Decimal" = "Kézi tizedesvessző";
-"%@ more than %@" = "%@ több (%@)";
-"%@ less than %@" = "%@ kevesebb (%@)";
-"Most spent on" = "Legtöbbet erre költöttél";

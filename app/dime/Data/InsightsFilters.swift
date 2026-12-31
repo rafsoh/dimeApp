@@ -65,35 +65,9 @@ struct InsightsStackPart: Identifiable {
     }
 }
 
-/// What was spent under one name, such as a shop's.
-struct InsightsPlace: Identifiable {
-    let name: String
-    let total: Double
-    let count: Int
-    /// Its largest expense's. Nil without one.
-    let categoryID: NSManagedObjectID?
-
-    var id: String { name }
-
-    /// What an expense goes by. Empty when it was only given a category.
-    static func name(of transaction: Transaction) -> String {
-        transaction.wrappedNote.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    static func isSame(_ name: String, _ other: String) -> Bool { name.lowercased() == other.lowercased() }
-}
-
-/// Spending beyond its bars: each day of a month, how it builds up against a usual period, which days of the week cost
-/// the most, and the names it went to.
+/// Spending beyond its bars: how it builds up against a usual period, and which days of the week cost the most.
 struct InsightsLooks {
     let patterns: InsightsPatterns
-    /// The first few, largest first.
-    var places: [InsightsPlace] = []
-
-    /// About a month: a week's bars are its days already, and a year's would be too small to tap.
-    var showsDays: Bool { (15 ... 42).contains(patterns.days.count) && patterns.biggest != nil }
-    /// Without a name that came up twice, they'd be the largest expenses again.
-    var showsPlaces: Bool { places.contains { $0.count > 1 } }
 
     /// The usual period's build-up, or the last one's until there are enough to say what's usual.
     var base: [Double] { patterns.usualPace.isEmpty ? patterns.previousPace : patterns.usualPace }
@@ -141,20 +115,15 @@ struct InsightsLooks {
                     !narrowing.needsReading || narrowing.passes($0, on: $0.wrappedDate, converter: mainConverter)
                 }
                 let entries = transactions.enumerated().map { index, transaction in
-                    InsightsEntry(date: transaction.wrappedDate, amount: converter.amountInBreakdown(of: transaction.money), isIncome: false, category: String(index), index: index)
+                    InsightsEntry(date: transaction.wrappedDate, amount: converter.amountInBreakdown(of: transaction.money), isIncome: false, category: "", index: index)
                 }
                 let repeats = transactions.map(\.onceRecurring)
-                let names = transactions.map(InsightsPlace.name)
-                let categories = transactions.map { $0.category?.objectID }
-                let patterns = InsightsPatterns(entries: entries, period: shown, earlier: intervals, firstEntry: firstDay, now: now, calendar: calendar) {
-                    names[$0.index]
+                let patterns = InsightsPatterns(entries: entries, period: shown, earlier: intervals, firstEntry: firstDay, now: now, calendar: calendar) { _ in
+                    ""
                 } isRecurring: {
                     repeats[$0.index]
                 }
-                let places = patterns.places.filter { !$0.name.isEmpty }.prefix(3).map { place in
-                    InsightsPlace(name: place.name, total: place.total, count: place.count, categoryID: Int(place.category).flatMap { categories[$0] })
-                }
-                continuation.resume(returning: InsightsLooks(patterns: patterns, places: places))
+                continuation.resume(returning: InsightsLooks(patterns: patterns))
             }
         }
     }

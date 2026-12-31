@@ -1822,6 +1822,3 @@
 "Help & About" = "ਮਦਦ ਅਤੇ ਜਾਣਕਾਰੀ";
 "Automatic Decimal" = "ਆਪਣੇ-ਆਪ ਦਸ਼ਮਲਵ";
 "Manual Decimal" = "ਖੁਦ ਦਸ਼ਮਲਵ";
-"%@ more than %@" = "%@ ਵੱਧ, ਤੁਲਨਾ: %@";
-"%@ less than %@" = "%@ ਘੱਟ, ਤੁਲਨਾ: %@";
-"Most spent on" = "ਸਭ ਤੋਂ ਵੱਧ ਖਰਚਾ ਕਿੱਥੇ";

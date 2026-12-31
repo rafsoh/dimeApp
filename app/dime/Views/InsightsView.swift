@@ -2020,7 +2020,7 @@ struct InsightsDashboard: View {
     var chartCard: some View {
         InsightsCard {
             VStack(alignment: .leading, spacing: 0) {
-                InsightsChartPager(looks: side == .spent ? looks : nil, period: period, formatter: formatter, onDay: { onSelect(.day($0)) }) {
+                InsightsChartPager(looks: side == .spent ? looks : nil, period: period, formatter: formatter) {
                     VStack(alignment: .leading, spacing: 0) {
                         chart
                     }
@@ -2133,7 +2133,7 @@ struct InsightsDashboard: View {
                 }
                 .padding(.horizontal, 16)
 
-                InsightsChartPager(looks: looks, period: period, formatter: formatter, onDay: { onSelect(.day($0)) }) {
+                InsightsChartPager(looks: looks, period: period, formatter: formatter) {
                     InsightsBarChart(buckets: chartBuckets, average: chartAverage, formatter: formatter, emptyText: emptyChartText, title: chartTitle, note: forecast, showsValues: period.showsBarValues) { bucket in
                         onSelect(.bucket(bucket.date, income: false))
                     }
@@ -2242,7 +2242,7 @@ struct InsightsDashboard: View {
 
                 // Filtered, the rows say which colour in the bars is which.
                 ForEach(categories.prefix(isNarrowed ? 8 : 3)) { total in
-                    InsightsCategoryRow(total: total, formatter: formatter, previous: shown.previousCategories[total.id], previousName: period.previousName) {
+                    InsightsCategoryRow(total: total, formatter: formatter) {
                         onSelect(.category(total.slice))
                     }
                 }
@@ -2293,8 +2293,21 @@ struct InsightsDashboard: View {
     }
 
     var largestCard: some View {
-        InsightsLargestCard(title: showsIncome ? "Largest income" : "Largest expenses", largest: largest, places: !showsIncome && looks?.showsPlaces == true ? looks?.places ?? [] : [], formatter: formatter, onSelect: onSelect) {
+        InsightsTappableCard {
             onSelect(.largest(income: showsIncome))
+        } content: {
+            VStack(alignment: .leading, spacing: 0) {
+                InsightsCardTitle(showsIncome ? "Largest income" : "Largest expenses")
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
+                    .padding(.bottom, 10)
+
+                ForEach(largest, id: \.objectID) { transaction in
+                    InsightsLogRow(transaction: transaction, dateFormat: "dMMM")
+                }
+                .padding(.horizontal, 6)
+            }
+            .padding(.bottom, 10)
         }
     }
 
@@ -2371,8 +2384,6 @@ struct InsightsDashboardData {
         let previous: Double
         let projection: InsightsProjection?
         let categories: [InsightsCategoryTotal]
-        /// What each came to by this point of the last period, by its ID. Empty when there's none to compare with.
-        let previousCategories: [String: Double]
         let largest: [Transaction]
         let accountTotals: [InsightsAccountTotal]
         /// The categories in each bar, when Insights is filtered to more than one.
@@ -2424,11 +2435,7 @@ struct InsightsDashboardData {
         let compares = period.comparesWithPrevious
         let last = period.shifted(by: -1)
         let cutoff = period.previousComparisonEnd()
-        let lastExpenses = compares ? insightsTransactions(dataController, from: last.start, to: cutoff, income: false) : []
-        let baseSpent = lastExpenses.total(using: converter).value
-        func amounts(_ totals: [InsightsCategoryTotal]) -> [String: Double] {
-            Dictionary(totals.map { ($0.id, $0.amount) }) { first, _ in first }
-        }
+        let baseSpent = compares ? insightsTransactions(dataController, from: last.start, to: cutoff, income: false).total(using: converter).value : 0
 
         let spentInsights = InsightsSeries.make(dataController, period: period, income: false, accounts: accounts)
         let lastSpent = compares ? InsightsSeries.make(dataController, period: last, income: false, accounts: accounts) : nil
@@ -2451,7 +2458,6 @@ struct InsightsDashboardData {
             previous: spentBase,
             projection: projection,
             categories: spentTotals,
-            previousCategories: amounts(categoryTotals(lastExpenses, income: false)),
             largest: insightsLargestFirst(expenses, limit: 3),
             accountTotals: breaksDownByAccount ? InsightsAccountTotal.make(from: expenses) : [],
             stack: stacks ? InsightsStackPart.make(from: expenses, totals: spentTotals, dates: spentInsights.dates, converter: converter) : []
@@ -2459,8 +2465,7 @@ struct InsightsDashboardData {
 
         if incomeTracking {
             let incomeInsights = InsightsSeries.make(dataController, period: period, income: true, accounts: accounts)
-            let lastItems = compares ? insightsTransactions(dataController, from: last.start, to: cutoff, income: true) : []
-            let base = lastItems.total(using: converter).value
+            let base = compares ? insightsTransactions(dataController, from: last.start, to: cutoff, income: true).total(using: converter).value : 0
             let items = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: true)
             let totals = categoryTotals(items, income: true)
             incomeSide = Side(
@@ -2472,7 +2477,6 @@ struct InsightsDashboardData {
                 previous: base,
                 projection: nil,
                 categories: totals,
-                previousCategories: amounts(categoryTotals(lastItems, income: true)),
                 largest: insightsLargestFirst(items, limit: 3),
                 accountTotals: breaksDownByAccount ? InsightsAccountTotal.make(from: items) : [],
                 stack: stacks ? InsightsStackPart.make(from: items, totals: totals, dates: incomeInsights.dates, converter: converter) : []
@@ -3880,22 +3884,10 @@ struct InsightsAccountTile: View {
 struct InsightsCategoryRow: View {
     let total: InsightsCategoryTotal
     let formatter: InsightsFormatter
-    /// What it had come to in the last period, to say what changed rather than its share. Nil when it had nothing.
-    var previous: Double?
-    var previousName = ""
     var action: (() -> Void)?
 
     var share: Int {
         Int((total.share * 100).rounded())
-    }
-
-    /// "$59 less than Nov", in green when that's good.
-    private var change: Text? {
-        guard let previous, previous >= 0.005 else { return nil }
-        let moved = total.amount - previous
-        guard abs(moved) >= 0.5 else { return Text("Same as \(previousName)") }
-        let text = moved > 0 ? Text("\(formatter.rounded(moved)) more than \(previousName)") : Text("\(formatter.rounded(-moved)) less than \(previousName)")
-        return (moved > 0) == total.slice.income ? text.foregroundColor(Color.IncomeGreen) : text
     }
 
     /// A group says it is one, so VoiceOver can tell it from a category.
@@ -3918,7 +3910,6 @@ struct InsightsCategoryRow: View {
         .accessibilityLabel(total.slice.income
             ? Text(verbatim: "\(spokenName), \(formatter.string(total.amount)), ") + Text("\(share)% of income")
             : Text("\(spokenName), \(formatter.string(total.amount)), \(share) percent of spending"))
-        .accessibilityValue(change ?? Text(verbatim: ""))
         .accessibilityAddTraits(action != nil ? .isButton : [])
     }
 
@@ -3928,7 +3919,7 @@ struct InsightsCategoryRow: View {
         } title: {
             Text(total.slice.name)
         } subtitle: {
-            change ?? (total.slice.income ? Text("\(share)% of income") : Text("\(share)% of spending"))
+            total.slice.income ? Text("\(share)% of income") : Text("\(share)% of spending")
         } trailing: {
             InsightsAmountText(amount: total.amount, formatter: formatter, font: .app(.body, weight: .medium))
         }
@@ -4513,10 +4504,6 @@ struct InsightsCashFlowChart: View {
 
 enum InsightsRoute: Identifiable, Hashable {
     case bucket(Date, income: Bool)
-    /// One day's spending, in a period whose bars are longer.
-    case day(Date)
-    /// Everything spent under one name.
-    case named(String)
     case categoryBucket(CategorySlice, Date)
     case category(CategorySlice)
     case allCategories(income: Bool)
@@ -4533,10 +4520,6 @@ enum InsightsRoute: Identifiable, Hashable {
         switch self {
         case let .bucket(date, income):
             return "bucket-\(income)-\(date.timeIntervalSince1970)"
-        case let .day(date):
-            return "day-\(date.timeIntervalSince1970)"
-        case let .named(name):
-            return "named-\(name)"
         case let .categoryBucket(slice, date):
             return "categoryBucket-\(slice.id)-\(date.timeIntervalSince1970)"
         case let .category(slice):
@@ -4659,10 +4642,6 @@ struct InsightsDetailSheet: View {
         switch route {
         case let .bucket(date, _), let .categoryBucket(_, date):
             return Text(period.bucketTitle(for: date))
-        case let .day(date):
-            return Text(verbatim: dayTitle(date))
-        case let .named(name):
-            return Text(verbatim: name)
         case let .category(slice):
             return Text(slice.name)
         case .allCategories:
@@ -4687,10 +4666,6 @@ struct InsightsDetailSheet: View {
         switch route {
         case let .bucket(date, income):
             bucketContent(date, income: income)
-        case let .day(date):
-            bucketContent(date, isDay: true)
-        case let .named(name):
-            namedContent(name)
         case let .categoryBucket(slice, date):
             bucketContent(date, slice: slice)
         case let .category(slice):
@@ -4725,26 +4700,8 @@ struct InsightsDetailSheet: View {
         return Text("\(times)× your daily average")
     }
 
-    private func dayTitle(_ date: Date) -> String {
-        CachedFormatter.date(template: "EEEdMMM").string(from: date)
-    }
-
-    func namedContent(_ name: String) -> some View {
-        let items = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: false)
-            .filter { InsightsPlace.isSame(InsightsPlace.name(of: $0), name) }
-            .sorted { $0.wrappedDate > $1.wrappedDate }
-        let total = items.total(using: InsightsAccountFilter.converter()).value
-        let average: Text? = items.count > 1 ? Text("avg \(formatter.string(total / Double(items.count)))") : nil
-
-        return VStack(spacing: 20) {
-            InsightsSheetSummary(amount: total, formatter: formatter, caption: average)
-
-            InsightsTallyList(title: period.title, items: items, formatter: formatter)
-        }
-    }
-
-    func bucketContent(_ date: Date, slice: CategorySlice? = nil, income: Bool = false, isDay: Bool = false) -> some View {
-        let end = isDay ? Calendar.current.date(byAdding: .day, value: 1, to: date) ?? date : period.bucketEnd(for: date)
+    func bucketContent(_ date: Date, slice: CategorySlice? = nil, income: Bool = false) -> some View {
+        let end = period.bucketEnd(for: date)
         let income = slice?.income ?? income
         let items = insightsTransactions(dataController, from: date, to: end, income: income, slice: slice).sorted { $0.wrappedDate > $1.wrappedDate }
         let converter = InsightsAccountFilter.converter()
@@ -4754,13 +4711,13 @@ struct InsightsDetailSheet: View {
         let average = spent / Double(insightsAverageSpan(dataController, period: period, firstDay: firstDay))
         // A week compares its days with the daily average, and a year of a long custom range its months with the
         // monthly one.
-        let perBar = period.barsAreGroups && !isDay ? total / Double(period.elapsedDays(in: date)) : total
+        let perBar = period.barsAreGroups ? total / Double(period.elapsedDays(in: date)) : total
         let ratio = average > 0 ? perBar / average : 0
 
         return VStack(spacing: 20) {
             InsightsSheetSummary(amount: total, formatter: formatter, caption: ratioCaption(ratio, monthly: period.countsMonths))
 
-            InsightsTallyList(title: isDay ? dayTitle(date) : period.bucketTitle(for: date), items: items, formatter: formatter, sign: income ? "+" : "", dateFormat: isDay || period.type == 1 ? "jmm" : "dMMM")
+            InsightsTallyList(title: period.bucketTitle(for: date), items: items, formatter: formatter, sign: income ? "+" : "", dateFormat: period.type == 1 ? "jmm" : "dMMM")
         }
     }
 

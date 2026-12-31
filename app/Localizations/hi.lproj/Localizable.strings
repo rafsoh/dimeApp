@@ -1824,6 +1824,3 @@
 "Help & About" = "सहायता और परिचय";
 "Automatic Decimal" = "अपने-आप दशमलव";
 "Manual Decimal" = "ख़ुद दशमलव";
-"%@ more than %@" = "%@ ज़्यादा, तुलना: %@";
-"%@ less than %@" = "%@ कम, तुलना: %@";
-"Most spent on" = "सबसे ज़्यादा खर्च कहाँ";

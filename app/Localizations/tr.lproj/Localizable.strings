@@ -1823,6 +1823,3 @@
 "Help & About" = "Yardım ve Hakkında";
 "Automatic Decimal" = "Otomatik Virgül";
 "Manual Decimal" = "Elle Virgül";
-"%@ more than %@" = "%@ daha fazla: %@";
-"%@ less than %@" = "%@ daha az: %@";
-"Most spent on" = "En Çok Harcananlar";

@@ -1824,6 +1824,3 @@
 "Help & About" = "Nápověda a informace";
 "Automatic Decimal" = "Automatická čárka";
 "Manual Decimal" = "Ruční čárka";
-"%@ more than %@" = "O %@ více než %@";
-"%@ less than %@" = "O %@ méně než %@";
-"Most spent on" = "Nejvíce utraceno za";

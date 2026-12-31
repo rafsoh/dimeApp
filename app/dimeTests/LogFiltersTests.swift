@@ -376,41 +376,6 @@ final class LogFiltersTests: XCTestCase {
         XCTAssertFalse(filters.fitsInsights)
     }
 
-    @MainActor
-    func testInsightsAddsUpNamesAndMonths() async throws {
-        let food = category("zfood")
-        let start = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 5, day: 1)))
-        func day(_ offset: Int) -> Date { calendar.date(byAdding: .day, value: offset, to: start) ?? start }
-        make("Ramen", amount: 30, category: food, on: day(2))
-        make("ramen ", amount: 20, category: food, on: day(9))
-        make("Buffet", amount: 45, category: food, on: day(9))
-        make("", amount: 90, category: food, on: day(12))
-        make("Ramen", amount: 60, category: food, on: day(-5))
-        try context.save()
-
-        var narrowing = LogFilters()
-        narrowing.base.categories = [.category(food.objectID)]
-        InsightsFilter.current = narrowing
-        defer { InsightsFilter.current = LogFilters() }
-
-        let month = InsightsPeriod(type: 2, start: InsightsPeriod.start(containing: day(14), type: 2, firstDayOfMonth: 1))
-        let looks = await InsightsLooks.load(period: month, narrowing: narrowing, account: nil, firstDay: day(-5), now: day(60))
-        XCTAssertEqual(looks.places.map(\.name.localizedLowercase), ["ramen", "buffet"], "Names are added up whatever their case, and those without one left out")
-        XCTAssertEqual(looks.places.map(\.total), [50, 45])
-        XCTAssertEqual(looks.places.map(\.count), [2, 1])
-        XCTAssertEqual(looks.places.first?.categoryID, food.objectID)
-        XCTAssertTrue(looks.showsPlaces)
-        XCTAssertTrue(looks.showsDays)
-        XCTAssertEqual(looks.patterns.biggest?.date, day(12))
-
-        let data = InsightsDashboardData(period: month, dataController: .shared, incomeTracking: false, firstDay: day(-5))
-        XCTAssertEqual(data.spentSide.previousCategories[CategorySlice.categorised(food).id] ?? 0, 60, accuracy: 0.001)
-
-        let week = InsightsPeriod(type: 1, start: InsightsPeriod.start(containing: day(9), type: 1, firstDayOfMonth: 1))
-        let short = await InsightsLooks.load(period: week, narrowing: narrowing, account: nil, firstDay: day(-5), now: day(60))
-        XCTAssertFalse(short.showsDays, "A week's bars are its days already")
-    }
-
     /// The dashboard, its bars and what they're made of all count only what passes.
     @MainActor
     func testInsightsCountsWhatPasses() throws {
