@@ -1762,3 +1762,13 @@
 "This view has lost its filters" = "ఈ వీక్షణ ఫిల్టర్‌లు ఇప్పుడు లేవు";
 "The accounts or categories it showed were deleted." = "ఇది చూపించిన ఖాతాలు లేదా వర్గాలు తొలగించబడ్డాయి.";
 "Keep the Log or Insights with the filters and dates you use often" = "మీరు తరచుగా వాడే ఫిల్టర్‌లు, తేదీలతో లాగ్ లేదా విశ్లేషణను ఉంచుకోండి";
+"by tag" = "ట్యాగ్ ప్రకారం";
+"filter-tag-tag" = "ట్యాగ్ ప్రకారం";
+"Tag" = "ట్యాగ్";
+"New tag" = "కొత్త ట్యాగ్";
+"Add a tag" = "ట్యాగ్ జోడించండి";
+"or search past transactions" = "లేదా గత లావాదేవీలను వెతకండి";
+"No logs with this tag" = "ఈ ట్యాగ్‌తో నమోదులు లేవు";
+"No tags yet. Type # in a note to add one." = "ఇంకా ట్యాగ్‌లు లేవు. జోడించడానికి గమనికలో # టైప్ చేయండి.";
+"Previous Tag" = "మునుపటి ట్యాగ్";
+"Next Tag" = "తదుపరి ట్యాగ్";

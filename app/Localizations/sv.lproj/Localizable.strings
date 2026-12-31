@@ -1763,3 +1763,13 @@
 "This view has lost its filters" = "Den här vyn har förlorat sina filter";
 "The accounts or categories it showed were deleted." = "Kontona eller kategorierna som den visade har raderats.";
 "Keep the Log or Insights with the filters and dates you use often" = "Behåll loggen eller insikterna med de filter och datum du ofta använder";
+"by tag" = "per tagg";
+"filter-tag-tag" = "per tagg";
+"Tag" = "Tagg";
+"New tag" = "Ny tagg";
+"Add a tag" = "Lägg till tagg";
+"or search past transactions" = "eller sök bland tidigare transaktioner";
+"No logs with this tag" = "Inga poster med den här taggen";
+"No tags yet. Type # in a note to add one." = "Inga taggar än. Skriv # i en anteckning för att lägga till en.";
+"Previous Tag" = "Föregående tagg";
+"Next Tag" = "Nästa tagg";

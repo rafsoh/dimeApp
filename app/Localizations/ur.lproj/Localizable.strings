@@ -1760,3 +1760,13 @@
 "This view has lost its filters" = "اس ویو کے فلٹرز اب موجود نہیں";
 "The accounts or categories it showed were deleted." = "اس میں دکھائے جانے والے اکاؤنٹس یا زمرے حذف کر دیے گئے ہیں۔";
 "Keep the Log or Insights with the filters and dates you use often" = "لاگ یا تجزیہ کو ان فلٹرز اور تاریخوں کے ساتھ رکھیں جو آپ اکثر استعمال کرتے ہیں";
+"by tag" = "ٹیگ کے لحاظ سے";
+"filter-tag-tag" = "ٹیگ کے لحاظ سے";
+"Tag" = "ٹیگ";
+"New tag" = "نیا ٹیگ";
+"Add a tag" = "ٹیگ شامل کریں";
+"or search past transactions" = "یا پچھلے لین دین تلاش کریں";
+"No logs with this tag" = "اس ٹیگ کے ساتھ کوئی اندراج نہیں";
+"No tags yet. Type # in a note to add one." = "ابھی کوئی ٹیگ نہیں۔ شامل کرنے کے لیے نوٹ میں # لکھیں۔";
+"Previous Tag" = "پچھلا ٹیگ";
+"Next Tag" = "اگلا ٹیگ";

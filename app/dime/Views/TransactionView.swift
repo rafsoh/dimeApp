@@ -265,16 +265,55 @@ struct TransactionView: View {
 
     @AppStorage(
         "showTransactionRecommendations", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
-    var showRecommendations: Bool = false
+    var showRecommendations: Bool = true
+
+    /// Every tag in use, latest first. Read when the note field is picked rather than on each redraw.
+    @State private var knownTags: [NoteTag] = []
 
     var suggestedTransactions: [Transaction] {
-        return dataController.getSuggestedNotes(searchQuery: note, category: category, income: income)
+        let words = NoteTags.removing(from: note).trimmingCharacters(in: .whitespacesAndNewlines)
+        // A tag being typed isn't part of what's searched for, and nor are words already finished with one.
+        guard showRecommendations, !isEditing, !words.isEmpty, note.last?.isWhitespace == false,
+              !NoteTags.startsTag(NoteTags.lastWord(of: note)) else { return [] }
+        return dataController.getSuggestedNotes(searchQuery: words, category: category, income: income)
+    }
+
+    var tagOffer: NoteTags.Offer {
+        NoteTags.offer(for: note, from: knownTags)
+    }
+
+    func toggleTag(_ tag: NoteTag) {
+        note = tagOffer.applied.contains(tag)
+            ? NoteTags.removing(from: note) { $0 == tag }
+            : NoteTags.adding(tag, to: note)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    func startTag() {
+        note += (note.isEmpty || note.last?.isWhitespace == true ? "" : " ") + "#"
+    }
+
+    /// Fills in a suggestion's note, and its amount and category where there's none yet.
+    func fillIn(_ suggestion: Transaction) {
+        // The tags already picked stay. The suggestion's own don't come along: last year's trip isn't this one.
+        note = ([suggestion.noteWithoutTags] + NoteTags.tags(in: note).map(\.label)).joined(separator: " ")
+        withAnimation {
+            if price == 0 {
+                price = suggestion.wrappedAmount
+                selectedCurrency = (suggestion.currencyCode ?? currency).uppercased()
+            }
+            if category == nil {
+                category = suggestion.category
+            }
+        }
+        hideKeyboard()
     }
 
     var showingNotePicker: Bool {
-        // The fetch goes last: recommendations are off by default, and body reads this more than once.
-        return note != "" && !isEditing && textFieldFocused && showRecommendations
-        && !suggestedTransactions.isEmpty
+        guard textFieldFocused else { return false }
+        let offer = tagOffer
+        // The fetch goes last: body reads this more than once.
+        return offer.showsAdd || !offer.tags.isEmpty || offer.new != nil || !suggestedTransactions.isEmpty
     }
 
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
@@ -531,54 +570,31 @@ struct TransactionView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .featureTipHost()
         } footer: {
-            if showingNotePicker {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(suggestedTransactions, id: \.self) { transaction in
-                            Button {
-                                note = transaction.wrappedNote
-                                withAnimation {
-                                    if price == 0 {
-                                        price = transaction.wrappedAmount
-                                        selectedCurrency = (transaction.currencyCode ?? currency).uppercased()
-                                    }
-                                    if category == nil {
-                                        category = transaction.category
-                                    }
-                                }
-                                self.hideKeyboard()
-                            } label: {
-                                HStack(spacing: 3) {
-                                    Text(transaction.wrappedNote)
-                                        .foregroundStyle(Color.PrimaryText)
-                                        .lineLimit(1)
-                                        .padding(.vertical, 3.5)
-                                        .padding(.horizontal, 7)
-
-                                    Text(verbatim: CurrencyLayout.of(transaction.currencyCode ?? currency).string(String(Int(round(transaction.wrappedAmount)))))
-                                        .lineLimit(1)
-                                        .foregroundStyle(Color(hex: transaction.wrappedColour))
-                                        .padding(.vertical, 3.5)
-                                        .padding(.horizontal, 5)
-                                        .background(
-                                            Color(hex: transaction.wrappedColour).opacity(0.23),
-                                            in: RoundedRectangle(cornerRadius: 6.5, style: .continuous))
-                                }
-                                .font(.app(.body, weight: .semibold))
-                                .padding(5)
-                                .background(
-                                    Color.SecondaryBackground,
-                                    in: RoundedRectangle(cornerRadius: 11.5, style: .continuous))
-                            }
-                        }
+            // The tokens keep their place under the suggestions, so the row is the same height either way and the
+            // amount above it doesn't move, even when the tokens wrap onto more lines.
+            dateCategoryLine
+                .disabled(isDismissDragging)
+                .opacity(showingNotePicker ? 0 : 1)
+                .allowsHitTesting(!showingNotePicker)
+                .accessibilityHidden(showingNotePicker)
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .bottom) {
+                    if showingNotePicker {
+                        NoteSuggestions(
+                            offer: tagOffer,
+                            transactions: suggestedTransactions,
+                            showsHint: note.isEmpty && knownTags.isEmpty,
+                            searchesPast: showRecommendations && !isEditing,
+                            mainCurrency: currency,
+                            select: fillIn,
+                            toggle: toggleTag,
+                            startTag: startTag
+                        )
+                            .transition(.opacity)
                     }
                 }
-                .padding(.bottom, 5)
-            } else {
-                dateCategoryLine
-                    .disabled(isDismissDragging)
-                    .padding(.bottom, 4)
-            }
+                .animation(.easeOut(duration: 0.2), value: showingNotePicker)
+                .padding(.bottom, 4)
         } pad: { floats in
             NumberPad(
                 price: $price,
@@ -631,6 +647,11 @@ struct TransactionView: View {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             category = nil
             swipingOffset = newValue ? capsuleWidth : 0
+        }
+        .onChange(of: textFieldFocused) { isFocused in
+            if isFocused {
+                knownTags = NoteTags.all(in: moc)
+            }
         }
         .onChange(of: isDragging) { _ in
             if !isDragging {
@@ -694,10 +715,22 @@ struct TransactionView: View {
                     }
                 }
 
+                let arguments = ProcessInfo.processInfo.arguments
+
+                // With -screenshotAdd and -screenshotKeyboard, `-screenshotSuggestions <text>` shows the note suggestions
+                // for that text (none for an empty note), on an entry with nothing else filled in.
+                if toEdit == nil && editedTemplate == nil, let index = arguments.firstIndex(of: "-screenshotSuggestions"), index + 1 < arguments.count {
+                    showRecommendations = true
+                    price = 0
+                    isEditingDecimal = false
+                    decimalValuesAssigned = .none
+                    category = nil
+                    note = arguments[index + 1] == "none" ? "" : arguments[index + 1]
+                }
+
                 // With -screenshotAdd, `-screenshotCalculator closed|open|currency|total|whole` turns the calculator on with its
                 // operators hidden, or open on 86.40 ÷ 3 (in euros for currency, worked out for total), or on a sum too long to fit
                 // (long), for its screenshots.
-                let arguments = ProcessInfo.processInfo.arguments
                 if toEdit == nil && editedTemplate == nil, let index = arguments.firstIndex(of: "-screenshotCalculator"), index + 1 < arguments.count {
                     let mode = arguments[index + 1]
                     showCalculator = true
@@ -1657,7 +1690,24 @@ struct NoteView: View {
     @Binding var focused: Bool
 
     @FocusState private var textFocused: Bool
+    /// The note's words can be this long. Its tags are on top.
     let characterLimit = 50
+    @State private var fits = true
+
+    private var coloursTags: Bool {
+        fits && NoteTags.mayHaveTags(note)
+    }
+
+    private var colouredNote: AttributedString {
+        var text = AttributedString(note)
+        text.foregroundColor = Color.PrimaryText
+        for range in NoteTags.ranges(in: note) {
+            if let own = Range(range, in: text) {
+                text[own].foregroundColor = Color.NoteTag
+            }
+        }
+        return text
+    }
 
     var body: some View {
         HStack(spacing: 6) {
@@ -1668,10 +1718,25 @@ struct NoteView: View {
 
             // The invisible text sizes the field to its content so the icon and field stay centred as one group,
             // and the caret starts exactly where the prompt begins.
-            Text(note.isEmpty ? String(localized: "Note") : note)
+            // With tags in it, this text shows instead of the field's own, which can't colour part of what it holds.
+            Text(coloursTags ? colouredNote : AttributedString(note.isEmpty ? String(localized: "Note") : note))
                 .lineLimit(1)
+                .background {
+                    // As wide as the whole note wants to be. Once that's more than there's room for, the field scrolls.
+                    GeometryReader { shown in
+                        Text(note)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .hidden()
+                            .background(GeometryReader { whole in
+                                Color.clear
+                                    .onAppear { fits = whole.size.width <= shown.size.width + 1 }
+                                    .onChange(of: whole.size.width - shown.size.width) { fits = $0 <= 1 }
+                            })
+                    }
+                }
                 .padding(.trailing, 2)
-                .opacity(0)
+                .opacity(coloursTags ? 1 : 0)
                 .accessibilityHidden(true)
                 .overlay(alignment: .leading) {
                     TextField("Note", text: $note, prompt: Text("Note").foregroundColor(Color.SubtitleText.opacity(0.6)))
@@ -1686,7 +1751,7 @@ struct NoteView: View {
                         .onSubmit {
                             textFocused = false
                         }
-                        .foregroundColor(Color.PrimaryText)
+                        .foregroundColor(coloursTags ? .clear : Color.PrimaryText)
                         .accessibilityLabel(Text("Note"))
                 }
         }
@@ -1715,8 +1780,9 @@ struct NoteView: View {
     }
 
     func limitText(_ upper: Int) {
-        if note.count > upper {
-            note = String(note.prefix(upper))
+        let limited = NoteTags.limited(note, to: upper)
+        if limited != note {
+            note = limited
         }
     }
 }

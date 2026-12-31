@@ -34,6 +34,7 @@ STORE = os.path.join(HOME, "Library", "Group Containers", GROUP, "Main.sqlite")
 DEMO = ["-demoData", "empty", "-macDemo", "YES", "-demoGroups"]
 failures = []
 ON_RUNNER = "GITHUB_ACTIONS" in os.environ
+HAS_TEAM = bool(os.environ.get("AGENTS_IDENTITY") and os.environ.get("AGENTS_PROFILE"))
 FOLDERS = [os.path.join(HOME, "Library", "Containers", BUNDLE_ID), os.path.dirname(STORE)]
 PREFERENCES = [os.path.join(FOLDERS[0], "Data", "Library", "Preferences", BUNDLE_ID), os.path.join(FOLDERS[1], "Library", "Preferences", GROUP)]
 
@@ -93,14 +94,32 @@ class Agent:
 
 
 def sign():
+    """Without a team, or as a local copy of a release: AGENTS_IDENTITY names a certificate and AGENTS_PROFILE is the path of a
+    provisioning profile. Either way it's without the iCloud entitlements, so this copy can't reach anyone's iCloud."""
     entitlements = {"com.apple.security.app-sandbox": True, "com.apple.security.application-groups": [GROUP],
                     "com.apple.security.network.client": True, "com.apple.security.files.user-selected.read-write": True}
+    if HAS_TEAM:
+        with tempfile.TemporaryFile() as file:
+            subprocess.run(["security", "cms", "-D", "-i", os.environ["AGENTS_PROFILE"]], stdout=file, check=True)
+            file.seek(0)
+            allowed = plistlib.load(file)["Entitlements"]
+        # Only whether it's there: the report is public.
+        check("the profile covers the app group", GROUP in allowed.get("com.apple.security.application-groups", []), "it doesn't")
+        for name in ("com.apple.application-identifier", "com.apple.developer.team-identifier"):
+            entitlements[name] = allowed[name]
+        if entitlements["com.apple.application-identifier"].split(".", 1)[1] != BUNDLE_ID:
+            raise SystemExit("AGENTS STOPPED: the profile is for another app")
+        shutil.copyfile(os.environ["AGENTS_PROFILE"], os.path.join(APP, "Contents", "embedded.provisionprofile"))
     with tempfile.NamedTemporaryFile(suffix=".plist", delete=False) as file:
         plistlib.dump(entitlements, file)
-    subprocess.run(["codesign", "--force", "--deep", "--sign", "-", APP], check=True)
-    subprocess.run(["codesign", "--force", "--sign", "-", "--entitlements", file.name, APP], check=True)
+    codesign = ["codesign", "--force", "--timestamp=none", "--sign", os.environ["AGENTS_IDENTITY"] if HAS_TEAM else "-"]
+    subprocess.run([*codesign, "--deep", APP], check=True)
+    subprocess.run([*codesign, "--entitlements", file.name, APP], check=True)
     shown = subprocess.run(["codesign", "-d", "--entitlements", "-", APP], capture_output=True, text=True)
-    check("the app is signed with the sandbox", "app-sandbox" in shown.stdout + shown.stderr, shown.stdout + shown.stderr)
+    signed = shown.stdout + shown.stderr
+    check("the app is signed with the sandbox", "app-sandbox" in signed)
+    if "icloud" in signed.lower() or "ubiquity" in signed.lower():
+        raise SystemExit("AGENTS STOPPED: this copy could reach iCloud")
 
 
 def demo():
@@ -287,24 +306,22 @@ def real_store():
         dime.wait(timeout=30)
     check("reads the store with Dime closed", agent.tool("search_transactions", text="Written by the check")["total_count"] == 1)
 
-    # The connector opens Dime by itself. That copy is on its own, not started by this terminal, so macOS asks the person
-    # before a build signed without a team may use the app group, and it waits there. One from the App Store, TestFlight or
-    # with a provisioning profile may use it (Apple's macOS 15 release notes). So that the rest can be checked here, a copy
-    # started from this terminal takes the request, which was waiting before it opened.
-    second = []
-    threading.Timer(4, lambda: second.append(subprocess.Popen([BINARY], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))).start()
-    started = time.time()
-    added = agent.tool("add_transactions", transactions=[{"name": "With Dime closed", "amount": 4.56}])
-    print(f"AGENTS answered after {time.time() - started:.1f} seconds", flush=True)
-    check("a request that waited for Dime to open is carried out", isinstance(added, dict), added)
-    opened = [process for process in dimes() if not second or int(process) != second[0].pid]
-    check("the connector opens Dime itself", len(opened) == 1, opened)
-    time.sleep(2)
-    front = subprocess.run(["lsappinfo", "info", "-only", "name", subprocess.run(["lsappinfo", "front"], capture_output=True, text=True).stdout.strip()], capture_output=True, text=True).stdout
-    check("in the background", "Dime" not in front, front)
-    for process in dimes():
-        os.kill(int(process), signal.SIGTERM)
-    check("and it's in the store once", agent.tool("search_transactions", text="With Dime closed")["total_count"] == 1)
+    # A Dime that macOS opens, rather than this terminal, has to be allowed into its own app group. Without a team's signature
+    # and profile, macOS asks the person first ("would like to access data from other apps") and Dime waits for the answer.
+    if HAS_TEAM:
+        started = time.time()
+        added = agent.tool("add_transactions", transactions=[{"name": "With Dime closed", "amount": 4.56}])
+        print(f"AGENTS answered after {time.time() - started:.1f} seconds", flush=True)
+        check("adds with Dime closed", isinstance(added, dict), added)
+        check("by opening one Dime", len(dimes()) == 1, dimes())
+        time.sleep(2)
+        front = subprocess.run(["lsappinfo", "info", "-only", "name", subprocess.run(["lsappinfo", "front"], capture_output=True, text=True).stdout.strip()], capture_output=True, text=True).stdout
+        check("in the background", "Dime" not in front, front)
+        for process in dimes():
+            os.kill(int(process), signal.SIGTERM)
+        check("and it's in the store once", agent.tool("search_transactions", text="With Dime closed")["total_count"] == 1)
+    else:
+        print("AGENTS NOT CHECKED: adding with Dime closed, which needs a build signed by a team", flush=True)
 
     save_agents([])
     time.sleep(1)

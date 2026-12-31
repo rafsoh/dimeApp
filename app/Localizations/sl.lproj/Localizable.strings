@@ -1762,3 +1762,13 @@
 "This view has lost its filters" = "Ta pogled je izgubil svoje filtre";
 "The accounts or categories it showed were deleted." = "Računi ali kategorije, ki jih je prikazoval, so izbrisani.";
 "Keep the Log or Insights with the filters and dates you use often" = "Ohranite dnevnik ali vpoglede s filtri in datumi, ki jih pogosto uporabljate";
+"by tag" = "po oznaki";
+"filter-tag-tag" = "po oznaki";
+"Tag" = "Oznaka";
+"New tag" = "Nova oznaka";
+"Add a tag" = "Dodaj oznako";
+"or search past transactions" = "ali išči pretekle transakcije";
+"No logs with this tag" = "Ni vnosov s to oznako";
+"No tags yet. Type # in a note to add one." = "Oznak še ni. Vpiši # v opombo, da dodaš prvo.";
+"Previous Tag" = "Prejšnja oznaka";
+"Next Tag" = "Naslednja oznaka";

@@ -1760,3 +1760,13 @@
 "This view has lost its filters" = "Deze weergave is haar filters kwijt";
 "The accounts or categories it showed were deleted." = "De rekeningen of categorieën die erin stonden, zijn verwijderd.";
 "Keep the Log or Insights with the filters and dates you use often" = "Bewaar het overzicht of de inzichten met de filters en datums die je vaak gebruikt";
+"by tag" = "per tag";
+"filter-tag-tag" = "per tag";
+"Tag" = "Tag";
+"New tag" = "Nieuwe tag";
+"Add a tag" = "Tag toevoegen";
+"or search past transactions" = "of zoek in eerdere transacties";
+"No logs with this tag" = "Geen items met deze tag";
+"No tags yet. Type # in a note to add one." = "Nog geen tags. Typ # in een notitie om er een toe te voegen.";
+"Previous Tag" = "Vorige tag";
+"Next Tag" = "Volgende tag";

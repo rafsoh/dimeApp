@@ -179,6 +179,7 @@ struct GeneralSettings: View {
     @AppStorage("showUpcomingTransactions", store: dimeDefaults) private var showsUpcoming = true
     @AppStorage("showUpcomingTransactionsWhenUpcoming", store: dimeDefaults) private var limitsUpcoming = false
 
+    @AppStorage(Celebration.enabledKey, store: dimeDefaults) private var celebrates = false
     @AppStorage(NameSuggestions.key, store: dimeDefaults) private var suggestsNames = false
     @ShowsAmountSign private var showsSign
     @AppStorage(AutoCategoryQueue.enabledKey, store: dimeDefaults) private var autoCategorises = false
@@ -251,6 +252,9 @@ struct GeneralSettings: View {
             SettingsGroup(title: "New Transaction") {
                 SettingsRow(title: "Show Note Suggestions") {
                     Toggle("Show Note Suggestions", isOn: $suggestsNames).labelsHidden()
+                }
+                SettingsRow(title: "Celebrate Expenses") {
+                    Toggle("Celebrate Expenses", isOn: $celebrates).labelsHidden()
                 }
                 // As on the iPhone, only where Apple Intelligence can run, though it may still be off or downloading.
                 if autoCategoryAvailability != .unsupported {

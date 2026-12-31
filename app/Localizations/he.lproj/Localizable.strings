@@ -1762,3 +1762,13 @@
 "This view has lost its filters" = "לתצוגה הזאת כבר אין מסננים";
 "The accounts or categories it showed were deleted." = "החשבונות או הקטגוריות שהיא הציגה נמחקו.";
 "Keep the Log or Insights with the filters and dates you use often" = "לשמור את היומן או התובנות עם המסננים והתאריכים שבשימוש תדיר";
+"by tag" = "לפי תגית";
+"filter-tag-tag" = "לפי תגית";
+"Tag" = "תגית";
+"New tag" = "תגית חדשה";
+"Add a tag" = "הוספת תגית";
+"or search past transactions" = "או חיפוש בעסקאות קודמות";
+"No logs with this tag" = "אין רשומות עם התגית הזאת";
+"No tags yet. Type # in a note to add one." = "אין עדיין תגיות. כדי להוסיף תגית, מקלידים # בהערה.";
+"Previous Tag" = "התגית הקודמת";
+"Next Tag" = "התגית הבאה";

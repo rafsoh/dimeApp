@@ -1760,3 +1760,13 @@
 "This view has lost its filters" = "ଏହି ଭ୍ୟୁର ଫିଲ୍ଟର୍ ଆଉ ନାହିଁ";
 "The accounts or categories it showed were deleted." = "ଏଥିରେ ଦେଖାଯାଉଥିବା ଖାତା କିମ୍ବା ବର୍ଗଗୁଡ଼ିକ ଡିଲିଟ୍ ହୋଇଛି।";
 "Keep the Log or Insights with the filters and dates you use often" = "ଆପଣ ବାରମ୍ବାର ବ୍ୟବହାର କରୁଥିବା ଫିଲ୍ଟର୍ ଓ ତାରିଖ ସହ ଲଗ୍ କିମ୍ବା ବିଶ୍ଳେଷଣ ରଖନ୍ତୁ";
+"by tag" = "ଟ୍ୟାଗ୍ ଅନୁସାରେ";
+"filter-tag-tag" = "ଟ୍ୟାଗ୍ ଅନୁସାରେ";
+"Tag" = "ଟ୍ୟାଗ୍";
+"New tag" = "ନୂଆ ଟ୍ୟାଗ୍";
+"Add a tag" = "ଟ୍ୟାଗ୍ ଯୋଡ଼ନ୍ତୁ";
+"or search past transactions" = "କିମ୍ବା ପୂର୍ବ କାରବାର ଖୋଜନ୍ତୁ";
+"No logs with this tag" = "ଏହି ଟ୍ୟାଗ୍ ସହ କୌଣସି ଲଗ୍ ନାହିଁ";
+"No tags yet. Type # in a note to add one." = "ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଟ୍ୟାଗ୍ ନାହିଁ। ଯୋଡ଼ିବାକୁ ଟିପ୍ପଣୀରେ # ଲେଖନ୍ତୁ।";
+"Previous Tag" = "ପୂର୍ବ ଟ୍ୟାଗ୍";
+"Next Tag" = "ପରବର୍ତ୍ତୀ ଟ୍ୟାଗ୍";

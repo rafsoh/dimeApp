@@ -1761,3 +1761,13 @@
 "This view has lost its filters" = "이 보기의 필터가 사라졌습니다";
 "The accounts or categories it showed were deleted." = "표시하던 계좌나 카테고리가 삭제되었습니다.";
 "Keep the Log or Insights with the filters and dates you use often" = "자주 쓰는 필터와 날짜로 기록이나 분석을 보관하세요";
+"by tag" = "태그별";
+"filter-tag-tag" = "태그별";
+"Tag" = "태그";
+"New tag" = "새 태그";
+"Add a tag" = "태그 추가";
+"or search past transactions" = "또는 지난 거래 검색";
+"No logs with this tag" = "이 태그가 있는 기록이 없습니다";
+"No tags yet. Type # in a note to add one." = "아직 태그가 없습니다. 메모에 #을 입력해 추가하세요.";
+"Previous Tag" = "이전 태그";
+"Next Tag" = "다음 태그";

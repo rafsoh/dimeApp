@@ -1760,3 +1760,13 @@
 "This view has lost its filters" = "ಈ ವೀಕ್ಷಣೆಯ ಫಿಲ್ಟರ್‌ಗಳು ಈಗ ಇಲ್ಲ";
 "The accounts or categories it showed were deleted." = "ಇದು ತೋರಿಸುತ್ತಿದ್ದ ಖಾತೆಗಳು ಅಥವಾ ವರ್ಗಗಳನ್ನು ಅಳಿಸಲಾಗಿದೆ.";
 "Keep the Log or Insights with the filters and dates you use often" = "ನೀವು ಆಗಾಗ್ಗೆ ಬಳಸುವ ಫಿಲ್ಟರ್‌ಗಳು ಮತ್ತು ದಿನಾಂಕಗಳೊಂದಿಗೆ ಲಾಗ್ ಅಥವಾ ವಿಶ್ಲೇಷಣೆಯನ್ನು ಉಳಿಸಿಕೊಳ್ಳಿ";
+"by tag" = "ಟ್ಯಾಗ್ ಪ್ರಕಾರ";
+"filter-tag-tag" = "ಟ್ಯಾಗ್ ಪ್ರಕಾರ";
+"Tag" = "ಟ್ಯಾಗ್";
+"New tag" = "ಹೊಸ ಟ್ಯಾಗ್";
+"Add a tag" = "ಟ್ಯಾಗ್ ಸೇರಿಸಿ";
+"or search past transactions" = "ಅಥವಾ ಹಿಂದಿನ ವಹಿವಾಟುಗಳನ್ನು ಹುಡುಕಿ";
+"No logs with this tag" = "ಈ ಟ್ಯಾಗ್‌ನೊಂದಿಗೆ ದಾಖಲೆಗಳಿಲ್ಲ";
+"No tags yet. Type # in a note to add one." = "ಇನ್ನೂ ಟ್ಯಾಗ್‌ಗಳಿಲ್ಲ. ಸೇರಿಸಲು ಟಿಪ್ಪಣಿಯಲ್ಲಿ # ಟೈಪ್ ಮಾಡಿ.";
+"Previous Tag" = "ಹಿಂದಿನ ಟ್ಯಾಗ್";
+"Next Tag" = "ಮುಂದಿನ ಟ್ಯಾಗ್";

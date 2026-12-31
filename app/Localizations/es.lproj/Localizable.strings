@@ -1761,3 +1761,13 @@
 "This view has lost its filters" = "Esta vista ha perdido sus filtros";
 "The accounts or categories it showed were deleted." = "Se eliminaron las cuentas o categorías que mostraba.";
 "Keep the Log or Insights with the filters and dates you use often" = "Guarda el registro o el análisis con los filtros y las fechas que usas a menudo";
+"by tag" = "por etiqueta";
+"filter-tag-tag" = "por etiqueta";
+"Tag" = "Etiqueta";
+"New tag" = "Etiqueta nueva";
+"Add a tag" = "Añadir etiqueta";
+"or search past transactions" = "o busca transacciones anteriores";
+"No logs with this tag" = "No hay registros con esta etiqueta";
+"No tags yet. Type # in a note to add one." = "Aún no hay etiquetas. Escribe # en una nota para añadir una.";
+"Previous Tag" = "Etiqueta anterior";
+"Next Tag" = "Etiqueta siguiente";

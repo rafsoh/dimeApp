@@ -1761,3 +1761,13 @@
 "This view has lost its filters" = "Bu görünüm filtrelerini kaybetti";
 "The accounts or categories it showed were deleted." = "Gösterdiği hesaplar veya kategoriler silindi.";
 "Keep the Log or Insights with the filters and dates you use often" = "Kaydı veya analizi sık kullandığınız filtreler ve tarihlerle saklayın";
+"by tag" = "etikete göre";
+"filter-tag-tag" = "etikete göre";
+"Tag" = "Etiket";
+"New tag" = "Yeni etiket";
+"Add a tag" = "Etiket ekle";
+"or search past transactions" = "veya geçmiş işlemlerde ara";
+"No logs with this tag" = "Bu etikette kayıt yok";
+"No tags yet. Type # in a note to add one." = "Henüz etiket yok. Eklemek için bir nota # yaz.";
+"Previous Tag" = "Önceki Etiket";
+"Next Tag" = "Sonraki Etiket";

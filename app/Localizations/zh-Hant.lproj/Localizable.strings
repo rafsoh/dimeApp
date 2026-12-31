@@ -1761,3 +1761,13 @@
 "This view has lost its filters" = "此檢視的篩選條件已不存在";
 "The accounts or categories it showed were deleted." = "它顯示的帳戶或類別已被刪除。";
 "Keep the Log or Insights with the filters and dates you use often" = "以你常用的篩選和日期保留記帳或分析";
+"by tag" = "依標籤";
+"filter-tag-tag" = "依標籤";
+"Tag" = "標籤";
+"New tag" = "新標籤";
+"Add a tag" = "加入標籤";
+"or search past transactions" = "或搜尋過往交易";
+"No logs with this tag" = "沒有帶此標籤的記錄";
+"No tags yet. Type # in a note to add one." = "還沒有標籤。在備註中輸入 # 即可加入。";
+"Previous Tag" = "上一個標籤";
+"Next Tag" = "下一個標籤";

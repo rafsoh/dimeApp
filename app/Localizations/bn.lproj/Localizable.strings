@@ -1762,3 +1762,13 @@
 "This view has lost its filters" = "এই ভিউয়ের ফিল্টার আর নেই";
 "The accounts or categories it showed were deleted." = "এতে দেখানো অ্যাকাউন্ট বা বিভাগগুলি মুছে ফেলা হয়েছে।";
 "Keep the Log or Insights with the filters and dates you use often" = "আপনি প্রায়ই যে ফিল্টার ও তারিখ ব্যবহার করেন, সেগুলি সহ লগ বা বিশ্লেষণ রেখে দিন";
+"by tag" = "ট্যাগ অনুযায়ী";
+"filter-tag-tag" = "ট্যাগ অনুযায়ী";
+"Tag" = "ট্যাগ";
+"New tag" = "নতুন ট্যাগ";
+"Add a tag" = "ট্যাগ যোগ করুন";
+"or search past transactions" = "বা আগের লেনদেন খুঁজুন";
+"No logs with this tag" = "এই ট্যাগে কোনো লগ নেই";
+"No tags yet. Type # in a note to add one." = "এখনও কোনো ট্যাগ নেই। যোগ করতে নোটে # লিখুন।";
+"Previous Tag" = "আগের ট্যাগ";
+"Next Tag" = "পরের ট্যাগ";

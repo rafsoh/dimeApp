@@ -17,6 +17,8 @@ final class DimeMacAppDelegate: NSObject, NSApplicationDelegate {
         MacReminders.shared.start()
         AutoCategorizer.startCheckingAvailability()
         AutoCategorizer.shared.start()
+        // The demo leaves the App Store alone until its window is opened.
+        if !MacDemo.isRequested { _ = TipJarView.manager }
         // Opened by an AI agent's request, it does that behind whatever the person is doing.
         let isForAgent = AgentChanges.isWaitedFor
         AgentChanges.shared.start()
@@ -145,6 +147,17 @@ struct DimeMacApp: App {
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
         .defaultPosition(.center)
+
+        Window("Tip Jar", id: TipJarView.windowID) {
+            TipJarView(manager: TipJarView.manager)
+                .preferredColorScheme(scheme)
+                .dmFontDesign()
+        }
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentSize)
+        .defaultPosition(.center)
+        // Help > Tip Jar is where it's listed.
+        .commandsRemoved()
 
         // Hidden during onboarding: a transaction logged then would look like data arriving from iCloud.
         MenuBarExtra(isInserted: Binding(get: { showsMenuBar && !onboarding.isActive }, set: { showsMenuBar = $0 })) {

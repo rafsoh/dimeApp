@@ -1763,3 +1763,13 @@
 "This view has lost its filters" = "มุมมองนี้ไม่มีตัวกรองแล้ว";
 "The accounts or categories it showed were deleted." = "บัญชีหรือหมวดหมู่ที่มุมมองนี้แสดงถูกลบไปแล้ว";
 "Keep the Log or Insights with the filters and dates you use often" = "เก็บบันทึกหรือข้อมูลเชิงลึกไว้พร้อมตัวกรองและวันที่ที่คุณใช้บ่อย";
+"by tag" = "ตามแท็ก";
+"filter-tag-tag" = "ตามแท็ก";
+"Tag" = "แท็ก";
+"New tag" = "แท็กใหม่";
+"Add a tag" = "เพิ่มแท็ก";
+"or search past transactions" = "หรือค้นหารายการที่ผ่านมา";
+"No logs with this tag" = "ไม่มีรายการที่มีแท็กนี้";
+"No tags yet. Type # in a note to add one." = "ยังไม่มีแท็ก พิมพ์ # ในบันทึกเพื่อเพิ่มแท็ก";
+"Previous Tag" = "แท็กก่อนหน้า";
+"Next Tag" = "แท็กถัดไป";

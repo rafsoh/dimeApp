@@ -1763,3 +1763,13 @@
 "This view has lost its filters" = "Această vizualizare și-a pierdut filtrele";
 "The accounts or categories it showed were deleted." = "Conturile sau categoriile pe care le afișa au fost șterse.";
 "Keep the Log or Insights with the filters and dates you use often" = "Păstrează jurnalul sau analiza cu filtrele și datele pe care le folosești des";
+"by tag" = "după etichetă";
+"filter-tag-tag" = "după etichetă";
+"Tag" = "Etichetă";
+"New tag" = "Etichetă nouă";
+"Add a tag" = "Adaugă o etichetă";
+"or search past transactions" = "sau caută în tranzacțiile trecute";
+"No logs with this tag" = "Nicio înregistrare cu eticheta asta";
+"No tags yet. Type # in a note to add one." = "Nu ai etichete încă. Scrie # într-o notă ca să adaugi una.";
+"Previous Tag" = "Eticheta precedentă";
+"Next Tag" = "Eticheta următoare";

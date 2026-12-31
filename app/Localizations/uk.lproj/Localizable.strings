@@ -1763,3 +1763,13 @@
 "This view has lost its filters" = "Це подання втратило свої фільтри";
 "The accounts or categories it showed were deleted." = "Рахунки або категорії, які воно показувало, видалено.";
 "Keep the Log or Insights with the filters and dates you use often" = "Збережіть журнал або аналітику з фільтрами й датами, якими часто користуєтеся";
+"by tag" = "за тегом";
+"filter-tag-tag" = "за тегом";
+"Tag" = "Тег";
+"New tag" = "Новий тег";
+"Add a tag" = "Додати тег";
+"or search past transactions" = "або шукати минулі транзакції";
+"No logs with this tag" = "Немає записів із цим тегом";
+"No tags yet. Type # in a note to add one." = "Тегів ще немає. Щоб додати тег, введіть # у нотатці.";
+"Previous Tag" = "Попередній тег";
+"Next Tag" = "Наступний тег";
