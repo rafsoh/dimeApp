@@ -187,7 +187,7 @@ struct RecurringWidgetView: View {
                     .font(.app(.footnote, weight: .semibold))
                     .foregroundColor(Color.PrimaryText)
 
-                Text(verbatim: payment.due)
+                Text(verbatim: payment.shortDue)
                     .font(.app(.caption2, weight: .medium))
                     .foregroundColor(Color.SubtitleText)
             }

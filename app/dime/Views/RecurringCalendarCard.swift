@@ -514,8 +514,8 @@ struct RecurringMonthDetail: View {
     }
 
     private func group(_ title: String, _ payments: [RecurringPayment]) -> some View {
-        VStack(spacing: 4) {
-            VStack(spacing: 4) {
+        VStack(spacing: 8) {
+            VStack(spacing: 6) {
                 HStack {
                     Text(verbatim: title.uppercased())
 
@@ -532,6 +532,7 @@ struct RecurringMonthDetail: View {
 
                 Line()
                     .stroke(Color.Outline, style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
+                    .frame(height: 2)
             }
             .padding(.horizontal, 20)
 
