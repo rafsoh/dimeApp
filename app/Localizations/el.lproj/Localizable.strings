@@ -1741,3 +1741,13 @@
 "This view has lost its filters" = "Αυτή η προβολή έχασε τα φίλτρα της";
 "The accounts or categories it showed were deleted." = "Οι λογαριασμοί ή οι κατηγορίες που έδειχνε διαγράφηκαν.";
 "Keep the Log or Insights with the filters and dates you use often" = "Κρατήστε το ιστορικό ή τα στατιστικά με τα φίλτρα και τις ημερομηνίες που χρησιμοποιείτε συχνά";
+"by tag" = "κατά ετικέτα";
+"filter-tag-tag" = "κατά ετικέτα";
+"Tag" = "Ετικέτα";
+"New tag" = "Νέα ετικέτα";
+"Add a tag" = "Προσθήκη ετικέτας";
+"or search past transactions" = "ή αναζήτηση σε παλιές συναλλαγές";
+"No logs with this tag" = "Καμία καταχώριση με αυτή την ετικέτα";
+"No tags yet. Type # in a note to add one." = "Δεν υπάρχουν ετικέτες ακόμα. Γράψε # σε μια σημείωση για να προσθέσεις μία.";
+"Previous Tag" = "Προηγούμενη ετικέτα";
+"Next Tag" = "Επόμενη ετικέτα";

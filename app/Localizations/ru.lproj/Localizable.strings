@@ -1743,3 +1743,13 @@
 "This view has lost its filters" = "У этого вида больше нет фильтров";
 "The accounts or categories it showed were deleted." = "Счета или категории, которые он показывал, удалены.";
 "Keep the Log or Insights with the filters and dates you use often" = "Сохраните журнал или отчет с фильтрами и датами, которые часто используете";
+"by tag" = "по тегу";
+"filter-tag-tag" = "по тегу";
+"Tag" = "Тег";
+"New tag" = "Новый тег";
+"Add a tag" = "Добавить тег";
+"or search past transactions" = "или найти прошлые транзакции";
+"No logs with this tag" = "Нет записей с этим тегом";
+"No tags yet. Type # in a note to add one." = "Тегов пока нет. Чтобы добавить тег, введите # в заметке.";
+"Previous Tag" = "Предыдущий тег";
+"Next Tag" = "Следующий тег";

@@ -1739,3 +1739,13 @@
 "This view has lost its filters" = "Questa vista ha perso i suoi filtri";
 "The accounts or categories it showed were deleted." = "I conti o le categorie che mostrava sono stati eliminati.";
 "Keep the Log or Insights with the filters and dates you use often" = "Conserva il registro o l’analisi con i filtri e le date che usi spesso";
+"by tag" = "per tag";
+"filter-tag-tag" = "per tag";
+"Tag" = "Tag";
+"New tag" = "Nuovo tag";
+"Add a tag" = "Aggiungi un tag";
+"or search past transactions" = "o cerca transazioni passate";
+"No logs with this tag" = "Nessuna voce con questo tag";
+"No tags yet. Type # in a note to add one." = "Ancora nessun tag. Scrivi # in una nota per aggiungerne uno.";
+"Previous Tag" = "Tag precedente";
+"Next Tag" = "Tag successivo";

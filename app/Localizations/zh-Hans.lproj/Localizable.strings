@@ -1739,3 +1739,13 @@
 "This view has lost its filters" = "此视图的筛选条件已不存在";
 "The accounts or categories it showed were deleted." = "它显示的账户或类别已被删除。";
 "Keep the Log or Insights with the filters and dates you use often" = "用你常用的筛选和日期保留记账或分析";
+"by tag" = "按标签";
+"filter-tag-tag" = "按标签";
+"Tag" = "标签";
+"New tag" = "新标签";
+"Add a tag" = "添加标签";
+"or search past transactions" = "或搜索以往交易";
+"No logs with this tag" = "没有带此标签的记录";
+"No tags yet. Type # in a note to add one." = "还没有标签。在备注中输入 # 即可添加。";
+"Previous Tag" = "上一个标签";
+"Next Tag" = "下一个标签";

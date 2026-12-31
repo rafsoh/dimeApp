@@ -1741,3 +1741,13 @@
 "This view has lost its filters" = "فقدت طريقة العرض هذه مُرشِّحاتها";
 "The accounts or categories it showed were deleted." = "تم حذف الحسابات أو الفئات التي كانت تعرضها.";
 "Keep the Log or Insights with the filters and dates you use often" = "احتفظ بالسجل أو التحليلات مع المُرشِّحات والتواريخ التي تستخدمها كثيرًا";
+"by tag" = "حسب الوسم";
+"filter-tag-tag" = "حسب الوسم";
+"Tag" = "وسم";
+"New tag" = "وسم جديد";
+"Add a tag" = "أضف وسمًا";
+"or search past transactions" = "أو ابحث في العمليات السابقة";
+"No logs with this tag" = "لا عمليات بهذا الوسم";
+"No tags yet. Type # in a note to add one." = "لا وسوم بعد. اكتب # في ملاحظة لإضافة وسم.";
+"Previous Tag" = "الوسم السابق";
+"Next Tag" = "الوسم التالي";

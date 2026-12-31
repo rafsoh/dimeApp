@@ -1742,3 +1742,13 @@
 "This view has lost its filters" = "Aquesta vista ha perdut els filtres";
 "The accounts or categories it showed were deleted." = "S’han eliminat els comptes o les categories que mostrava.";
 "Keep the Log or Insights with the filters and dates you use often" = "Conserva el registre o l’anàlisi amb els filtres i les dates que fas servir sovint";
+"by tag" = "per etiqueta";
+"filter-tag-tag" = "per etiqueta";
+"Tag" = "Etiqueta";
+"New tag" = "Etiqueta nova";
+"Add a tag" = "Afegeix una etiqueta";
+"or search past transactions" = "o cerca transaccions anteriors";
+"No logs with this tag" = "No hi ha res amb aquesta etiqueta";
+"No tags yet. Type # in a note to add one." = "Encara no hi ha etiquetes. Escriu # en una nota per afegir-ne una.";
+"Previous Tag" = "Etiqueta anterior";
+"Next Tag" = "Etiqueta següent";

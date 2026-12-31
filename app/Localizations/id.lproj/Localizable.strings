@@ -1741,3 +1741,13 @@
 "This view has lost its filters" = "Tampilan ini kehilangan filternya";
 "The accounts or categories it showed were deleted." = "Akun atau kategori yang ditampilkannya telah dihapus.";
 "Keep the Log or Insights with the filters and dates you use often" = "Simpan Catatan atau Analisis dengan filter dan tanggal yang sering Anda gunakan";
+"by tag" = "per tag";
+"filter-tag-tag" = "per tag";
+"Tag" = "Tag";
+"New tag" = "Tag baru";
+"Add a tag" = "Tambah tag";
+"or search past transactions" = "atau cari transaksi sebelumnya";
+"No logs with this tag" = "Tidak ada catatan dengan tag ini";
+"No tags yet. Type # in a note to add one." = "Belum ada tag. Ketik # di catatan untuk menambahkannya.";
+"Previous Tag" = "Tag Sebelumnya";
+"Next Tag" = "Tag Berikutnya";

@@ -1739,3 +1739,13 @@
 "This view has lost its filters" = "Tämä näkymä on menettänyt suodattimensa";
 "The accounts or categories it showed were deleted." = "Sen näyttämät tilit tai kategoriat on poistettu.";
 "Keep the Log or Insights with the filters and dates you use often" = "Säilytä kirjaukset tai katsaukset usein käyttämilläsi suodattimilla ja päivämäärillä";
+"by tag" = "tunnisteen mukaan";
+"filter-tag-tag" = "tunnisteen mukaan";
+"Tag" = "Tunniste";
+"New tag" = "Uusi tunniste";
+"Add a tag" = "Lisää tunniste";
+"or search past transactions" = "tai hae aiempia tapahtumia";
+"No logs with this tag" = "Tällä tunnisteella ei ole kirjauksia";
+"No tags yet. Type # in a note to add one." = "Ei vielä tunnisteita. Lisää sellainen kirjoittamalla muistiinpanoon #.";
+"Previous Tag" = "Edellinen tunniste";
+"Next Tag" = "Seuraava tunniste";

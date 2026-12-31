@@ -1739,3 +1739,13 @@
 "This view has lost its filters" = "Diese Ansicht hat ihre Filter verloren";
 "The accounts or categories it showed were deleted." = "Die Konten oder Kategorien, die sie zeigte, wurden gelöscht.";
 "Keep the Log or Insights with the filters and dates you use often" = "Behalte Verlauf oder Auswertung mit den Filtern und Daten, die du oft nutzt";
+"by tag" = "nach Hashtag";
+"filter-tag-tag" = "nach Hashtag";
+"Tag" = "Hashtag";
+"New tag" = "Neuer Hashtag";
+"Add a tag" = "Hashtag hinzufügen";
+"or search past transactions" = "oder frühere Buchungen suchen";
+"No logs with this tag" = "Keine Einträge mit diesem Hashtag";
+"No tags yet. Type # in a note to add one." = "Noch keine Hashtags. Tippe # in eine Notiz, um einen hinzuzufügen.";
+"Previous Tag" = "Vorheriger Hashtag";
+"Next Tag" = "Nächster Hashtag";

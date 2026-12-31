@@ -1740,3 +1740,13 @@
 "This view has lost its filters" = "Ez a nézet elvesztette a szűrőit";
 "The accounts or categories it showed were deleted." = "A benne megjelenített számlákat vagy kategóriákat törölték.";
 "Keep the Log or Insights with the filters and dates you use often" = "Őrizd meg a naplót vagy az elemzéseket a gyakran használt szűrőkkel és dátumokkal";
+"by tag" = "címke szerint";
+"filter-tag-tag" = "címke szerint";
+"Tag" = "Címke";
+"New tag" = "Új címke";
+"Add a tag" = "Címke hozzáadása";
+"or search past transactions" = "vagy keress a korábbi tranzakciók közt";
+"No logs with this tag" = "Nincs tétel ezzel a címkével";
+"No tags yet. Type # in a note to add one." = "Még nincsenek címkék. Írj # jelet egy megjegyzésbe a hozzáadáshoz.";
+"Previous Tag" = "Előző címke";
+"Next Tag" = "Következő címke";

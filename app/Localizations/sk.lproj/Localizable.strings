@@ -1741,3 +1741,13 @@
 "This view has lost its filters" = "Toto zobrazenie prišlo o svoje filtre";
 "The accounts or categories it showed were deleted." = "Účty alebo kategórie, ktoré zobrazovalo, boli vymazané.";
 "Keep the Log or Insights with the filters and dates you use often" = "Uchovajte si záznam alebo prehľad s filtrami a dátumami, ktoré často používate";
+"by tag" = "podľa štítka";
+"filter-tag-tag" = "podľa štítka";
+"Tag" = "Štítok";
+"New tag" = "Nový štítok";
+"Add a tag" = "Pridať štítok";
+"or search past transactions" = "alebo hľadaj v minulých transakciách";
+"No logs with this tag" = "S týmto štítkom tu nič nie je";
+"No tags yet. Type # in a note to add one." = "Zatiaľ žiadne štítky. Pridáš ich napísaním # do poznámky.";
+"Previous Tag" = "Predchádzajúci štítok";
+"Next Tag" = "Ďalší štítok";
