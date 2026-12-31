@@ -17,9 +17,17 @@ final class SavedViewTests: XCTestCase {
         saved.page = .insights
         saved.accounts = ["main"]
         saved.categories = [.category(UUID()), .group(UUID()), .uncategorised, .uncategorisedExpenses, .uncategorisedIncome]
+        saved.tags = ["japan2027"]
         (saved.minimum, saved.maximum, saved.weekdays) = (5, 20.5, [1, 7])
         (saved.firstDay, saved.lastDay) = ("2026-12-10", "2026-12-24")
         XCTAssertEqual(try JSONDecoder().decode(SavedView.self, from: JSONEncoder().encode(saved)), saved)
+    }
+
+    func testReadsAViewSavedBeforeThereWereTags() throws {
+        let saved = view("Eating Out")
+        let stored = try JSONEncoder().encode(saved)
+        XCTAssertFalse(String(decoding: stored, as: UTF8.self).contains("tags"))
+        XCTAssertNil(try JSONDecoder().decode(SavedView.self, from: stored).tags)
     }
 
     func testKeepsAKindOfCategoryItDoesNotKnow() {

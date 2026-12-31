@@ -296,6 +296,46 @@ enum ClickProbe {
             await expect("Task, undo puts their days back") { expenses.map(\.wrappedDate) == days }
         }
 
+        // A tag: started with its button, picked from the list, then filtered to and searched for.
+        await reset()
+        let untagged = model.logOrder.count
+        model.editor = EditorRequest()
+        await expect("Tag, form opens") { window.attachedSheet != nil }
+        if let sheet = window.attachedSheet {
+            func typed() -> String? { (sheet.firstResponder as? NSTextView)?.string }
+            await expect("Tag, amount is ready to type in") { typed() != nil }
+            await wait(0.4)
+            enter("7", in: sheet)
+            await click("addTag", "Tag, its button types a #", sheet) { typed() == "#" }
+            await wait(0.5)
+            enter("probetrip", in: sheet)
+            await expect("Tag, the rest of its name goes after it") { typed() == "#probetrip" }
+            await expect("Tag, a new one is offered") { shown("suggestion").count == 1 }
+            if let list = shown("suggestion").first?.window {
+                await click("suggestion", "Tag, a click adds it", list) { typed() == "#probetrip " && shown("suggestion").isEmpty }
+            }
+            await wait(0.4)
+            enter("Probe tagged", in: sheet)
+            await expect("Tag, typing goes on after it") { typed() == "#probetrip Probe tagged" }
+            enter("\r", in: sheet, code: 36)
+        }
+        func tagged() -> Transaction? { named("#probetrip Probe tagged") }
+        await expect("Tag, added and in sight") { window.attachedSheet == nil && isSeen(tagged()) }
+        await expect("Tag, its title leaves it out") { tagged().map(model.title) == "Probe tagged" && model.tags.first?.key == "probetrip" }
+        await click("filter", "Tag, the filter panel lists it", window) { !shown("filterTag").isEmpty }
+        await wait(0.4)
+        if let panel = shown("filterTag").first?.window {
+            await click("filterTag", "Tag, filtering to it", panel) { model.logFilters.tags == ["probetrip"] && model.logOrder == [tagged()?.objectID].compactMap { $0 } }
+        }
+        FloatingPanel.closeCurrent()
+        await wait(0.4)
+        await click("removeFilter", "Tag, its chip's cross shows everything again", window) { model.logFilters.isEmpty && model.logOrder.count == untagged + 1 }
+        model.search = "#probet"
+        await expect("Tag, a search with # finds it") { model.logOrder == [tagged()?.objectID].compactMap { $0 } }
+        model.search = ""
+        if let made = tagged() { data.deleteTransaction(made) }
+        await wait(0.4)
+
         // Stacking filters, each with real clicks in the panel.
         await reset()
         let everything = model.logOrder.count
@@ -821,6 +861,7 @@ enum ClickProbe {
         window.setContentSize(NSSize(width: 1280, height: 800))
         await tourViews(model: model, window: window, folder: folder)
         await EditorWalk.run(model: model, window: window, folder: folder)
+        await EditorWalk.tags(model: model, window: window, folder: folder)
         await EditorWalk.periods(model: model, window: window, folder: folder)
         await EditorWalk.signs(model: model, window: window, folder: folder)
 

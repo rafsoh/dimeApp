@@ -67,6 +67,28 @@ struct ActionChip: View {
     }
 }
 
+/// Starts a tag in the name, where the ones in use are then suggested. A quiet label: tags show in the name itself.
+struct TagChip: View {
+    let form: TransactionForm
+    /// Gives the name the keyboard.
+    let onStart: () -> Void
+
+    var body: some View {
+        Button {
+            form.startTag()
+            onStart()
+        } label: {
+            ChipFace(title: String(localized: "Tag"), isSet: false) { DimeIcon("number", size: 16) }
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .help("Add a tag")
+        .accessibilityLabel("Add a tag")
+        .accessibilityIdentifier("addTag")
+        .clickProbe("addTag")
+    }
+}
+
 /// A chip that opens a menu of choices.
 struct MenuChip<Icon: View>: View {
     /// What it's for, for VoiceOver: "Category".

@@ -29,10 +29,14 @@ final class FiltersTests: XCTestCase {
     private var members: [NSManagedObjectID] { [ids[0], ids[1]] }
 
     func testKindsStackAndClearOneByOne() {
-        var filters = Filters(accounts: ["main"], categories: [.category(ids[0])], minimum: 5, weekdays: [1])
+        var filters = Filters(accounts: ["main"], categories: [.category(ids[0])], tags: ["japan"], minimum: 5, weekdays: [1])
         XCTAssertTrue(Filters.Kind.allCases.allSatisfy(filters.isSet))
         filters.clear(.amount)
-        XCTAssertEqual(filters, Filters(accounts: ["main"], categories: [.category(ids[0])], weekdays: [1]))
+        XCTAssertEqual(filters, Filters(accounts: ["main"], categories: [.category(ids[0])], tags: ["japan"], weekdays: [1]))
+        filters.toggle(tag: "work")
+        filters.toggle(tag: "japan")
+        XCTAssertEqual(filters.tags, ["work"])
+        filters.clear(.tags)
         filters.clear(.accounts)
         filters.clear(.categories)
         filters.clear(.weekdays)

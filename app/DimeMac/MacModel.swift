@@ -138,6 +138,17 @@ final class MacModel: ObservableObject {
     /// What each view adds up to, until something changes.
     var viewAmounts: (revision: Int, views: [SavedView], amounts: [UUID: ViewAmount])?
 
+    /// Every tag in use, until something changes.
+    private var knownTags: (revision: Int, tags: [NoteTag])?
+
+    /// Every tag in use, the one logged last first.
+    var tags: [NoteTag] {
+        if let knownTags, knownTags.revision == revision { return knownTags.tags }
+        let tags = NoteTags.all(in: context)
+        knownTags = (revision, tags)
+        return tags
+    }
+
     // MARK: Back and forward
 
     /// A page and everything that decides what it shows.
@@ -732,7 +743,7 @@ final class MacModel: ObservableObject {
     }
 
     func title(_ transaction: Transaction) -> String {
-        if transaction.isTransfer, let title = transaction.transferTitle, transaction.wrappedNote.isEmpty {
+        if transaction.isTransfer, let title = transaction.transferTitle, transaction.noteWithoutTags.isEmpty {
             return title
         }
         return transaction.displayTitle
@@ -781,6 +792,8 @@ final class MacModel: ObservableObject {
         return { [self] in
             ($0.category.map { grouped.contains($0.objectID) } ?? false)
                 || title($0).localizedCaseInsensitiveContains(query)
+                // Its tags too, which the title leaves out.
+                || $0.wrappedNote.localizedCaseInsensitiveContains(query)
                 || $0.wrappedCategoryName.localizedCaseInsensitiveContains(query)
                 || accountLabel($0).localizedCaseInsensitiveContains(query)
         }

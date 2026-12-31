@@ -254,6 +254,7 @@ extension MacModel {
     private func set(_ filters: Filters, on view: inout SavedView) {
         view.accounts = filters.accounts.sorted()
         view.categories = filters.categories.compactMap { reference($0) }.sorted { $0.text < $1.text }
+        view.tags = filters.tags.isEmpty ? nil : filters.tags.sorted()
         (view.minimum, view.maximum) = (filters.minimum, filters.maximum)
         view.weekdays = filters.weekdays.sorted()
     }
@@ -281,7 +282,7 @@ extension MacModel {
 
     /// A view's filters here, without what no longer exists.
     func filters(of view: SavedView) -> Filters {
-        var filters = Filters(accounts: Set(view.accounts), minimum: view.minimum, maximum: view.maximum, weekdays: Set(view.weekdays))
+        var filters = Filters(accounts: Set(view.accounts), tags: Set(view.tags ?? []), minimum: view.minimum, maximum: view.maximum, weekdays: Set(view.weekdays))
         if !filters.accounts.isEmpty { filters.accounts = filters.accounts.filter { choice(forKey: $0).key == $0 } }
         filters.categories = Set(view.categories.compactMap { (reference: SavedView.CategoryReference) -> CategoryFilter? in
             switch reference {
@@ -369,7 +370,7 @@ extension MacModel {
         let emoji = summaries.first { $0.kind == .categories }?.emojis.first ?? "⭐️"
         guard summaries.count == 1, let only = summaries.first else { return ("", emoji) }
         let isOne = (only.kind == .categories && pageFilters.categories.count == 1) || (only.kind == .accounts && pageFilters.accounts.count == 1)
-            || only.kind == .weekdays
+            || (only.kind == .tags && pageFilters.tags.count == 1) || only.kind == .weekdays
         return (isOne ? only.text : "", emoji)
     }
 }

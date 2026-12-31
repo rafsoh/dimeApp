@@ -187,6 +187,11 @@ struct TransactionEditor: View {
     @ViewBuilder private var momentChips: some View {
         DateChip(date: $form.draft.date)
         RepeatChip(type: $form.draft.repeatType, every: $form.draft.repeatEvery)
+        TagChip(form: form) {
+            focus = .name
+            // The field selects all its text when it gets the keyboard, and the next key would replace it.
+            FieldEditor.settle { focus == .name }
+        }
     }
 
     private var hint: String {

@@ -177,7 +177,7 @@ private struct FilterChip: View {
 
 // MARK: - Panel
 
-/// Every choice at once, applied as it's made: categories on the left; accounts, amount and days on the right.
+/// Every choice at once, applied as it's made: categories on the left; accounts, tags, amount and days on the right.
 struct FilterPanel: View {
     @Binding var filters: Filters
     @EnvironmentObject private var model: MacModel
@@ -205,6 +205,20 @@ struct FilterPanel: View {
                         .clickProbe("filterAccount")
                     }
                 }
+                // Tags are for the Log. Insights only has them from a saved view, to take them off.
+                if !tags.isEmpty, model.page == .log || !filters.tags.isEmpty {
+                    FilterList(height: 108) {
+                        heading("Tag")
+                        ForEach(tags) { tag in
+                            FilterOption(name: tag.name, count: counts.tags[tag.key] ?? 0, isOn: filters.tags.contains(tag.key)) {
+                                filters.toggle(tag: tag.key)
+                            } icon: {
+                                DimeIcon("number", size: 16).foregroundStyle(DM.tagText)
+                            }
+                            .clickProbe("filterTag")
+                        }
+                    }
+                }
                 VStack(alignment: .leading, spacing: 0) {
                     heading("Amount")
                     HStack(spacing: 8) {
@@ -228,6 +242,12 @@ struct FilterPanel: View {
         }
         .onChange(of: from) { _, text in filters.minimum = AmountInput.parse(text) }
         .onChange(of: to) { _, text in filters.maximum = AmountInput.parse(text) }
+    }
+
+    /// Those in use, and any that's on although nothing has it any more.
+    private var tags: [NoteTag] {
+        let known = model.tags
+        return known + filters.tags.subtracting(known.map(\.key)).sorted().map { NoteTag($0) }
     }
 
     private func heading(_ title: LocalizedStringKey) -> some View {
@@ -371,16 +391,23 @@ private struct FilterOption<Icon: View>: View {
 private struct FilterCounts {
     var accounts: [String: Int] = [:]
     var categories: [NSManagedObjectID: Int] = [:]
+    var tags: [String: Int] = [:]
     var uncategorised = 0
 
     init(_ filters: Filters, model: MacModel) {
         let all = model.transactions(in: model.interval())
         let forAccounts = model.matcher(filters.clearing(.accounts))
         let forCategories = model.matcher(filters.clearing(.categories))
+        let forTags = model.matcher(filters.clearing(.tags))
         for transaction in all {
             if forAccounts(transaction, transaction.wrappedDate) { accounts[transaction.accountChoice.key, default: 0] += 1 }
             if model.counts(transaction), forCategories(transaction, transaction.wrappedDate) {
                 if let category = transaction.category { categories[category.objectID, default: 0] += 1 } else { uncategorised += 1 }
+            }
+            if NoteTags.mayHaveTags(transaction.wrappedNote), forTags(transaction, transaction.wrappedDate) {
+                // A transfer is two records and one row.
+                if transaction.isTransferBetweenAccounts, transaction.income { continue }
+                for tag in transaction.tags { tags[tag.key, default: 0] += 1 }
             }
         }
     }
@@ -415,6 +442,7 @@ extension MacModel {
                     guard counts(transaction), uncategorised.contains(transaction.income) else { return false }
                 }
             }
+            if !filters.tags.isEmpty, !transaction.tags.contains(where: { filters.tags.contains($0.key) }) { return false }
             if filters.isSet(.amount), !filters.includes(amount: value(transaction)) { return false }
             return filters.weekdays.isEmpty || filters.includes(weekday: calendar.component(.weekday, from: date))
         }
@@ -435,6 +463,11 @@ extension MacModel {
                 let picked = filters.categories.map { look(of: $0) }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
                 return FilterSummary(kind: kind, text: picked.count > 1 ? String(localized: "\(picked.count) categories") : picked.first?.name ?? "",
                                      symbol: picked.count == 1 ? picked[0].symbol : nil, emojis: Array(picked.compactMap(\.emoji).prefix(3)))
+            case .tags:
+                // Spelled as they were last logged.
+                let known = tags.filter { filters.tags.contains($0.key) }
+                let picked = known + filters.tags.subtracting(known.map(\.key)).sorted().map { NoteTag($0) }
+                return FilterSummary(kind: kind, text: picked.map(\.label).joined(separator: " "))
             case .amount:
                 func money(_ amount: Double) -> String {
                     MoneyText.string(amount, currencyCode: currency, showCents: amount != amount.rounded())
