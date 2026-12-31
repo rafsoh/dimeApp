@@ -99,6 +99,13 @@ enum NoteTags {
         return (base.isEmpty ? "" : base + " ") + tag.label + " "
     }
 
+    /// Where each tag is, and a # just typed at the end, which is already the start of one.
+    static func typedRanges(in note: String) -> [Range<String.Index>] {
+        let last = lastWord(of: note)
+        guard last.count == 1, startsTag(last) else { return ranges(in: note) }
+        return ranges(in: note) + [note.index(before: note.endIndex) ..< note.endIndex]
+    }
+
     static func startsTag(_ word: String) -> Bool {
         word.hasPrefix("#") || word.hasPrefix("＃")
     }
