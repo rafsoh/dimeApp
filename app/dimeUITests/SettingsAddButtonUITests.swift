@@ -47,8 +47,15 @@ final class SettingsAddButtonUITests: XCTestCase {
         XCTAssertTrue(addButton.waitForExistence(timeout: 5), "The + didn't come back after Settings")
         still("insights")
 
-        addButton.tap()
-        XCTAssertTrue(app.buttons["0"].firstMatch.waitForExistence(timeout: 10), "The + no longer opens a new transaction")
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            // ⌘N works in Settings too, without the button.
+            app.buttons["Settings"].firstMatch.tap()
+            XCTAssertTrue(addButton.waitForNonExistence(timeout: 5))
+            app.typeKey("n", modifierFlags: .command)
+        } else {
+            addButton.tap()
+        }
+        XCTAssertTrue(app.buttons["0"].firstMatch.waitForExistence(timeout: 10), "A new transaction didn't open")
     }
 
     /// "New Transaction" on iPad, "Add New Transaction" in the Duo's side bar.

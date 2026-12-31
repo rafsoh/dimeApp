@@ -281,16 +281,23 @@ struct HomeView: View {
             }
 
             if largeScreen.sidebar != nil && !showsReceiptCamera {
-                FloatingAddButton(action: startNewTransaction)
-                    .id(appFont)
-                    // Out of sight rather than removed, so ⌘N still works in Settings.
-                    .opacity(showsLargeAddButton ? 1 : 0)
-                    .allowsHitTesting(showsLargeAddButton)
-                    .accessibilityHidden(!showsLargeAddButton)
-                    // Up and in from the corner, clear of iPadOS's window resize handle there.
-                    .padding(.trailing, FloatingAddButton.trailingInset)
-                    .padding(.bottom, 48)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                if showsLargeAddButton {
+                    FloatingAddButton(action: startNewTransaction)
+                        .id(appFont)
+                        // Up and in from the corner, clear of iPadOS's window resize handle there.
+                        .padding(.trailing, FloatingAddButton.trailingInset)
+                        .padding(.bottom, 48)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                } else {
+                    // Nothing to see: only keeps ⌘N, which the + button holds, working in Settings.
+                    Button(action: startNewTransaction) {
+                        Color.clear.frame(width: 1, height: 1)
+                    }
+                    .keyboardShortcut("n", modifiers: .command)
+                    .opacity(0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
             }
 
             if !usesVerticalBar && largeScreen.sidebar == nil {
