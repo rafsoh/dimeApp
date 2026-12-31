@@ -41,8 +41,7 @@ class GermanScreenshotTest {
                     rates = null, now = Samples.NOW, zone = Samples.ZONE,
                 ),
                 onEdit = {},
-                onDelete = {},
-                onStopRepeating = {},
+                onDelete = { _, _, _ -> },
                 onTimeFrame = {},
                 onTotal = {},
             )

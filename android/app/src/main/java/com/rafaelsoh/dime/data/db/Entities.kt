@@ -1,5 +1,6 @@
 package com.rafaelsoh.dime.data.db
 
+import java.time.LocalDate
 import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
@@ -91,8 +92,11 @@ enum class RepeatUnit(val raw: Int) {
     }
 }
 
-/** Repeats every [every] [unit]s. */
-data class Repeat(val unit: RepeatUnit, val every: Int) {
+/**
+ * Repeats every [every] [unit]s, up to and including [until]. [monthDay] is the day of the month a monthly one is
+ * meant for, kept once a short month has cut it: one from the 31st falls on 28 February, then on 31 March.
+ */
+data class Repeat(val unit: RepeatUnit, val every: Int, val until: LocalDate? = null, val monthDay: Int? = null) {
     init {
         require(every >= 1) { "A repeat must advance: every = $every" }
     }

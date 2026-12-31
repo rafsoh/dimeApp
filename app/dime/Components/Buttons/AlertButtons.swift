@@ -162,11 +162,20 @@ extension View {
         title: LocalizedStringKey,
         message: LocalizedStringKey,
         destructiveTitle: LocalizedStringKey = "Delete",
+        alternativeTitle: LocalizedStringKey? = nil,
+        onAlternative: @escaping () -> Void = {},
         onDismiss: (() -> Void)? = nil,
         onConfirm: @escaping () -> Void
     ) -> some View {
         sheet(isPresented: isPresented, onDismiss: onDismiss) {
             ConfirmationSheet(title: title, message: message) {
+                if let alternativeTitle {
+                    ConfirmationDestructiveButton(alternativeTitle) {
+                        isPresented.wrappedValue = false
+                        onAlternative()
+                    }
+                }
+
                 ConfirmationDestructiveButton(destructiveTitle) {
                     isPresented.wrappedValue = false
                     onConfirm()

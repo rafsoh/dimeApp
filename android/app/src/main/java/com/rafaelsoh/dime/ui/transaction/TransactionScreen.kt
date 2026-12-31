@@ -1,5 +1,11 @@
 package com.rafaelsoh.dime.ui.transaction
 
+import com.rafaelsoh.dime.ui.components.glassTint
+import androidx.compose.ui.text.style.TextAlign
+import com.rafaelsoh.dime.ui.components.DeleteTransactionSheet
+import com.rafaelsoh.dime.ui.components.CapsuleButton
+import com.rafaelsoh.dime.domain.RepeatNote
+import com.rafaelsoh.dime.domain.DeleteAction
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -125,7 +131,7 @@ fun TransactionScreen(editingId: String?, onDismiss: () -> Unit, start: Transact
     val viewModel = viewModel(rememberViewModelStoreOwner()) { TransactionViewModel(app.dao, app.settings, editingId, app.exchangeRates, start) }
     // Null for the moment the edited transaction takes to load.
     val state = viewModel.state.collectAsStateWithLifecycle().value ?: return
-    TransactionContent(state, viewModel::edit, viewModel::save, viewModel::delete, onDismiss)
+    TransactionContent(state, viewModel::edit, viewModel::save, viewModel::delete, onDismiss, onScope = viewModel::saveFor, onCancelScope = viewModel::cancelScope)
 }
 
 private enum class Sheet { Currency, Account, From, To, Category, Date, CustomRepeat, Delete }
@@ -140,13 +146,20 @@ fun TransactionContent(
     state: TransactionState,
     onChange: ((TransactionDraft) -> TransactionDraft) -> Unit,
     onSave: () -> Boolean,
-    onDelete: () -> Unit,
+    onDelete: (DeleteAction) -> Unit,
     onDismiss: () -> Unit,
     now: ZonedDateTime = ZonedDateTime.now(),
+    /** Which payments of a repeat a change is for: this one alone, or the later ones too. */
+    onScope: (onlyThis: Boolean) -> Unit = {},
+    onCancelScope: () -> Unit = {},
 ) {
     DimePageSheet(onDismiss, locked = state.hasChanges) { close ->
         LaunchedEffect(state.done) { if (state.done) close() }
         TransactionPage(state, onChange, onSave, onDelete, close, now)
+        if (state.asksScope) ConfirmationSheet(t("Change Later Payments Too?"), RepeatNote.asks, onCancelScope) {
+            CapsuleButton(t("Change Later Payments"), Dime.colors.primaryText, Dime.colors.glassTint) { onScope(false) }
+            CapsuleButton(t("Keep Later Payments"), Dime.colors.primaryText, Dime.colors.glassTint) { onScope(true) }
+        }
     }
 }
 
@@ -155,7 +168,7 @@ private fun TransactionPage(
     state: TransactionState,
     onChange: ((TransactionDraft) -> TransactionDraft) -> Unit,
     onSave: () -> Boolean,
-    onDelete: () -> Unit,
+    onDelete: (DeleteAction) -> Unit,
     onClose: () -> Unit,
     now: ZonedDateTime,
 ) {
@@ -243,6 +256,9 @@ private fun TransactionPage(
                 AmountDisplay(draft.entry, draft.currency, onCurrencyTap = { open(Sheet.Currency) }) { change -> onChange { it.copy(entry = change(it.entry)) } }
                 if (state.preview != null) Text(state.preview, style = appFont(15, FontWeight.Medium), color = colors.subtitleText, maxLines = 1)
                 NoteField(draft.note) { note -> onChange { it.withNote(note) } }
+                state.repeatNote?.let {
+                    Text(it, style = appFont(13, FontWeight.Medium), color = colors.subtitleText, textAlign = TextAlign.Center, maxLines = 3, modifier = Modifier.padding(horizontal = 24.dp))
+                }
             }
             if (state.original != null) {
                 GlassIconButton(
@@ -338,16 +354,25 @@ private fun TransactionPage(
         )
         Sheet.CustomRepeat -> CustomRepeatSheet(
             repeat = draft.repeat,
+            start = draft.date.atZone(now.zone).toLocalDate(),
+            today = now.toLocalDate(),
+            firstWeekday = state.firstWeekday,
             onSave = { repeat ->
                 haptic(HapticFeedbackType.SegmentTick)
                 onChange { it.copy(repeat = repeat) }
             },
             onDismiss = { sheet = null },
         )
-        Sheet.Delete -> ConfirmationSheet(
-            title = if (state.original?.transferId != null) t("Delete Transfer?") else t("Delete Expense?"),
-            message = if (state.original?.transferId != null) t("Both of its accounts lose it. This action cannot be undone.") else t("This action cannot be undone."),
-            onConfirm = onDelete,
+        Sheet.Delete -> DeleteTransactionSheet(
+            title = when {
+                state.original?.transferId != null -> t("Delete Transfer?")
+                state.original?.income == true -> t("Delete Income?")
+                else -> t("Delete Expense?")
+            },
+            role = state.role,
+            transfer = state.original?.transferId != null,
+            upcoming = state.editsNextPayment,
+            onAction = onDelete,
             onDismiss = { sheet = null },
         )
         null -> Unit

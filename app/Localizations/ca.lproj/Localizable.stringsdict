@@ -500,5 +500,37 @@
 			<string>Les seves %lld despeses passen a ser despeses de l’objectiu: continuen comptant a Anàlisi, però ja no als pressupostos. No s’elimina res.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld pagament</string>
+			<key>other</key>
+			<string>%lld pagaments</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>en queda %lld</string>
+			<key>other</key>
+			<string>en queden %lld</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

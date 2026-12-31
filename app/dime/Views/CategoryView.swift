@@ -1405,13 +1405,26 @@ struct DeleteCategoryAlert: View {
                     }
                 }
                 .settingsSectionRows()
-                .padding(.bottom, 14)
+                .padding(.bottom, hasRepeats ? 4 : 14)
+
+                if hasRepeats {
+                    Text(verbatim: deleting ? RepeatNote.repeatsStop : RepeatNote.repeatsContinue)
+                        .font(.app(.subheadline))
+                        .foregroundColor(Color.SubtitleText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.bottom, 14)
+                }
 
                 ConfirmationDestructiveButton("Delete Category", action: confirm)
                 ConfirmationCancelButton { dismiss() }
             }
             .animation(.easeOut(duration: 0.2), value: deleting)
         }
+    }
+
+    private var hasRepeats: Bool {
+        (toDelete.transactions as? Set<Transaction> ?? []).contains { !$0.isGone && $0.recurringType > 0 }
     }
 
     /// The group deleting this category would leave empty, which goes with it.

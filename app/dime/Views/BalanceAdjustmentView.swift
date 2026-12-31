@@ -12,12 +12,14 @@ import SwiftUI
 /// Opens the sheet a transaction is edited in: the balance adjustment sheet for an adjustment, the entry sheet otherwise.
 struct EntryEditor: View {
     let transaction: Transaction
+    /// Opened from Upcoming, for the next payment of one that repeats.
+    var editsUpcoming = false
 
     var body: some View {
         if transaction.isBalanceAdjustment {
             BalanceAdjustmentView(editing: transaction)
         } else {
-            TransactionView(toEdit: transaction)
+            TransactionView(toEdit: transaction, editsUpcoming: editsUpcoming)
         }
     }
 }
@@ -275,6 +277,10 @@ struct BalanceAdjustmentView: View {
 
                 Spacer()
 
+                if isEditing && KeyboardHeightCache.sheetsFloat {
+                    deleteButton
+                }
+
                 GlassIconButton(
                     systemName: "plus.slash.minus",
                     accessibilityLabel: "Negative Amount",
@@ -291,21 +297,26 @@ struct BalanceAdjustmentView: View {
         .overlay {
             accountTitle
                 // Clear of the buttons on either side.
-                .padding(.horizontal, usesVerticalBar ? 0 : 44 + 10)
+                .padding(.horizontal, usesVerticalBar ? 0 : (isEditing && KeyboardHeightCache.sheetsFloat ? 2 : 1) * (44 + 10))
         }
         .overlay(alignment: .topTrailing) {
-            if isEditing && !usesVerticalBar {
-                GlassIconButton(
-                    systemName: "trash.fill",
-                    accessibilityLabel: "Delete",
-                    foreground: Color.AlertRed,
-                    tint: Color.AlertRed.opacity(0.2),
-                    fallback: Color.AlertRed.opacity(0.23)
-                ) {
-                    deleteMode = true
-                }
-                .offset(y: 44 + 10)
+            if isEditing && !usesVerticalBar && !KeyboardHeightCache.sheetsFloat {
+                deleteButton
+                    .offset(y: 44 + 10)
             }
+        }
+    }
+
+    /// Under the header, or in it on a floating sheet, which is shorter: there it would cover the amount's delete key.
+    private var deleteButton: some View {
+        GlassIconButton(
+            systemName: "trash.fill",
+            accessibilityLabel: "Delete",
+            foreground: Color.AlertRed,
+            tint: Color.AlertRed.opacity(0.2),
+            fallback: Color.AlertRed.opacity(0.23)
+        ) {
+            deleteMode = true
         }
     }
 

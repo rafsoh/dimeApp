@@ -33,6 +33,8 @@ final class TransactionForm: ObservableObject {
         var repeatType = 0
         /// 2 for every other day, week or month.
         var repeatEvery = 1
+        /// The last moment a repeat can log a payment, or nil when it goes on.
+        var repeatEnd: Date?
     }
 
     @Published var draft = Draft() {
@@ -46,6 +48,10 @@ final class TransactionForm: ObservableObject {
     /// The draft as loaded, to tell what changed.
     private(set) var original = Draft()
     private(set) var editingID: NSManagedObjectID?
+    /// Opened from Upcoming, on the payment after one that's logged already: saving leaves the logged one alone.
+    private var isNextPayment = false
+    /// Where it stands in its repeat, read when it opens.
+    private var repeatRole = RepeatRole.none
     private weak var model: MacModel?
     private weak var data: DataController?
 
@@ -95,9 +101,12 @@ final class TransactionForm: ObservableObject {
                                                                      currencyCode: editing.currencyCode ?? model.mainCurrency))
             start.name = editing.wrappedNote
             start.categoryID = editing.category?.objectID
-            start.date = editing.wrappedDate
+            isNextPayment = request.upcoming && data.canSplitRecurrence(of: editing) && editing.wrappedDate <= .now
+            repeatRole = editing.repeatRole(upcoming: isNextPayment)
+            start.date = isNextPayment ? editing.nextTransactionDate : editing.wrappedDate
             start.repeatType = Int(editing.recurringType)
             start.repeatEvery = max(1, Int(editing.recurringCoefficient))
+            start.repeatEnd = editing.recurrenceEnd
         }
         original = start
         draft = start
@@ -127,6 +136,16 @@ final class TransactionForm: ObservableObject {
     }
 
     var hasChanges: Bool { draft != original }
+
+    private var changesRepeat: Bool {
+        draft.repeatType != original.repeatType || draft.repeatEvery != original.repeatEvery || draft.repeatEnd != original.repeatEnd
+    }
+
+    /// What saving does to the other payments of a repeat.
+    var repeatNote: String? {
+        guard editingID != nil else { return nil }
+        return RepeatNote.editing(repeatRole, repeats: draft.repeatType > 0, asksOnSave: !changesRepeat && draft.kind != .transfer && original.kind != .transfer)
+    }
 
     // MARK: What's shown
 
@@ -246,7 +265,7 @@ final class TransactionForm: ObservableObject {
         let before = TransferState(editing, data: data)
         var inserted: [Transaction] = []
         data.saveTransfer(editing: editing, from: model.choice(forKey: draft.accountKey), to: to, amount: amount, currencyCode: currency,
-                          date: draft.date, note: draft.name.trimmingCharacters(in: .whitespacesAndNewlines), repeatType: draft.repeatType, repeatCoefficient: draft.repeatEvery) { inserted.append($0) }
+                          date: draft.date, note: draft.name.trimmingCharacters(in: .whitespacesAndNewlines), repeatType: draft.repeatType, repeatCoefficient: draft.repeatEvery, repeatEnd: draft.repeatEnd) { inserted.append($0) }
         model.editedTransfer(editing, before: before, inserted: inserted, undoManager: undoManager)
         model.refreshRatesIfForeign(currency)
         return true
@@ -254,8 +273,27 @@ final class TransactionForm: ObservableObject {
 
     /// Writes only what was changed here, so a change that synced in from the iPhone while this was open survives.
     private func saveEdit(of editing: Transaction, amount: Double, model: MacModel, data: DataController, undoManager: UndoManager?) {
-        let before = ObjectSnapshot(editing)
+        if isNextPayment, draft.repeatType == 0 {
+            model.stopRecurring(editing, undoManager: undoManager, isAsked: false)
+            return
+        }
+        let opened = editing
+        var editing = editing
+        let before = ObjectSnapshot(opened)
         var inserted: [Transaction] = []
+        var repeatType = draft.repeatType
+        // A new repeat is about the later payments anyway, as the note says.
+        let changesLater = changesRepeat || !repeatRole.hasLaterPayments || !data.canSplitRecurrence(of: opened) || model.asksToChangeLater([opened])
+        if isNextPayment {
+            guard let next = data.splitRecurrence(of: opened) else { return }
+            inserted.append(next)
+            editing = next
+        }
+        if !changesLater {
+            // The one after it is added as it was, and carries on the repeat.
+            if let next = data.splitRecurrence(of: editing) { inserted.append(next) }
+            repeatType = 0
+        }
         let category = category
         if changesAmount { editing.amount = amount }
         editing.currencyCode = TransactionEditRules.currency(stored: editing.currencyCode, chosen: draft.chosenCurrency, mainCurrency: mainCurrency)
@@ -269,11 +307,9 @@ final class TransactionForm: ObservableObject {
         if draft.accountKey != original.accountKey { editing.account = model.choice(forKey: draft.accountKey).account }
         if draft.date != original.date { data.setDate(draft.date, on: editing) }
         // As on the iPhone: a repeat set here schedules the next ones, and Never stops it.
-        let changesRepeat = draft.repeatType != original.repeatType || draft.repeatEvery != original.repeatEvery
+        if changesRepeat { editing.setRecurrence(type: repeatType, every: draft.repeatEvery, end: draft.repeatEnd) }
         if changesRepeat || draft.date != original.date {
-            editing.recurringType = Int16(draft.repeatType)
-            if changesRepeat || editing.recurringCoefficient < 1 { editing.recurringCoefficient = Int16(draft.repeatEvery) }
-            if draft.repeatType > 0 {
+            if repeatType > 0 {
                 editing.onceRecurring = true
                 _ = data.updateRecurringTransaction(transaction: editing) { inserted.append($0) }
             } else if draft.repeatType != original.repeatType {
@@ -282,8 +318,8 @@ final class TransactionForm: ObservableObject {
         }
         data.save()
         // Still without a category, and not because it was taken away.
-        data.autoCategoryQueue.add([editing] + inserted)
-        model.edited(editing, before: before, inserted: inserted, undoManager: undoManager)
+        data.autoCategoryQueue.add([editing] + inserted.filter { $0 != editing })
+        model.edited(opened, before: before, inserted: inserted, undoManager: undoManager)
         model.refreshRatesIfForeign(editing.currencyCode)
     }
 
@@ -297,7 +333,7 @@ final class TransactionForm: ObservableObject {
         if draft.kind == .transfer {
             let legs = data.saveTransfer(from: account, to: model.choice(forKey: draft.toAccountKey), amount: amount,
                                          currencyCode: currency, date: draft.date, note: name,
-                                         repeatType: draft.repeatType, repeatCoefficient: draft.repeatEvery) { repeats.append($0) }
+                                         repeatType: draft.repeatType, repeatCoefficient: draft.repeatEvery, repeatEnd: draft.repeatEnd) { repeats.append($0) }
             data.save()
             model.show(legs.outgoing)
             // Deleting one leg takes the other with it.
@@ -306,7 +342,7 @@ final class TransactionForm: ObservableObject {
             let isIncome = draft.kind == .income
             let transaction = data.newTransaction(note: name, category: category, income: isIncome, amount: amount,
                                                   currencyCode: currency, account: account.account, date: draft.date,
-                                                  repeatType: draft.repeatType, repeatCoefficient: draft.repeatEvery, delay: false) { repeats.append($0) }
+                                                  repeatType: draft.repeatType, repeatCoefficient: draft.repeatEvery, repeatEnd: draft.repeatEnd, delay: false) { repeats.append($0) }
             AccountPreferences.record(account)
             model.show(transaction)
             model.added([transaction] + repeats, undoManager: undoManager, actionName: isIncome ? String(localized: "New Income") : String(localized: "New Expense"))

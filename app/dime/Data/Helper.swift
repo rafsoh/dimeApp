@@ -97,19 +97,123 @@ extension Transaction {
         recurrenceDate(after: day ?? Date.now) ?? date ?? Date.now
     }
 
+    /// The payment after `date`, or nil when it doesn't repeat or that would be past its end date.
     func recurrenceDate(after date: Date) -> Date? {
-        // Records from older app versions can have a coefficient of 0, which would never advance.
-        let interval = max(1, Int(recurringCoefficient))
-
-        if recurringType == 1 {
-            return Calendar.current.date(byAdding: .day, value: interval, to: date)
-        } else if recurringType == 2 {
-            return Calendar.current.date(byAdding: .day, value: interval * 7, to: date)
-        } else if recurringType == 3 {
-            return Calendar.current.date(byAdding: .month, value: interval, to: date)
+        guard let next = Recurrence.date(after: date, type: Int(recurringType), every: Int(recurringCoefficient), monthDay: recurrenceMonthDay) else {
+            return nil
         }
 
-        return nil
+        if let recurrenceEnd, next > recurrenceEnd {
+            return nil
+        }
+
+        return next
+    }
+
+    /// The day of the month a monthly repeat is meant for. One from the 31st falls on the 28th in February, and
+    /// goes back to the 31st in March because the day it started on is kept with it.
+    var recurrenceMonthDay: Int {
+        Recurrence.monthDay(of: day ?? date ?? Date.now, stored: Int(recurrenceDay))
+    }
+
+    /// Payments still to come, or nil when it repeats without an end.
+    var paymentsLeft: Int? {
+        guard recurringType > 0, let recurrenceEnd else { return nil }
+        let start = day ?? date ?? Date.now
+        let later = Recurrence.count(after: start, through: recurrenceEnd, type: Int(recurringType), every: Int(recurringCoefficient), monthDay: recurrenceMonthDay)
+        return wrappedDate > Date.now ? later + 1 : later
+    }
+
+    /// What was picked in a repeat menu. The day of the month is kept while it still repeats monthly.
+    func setRecurrence(type: Int, every: Int, end: Date?) {
+        recurringCoefficient = Int16(max(1, every))
+
+        guard type > 0 else {
+            clearRecurrence()
+            return
+        }
+
+        recurringType = Int16(type)
+        if recurrenceEnd != end { recurrenceEnd = end }
+        if type != 3, recurrenceDay != 0 { recurrenceDay = 0 }
+    }
+
+    /// Whether this is an earlier payment of what `later` is repeating, with `later` on `day`.
+    func isBefore(_ day: Date, inSeriesOf later: Transaction, monthDay: Int = 0) -> Bool {
+        guard let start = self.day, start < day, income == later.income, account == later.account,
+              // One logged while catching up on several never carried the repeat, so it has no interval of its own.
+              recurringCoefficient == 0 || recurringCoefficient == later.recurringCoefficient, isTransfer == later.isTransfer,
+              // Tagging one payment, say with a trip, doesn't take it out of the repeat.
+              noteWithoutTags == later.noteWithoutTags, !noteWithoutTags.isEmpty || amount == later.amount else { return false }
+        // Older versions step from each payment to the next, so days cut short by February stay short: `monthDay` 0.
+        var date = start
+        while let next = Recurrence.date(after: date, type: Int(later.recurringType), every: Int(later.recurringCoefficient), monthDay: monthDay), next > date {
+            if next == day { return true }
+            if next > day { return false }
+            date = next
+        }
+        return false
+    }
+
+    /// The repeat has moved to a later payment, or was stopped. An end date that stays behind on a payment that no
+    /// longer repeats means an older version of Dime moved the repeat, see `DataController.repairRecurrences`.
+    func clearRecurrence() {
+        recurringType = 0
+        if recurrenceEnd != nil { recurrenceEnd = nil }
+        if recurrenceDay != 0 { recurrenceDay = 0 }
+    }
+}
+
+/// The dates of a repeat: every so many days, weeks or months.
+enum Recurrence {
+    static func date(after date: Date, type: Int, every: Int, monthDay: Int, calendar: Calendar = .current) -> Date? {
+        // Records from older app versions can have a coefficient of 0, which would never advance.
+        let interval = max(1, every)
+
+        switch type {
+        case 1:
+            return calendar.date(byAdding: .day, value: interval, to: date)
+        case 2:
+            return calendar.date(byAdding: .day, value: interval * 7, to: date)
+        case 3:
+            guard let next = calendar.date(byAdding: .month, value: interval, to: date) else { return nil }
+            // Every month has a 28th, so only later days can have been cut short.
+            guard monthDay > 28, let days = calendar.range(of: .day, in: .month, for: next)?.count else { return next }
+            return calendar.date(byAdding: .day, value: min(monthDay, days) - calendar.component(.day, from: next), to: next)
+        default:
+            return nil
+        }
+    }
+
+    /// The day of the month to keep to: the stored one while `date` is where it falls that month, otherwise
+    /// `date`'s own, such as after the payment was moved to another day.
+    static func monthDay(of date: Date, stored: Int, calendar: Calendar = .current) -> Int {
+        let own = calendar.component(.day, from: date)
+        guard stored > 28, let days = calendar.range(of: .day, in: .month, for: date)?.count, min(stored, days) == own else { return own }
+        return stored
+    }
+
+    /// The last moment of the day, so every payment dated that day is included.
+    static func end(on day: Date, calendar: Calendar = .current) -> Date {
+        let start = calendar.startOfDay(for: day)
+        return calendar.date(byAdding: DateComponents(day: 1, second: -1), to: start) ?? day
+    }
+
+    /// The payments from `start` to `end`, `start` itself included.
+    static func summary(from start: Date, through end: Date, type: Int, every: Int, monthDay: Int? = nil, calendar: Calendar = .current) -> (count: Int, last: Date) {
+        let start = calendar.startOfDay(for: start)
+        let monthDay = monthDay ?? calendar.component(.day, from: start)
+        var count = 1
+        var last = start
+        while count < 10000, let next = date(after: last, type: type, every: every, monthDay: monthDay, calendar: calendar), next > last, next <= end {
+            count += 1
+            last = next
+        }
+        return (count, last)
+    }
+
+    static func count(after start: Date, through end: Date, type: Int, every: Int, monthDay: Int) -> Int {
+        summary(from: start, through: end, type: type, every: every, monthDay: monthDay).count - 1
     }
 }
 

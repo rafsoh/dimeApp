@@ -620,5 +620,45 @@
 			<string>Его расходы (%lld) станут тратами из цели: они по-прежнему учитываются в Отчёте, но больше не входят в бюджеты. Ничего не удаляется.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld платёж</string>
+			<key>few</key>
+			<string>%lld платежа</string>
+			<key>many</key>
+			<string>%lld платежей</string>
+			<key>other</key>
+			<string>%lld платежа</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>остался %lld</string>
+			<key>few</key>
+			<string>осталось %lld</string>
+			<key>many</key>
+			<string>осталось %lld</string>
+			<key>other</key>
+			<string>осталось %lld</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

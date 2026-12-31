@@ -439,5 +439,33 @@
 			<string>รายจ่าย %lld รายการจะกลายเป็นการใช้จากเป้าหมาย: ยังนับในข้อมูลเชิงลึก แต่ไม่นับในงบประมาณอีก ไม่มีอะไรถูกลบ</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>ชำระ %lld ครั้ง</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>เหลือ %lld ครั้ง</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

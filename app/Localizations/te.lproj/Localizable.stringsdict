@@ -499,5 +499,37 @@
 			<string>దాని %lld ఖర్చులు లక్ష్యం నుండి ఖర్చుగా మారతాయి: విశ్లేషణలో ఇప్పటికీ లెక్కించబడతాయి, కానీ బడ్జెట్‌లలో కాదు. ఏదీ తొలగించబడదు.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld చెల్లింపు</string>
+			<key>other</key>
+			<string>%lld చెల్లింపులు</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld మిగిలింది</string>
+			<key>other</key>
+			<string>%lld మిగిలాయి</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

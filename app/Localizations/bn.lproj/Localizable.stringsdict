@@ -499,5 +499,37 @@
 			<string>এর %lld খরচ লক্ষ্য থেকে খরচ হয়ে যায়: বিশ্লেষণে এখনও গোনা হয়, কিন্তু বাজেটে আর নয়। কিছুই মোছা হয় না।</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lldটি পেমেন্ট</string>
+			<key>other</key>
+			<string>%lldটি পেমেন্ট</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lldটি বাকি</string>
+			<key>other</key>
+			<string>%lldটি বাকি</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

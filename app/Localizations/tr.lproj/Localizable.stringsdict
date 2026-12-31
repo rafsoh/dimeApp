@@ -499,5 +499,37 @@
 			<string>%lld gideri hedeften harcamaya dönüşür: Analiz'de hâlâ sayılır ama artık bütçelerine işlemez. Hiçbir şey silinmez.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld ödeme</string>
+			<key>other</key>
+			<string>%lld ödeme</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld kaldı</string>
+			<key>other</key>
+			<string>%lld kaldı</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

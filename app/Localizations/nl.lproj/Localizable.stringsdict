@@ -500,5 +500,37 @@
 			<string>De %lld uitgaven worden uitgaven uit het doel: ze tellen nog mee in Inzichten, maar niet meer voor je budgetten. Er wordt niets verwijderd.</string>
 		</dict>
 	</dict>
+	<key>%lld payments</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld betaling</string>
+			<key>other</key>
+			<string>%lld betalingen</string>
+		</dict>
+	</dict>
+	<key>%lld left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>nog %lld</string>
+			<key>other</key>
+			<string>nog %lld</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

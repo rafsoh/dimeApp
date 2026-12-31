@@ -177,6 +177,10 @@ struct DateChip: View {
 struct RepeatChip: View {
     @Binding var type: Int
     @Binding var every: Int
+    /// The last moment it can log a payment, or nil when it goes on.
+    @Binding var end: Date?
+    /// The day of the transaction, which is the first payment.
+    let start: Date
     @State private var showsInterval = false
 
     static func name(_ type: Int, every: Int = 1) -> String {
@@ -192,13 +196,15 @@ struct RepeatChip: View {
     }
 
     var body: some View {
-        let isCustom = type != 0 && every > 1
-        MenuChip(label: String(localized: "Repeat"), title: type == 0 ? String(localized: "Repeat") : Self.name(type, every: every),
-                 value: Self.name(type, every: every), isSet: type != 0) {
+        let isCustom = type != 0 && (every > 1 || end != nil)
+        let name = ([Self.name(type, every: every)] + [end.map(Self.day)].compactMap { $0 }).joined(separator: " · ")
+        MenuChip(label: String(localized: "Repeat"), title: type == 0 ? String(localized: "Repeat") : name,
+                 value: name, isSet: type != 0) {
             (0 ... 3).map { value in
                 MenuEntry(title: Self.name(value), isOn: value == type && !isCustom) {
                     type = value
                     every = 1
+                    end = nil
                 }
             } + [
                 .separator,
@@ -209,20 +215,41 @@ struct RepeatChip: View {
             DimeIcon("repeat", size: 16)
         }
         .floatingPanel(isPresented: $showsInterval) {
-            RepeatIntervalPanel(type: isCustom ? type : 2, every: isCustom ? every : 2) { newType, newEvery in
+            RepeatIntervalPanel(type: type != 0 ? type : 2, every: type != 0 ? every : 2, end: type != 0 ? end : nil, start: start) { newType, newEvery, newEnd in
                 type = newType
                 every = newEvery
+                end = newEnd
                 showsInterval = false
             }
         }
     }
+
+    static func day(_ date: Date) -> String { date.formatted(.dateTime.day().month(.abbreviated).year()) }
 }
 
-/// Every 2 to 30 days, weeks or months, the iPhone's range. Nothing changes until Set.
+/// Every how many days, weeks or months, and when it ends.
 private struct RepeatIntervalPanel: View {
     @State var type: Int
     @State var every: Int
-    let onSet: (Int, Int) -> Void
+    @State var end: Date?
+    let start: Date
+    let onSet: (Int, Int, Date?) -> Void
+
+    private var firstDay: Date { Calendar.current.startOfDay(for: start) }
+
+    /// Twelve payments, to start picking from.
+    private var suggestedEnd: Date {
+        let monthDay = Calendar.current.component(.day, from: firstDay)
+        var day = firstDay
+        for _ in 0 ..< 11 { day = Recurrence.date(after: day, type: type, every: every, monthDay: monthDay) ?? day }
+        return Recurrence.end(on: day)
+    }
+
+    private var summary: String {
+        guard let end else { return "" }
+        let payments = Recurrence.summary(from: firstDay, through: end, type: type, every: every)
+        return String(localized: "\(payments.count) payments") + " · " + String(localized: "Last payment") + " " + RepeatChip.day(payments.last)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -230,7 +257,7 @@ private struct RepeatIntervalPanel: View {
                 Text("Repeats every").dmText(.body).foregroundStyle(DM.ink)
                 Spacer(minLength: 12)
                 IconButton(symbol: "minus", help: String(localized: "Decrease interval")) { every -= 1 }
-                    .disabled(every <= 2)
+                    .disabled(every <= 1)
                 Text(verbatim: String(every)).dmText(.body, .medium).monospacedDigit().foregroundStyle(DM.ink)
                     .frame(width: 28)
                     .accessibilityLabel(Text(verbatim: RepeatChip.name(type, every: every)))
@@ -238,7 +265,29 @@ private struct RepeatIntervalPanel: View {
                     .disabled(every >= 30)
             }
             Segmented(options: [(1, "Days"), (2, "Weeks"), (3, "Months")], selection: $type, fills: true)
-            Button { onSet(type, every) } label: { Text("Set").frame(maxWidth: .infinity) }
+            HStack(spacing: 4) {
+                Text("Ends").dmText(.body).foregroundStyle(DM.ink)
+                Spacer(minLength: 12)
+                if let end {
+                    Text(verbatim: RepeatChip.day(end)).dmText(.body, .medium).foregroundStyle(DM.ink)
+                    IconButton(symbol: "xmark", help: String(localized: "repeat-ends-never")) { self.end = nil }
+                } else {
+                    Button("repeat-ends-never") { end = suggestedEnd }
+                        .buttonStyle(SecondaryButtonStyle())
+                        .accessibilityLabel(Text("Ends"))
+                        .accessibilityValue(Text("repeat-ends-never"))
+                }
+            }
+            .frame(minHeight: DM.controlHeight)
+            if let end {
+                // In the panel itself: a second panel would close this one.
+                CalendarPicker(date: end, earliest: firstDay, latest: nil, showsTime: false,
+                               onChange: { self.end = Recurrence.end(on: $0) }, onDone: {})
+                    .padding(.horizontal, -12)
+                Text(verbatim: summary).dmText(.detail).foregroundStyle(DM.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Button { onSet(type, every, end.map { max($0, Recurrence.end(on: firstDay)) }) } label: { Text("Set").frame(maxWidth: .infinity) }
                 .buttonStyle(PrimaryButtonStyle())
                 .keyboardShortcut(.defaultAction)
         }

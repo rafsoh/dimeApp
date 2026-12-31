@@ -179,4 +179,14 @@ class BackupsTest {
     }
 
     private fun createTempDirectory() = kotlin.io.path.createTempDirectory("backups").toFile()
+
+    /** An app from before ends would drop them and go on forever, so it has to refuse the file. */
+    @Test fun anEndNeedsTheNewVersion() {
+        val ends = Repeat(RepeatUnit.Month, 1, until = LocalDate.parse("2026-01-31"), monthDay = 31)
+        val loan = data.transactions[1].copy(repeat = ends)
+        val file = backupOf(data.copy(transactions = listOf(loan)), "SGD", at, zone)
+        assertEquals(6, file.version)
+        val existing = Snapshot(accounts = listOf(DimeDatabase.mainAccount()))
+        assertEquals(ends, restoreRows(BackupJson.decode(BackupJson.encode(file)), existing, "SGD", today, zone).transactions.single().repeat)
+    }
 }

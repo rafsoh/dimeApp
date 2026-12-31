@@ -29,6 +29,7 @@ fun backupOf(data: Snapshot, mainCurrency: String, createdAt: Instant, zone: Zon
     fun accountRef(id: String) = id.takeUnless { it == Account.MAIN_ID }
 
     return BackupFile(
+        version = if (data.transactions.any { it.repeat?.until != null }) BACKUP_REPEAT_ENDS_VERSION else BACKUP_CURRENT_VERSION,
         createdAt = createdAt,
         mainCurrency = mainCurrency,
         categories = data.categories.map {
@@ -42,6 +43,7 @@ fun backupOf(data: Snapshot, mainCurrency: String, createdAt: Instant, zone: Zon
                 income = it.income, onceRecurring = it.fromRepeat,
                 recurringType = it.repeat?.unit?.raw ?: 0, recurringCoefficient = it.repeat?.every ?: 0,
                 categoryRef = it.categoryId, currencyCode = it.currency, accountRef = accountRef(it.accountId), transferId = it.transferId, splitId = it.splitId,
+                recurrenceEnd = it.repeat?.until?.plusDays(1)?.atStartOfDay(zone)?.minusSeconds(1)?.toInstant(), recurrenceDay = it.repeat?.monthDay,
             )
         },
         budgets = data.budgets.filterNot { it.isOverall }.map {
@@ -180,7 +182,8 @@ fun restoreRows(
             transferId = record.transferId,
             splitId = record.splitId,
             repeat = repeatOf(record.recurringType, record.recurringCoefficient)
-                ?.takeIf { Recurrence.next(date.atZone(zone).toLocalDate(), it) > today },
+                ?.copy(until = record.recurrenceEnd?.atZone(zone)?.toLocalDate(), monthDay = record.recurrenceDay?.takeIf { it in 29..31 })
+                ?.takeIf { repeat -> Recurrence.next(date.atZone(zone).toLocalDate(), repeat).let { it != null && it > today } },
             fromRepeat = record.onceRecurring,
         )
     }
