@@ -156,6 +156,34 @@ struct AccountChip: View {
     }
 }
 
+/// The arrow between a transfer's accounts, which turns it around, as on the iPhone.
+struct SwapAccountsButton: View {
+    @Binding var draft: TransactionForm.Draft
+    @State private var isHovered = false
+
+    var body: some View {
+        Button {
+            (draft.accountKey, draft.toAccountKey) = (draft.toAccountKey, draft.accountKey)
+        } label: {
+            Image(systemName: "arrow.forward")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(isHovered ? DM.ink : DM.secondary)
+                .frame(width: 22, height: DM.controlHeight)
+                .background(isHovered ? DM.fillOnCard : .clear, in: RoundedRectangle(cornerRadius: DM.radius, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .disabled(draft.accountKey == draft.toAccountKey)
+        .help(String(localized: "Swap Accounts"))
+        .accessibilityLabel("Swap Accounts")
+        .accessibilityIdentifier("swapAccounts")
+        .clickProbe("swapAccounts")
+        // It takes no more room than the arrow alone did.
+        .padding(.horizontal, -4)
+    }
+}
+
 struct DateChip: View {
     @Binding var date: Date
     @State private var showsCalendar = false

@@ -144,6 +144,109 @@ enum EditorWalk {
         await wait(0.6)
     }
 
+    /// Adds an account in a currency of its own, gives another one and a goal a new currency, and turns a transfer around.
+    static func accounts(model: MacModel, window: NSWindow, folder: String) async {
+        let data = model.data
+        func pick(_ code: String, _ name: String, in sheet: NSWindow) async {
+            await ClickProbe.click("currencyField", "tour, currency of \(name)", sheet) { list != nil }
+            await wait(0.4)
+            guard let panel = list else { return }
+            // Found by typing, as most of the list is out of sight.
+            type(code, in: panel)
+            await wait(0.4)
+            await picture("account-currency-\(name)", folder)
+            await ClickProbe.click("currency-\(code)", "tour, \(code) for \(name)", panel) { list == nil }
+            await wait(0.4)
+        }
+        func answer(_ title: String, in sheet: NSWindow) async {
+            func buttons(_ view: NSView) -> [NSButton] { (view as? NSButton).map { [$0] } ?? view.subviews.flatMap(buttons) }
+            await expect("asks whether to convert") { sheet.attachedSheet != nil }
+            await picture("account-convert", folder)
+            let found = sheet.attachedSheet?.contentView.map(buttons)?.first { $0.title == title }
+            await expect("offers \(title)") { found != nil }
+            found?.performClick(nil)
+            await wait(0.6)
+        }
+
+        (model.logFilters, model.search, model.span, model.offset) = (Filters(), "", .month, 0)
+        model.selectedAccountKey = ""
+        await ClickProbe.go(to: .accounts, model)
+
+        // A new one, from the New menu's first item.
+        let before = Set(data.accounts().map(\.key))
+        await ClickProbe.click("newAccount", "tour, New on Accounts", window) { true }
+        await wait(0.5)
+        press("\u{F701}", 125, in: window)
+        await wait(0.2)
+        press("\r", 36, in: window)
+        if await expect("New Account opens", { window.attachedSheet != nil }), let sheet = window.attachedSheet {
+            await wait(0.6)
+            type("Lisbon card", in: sheet)
+            await picture("account-new", folder)
+            await pick("EUR", "new", in: sheet)
+            press("\r", 36, in: sheet)
+            await expect("a new account keeps the currency and the icon its name suggests") {
+                let new = data.accounts().first { !before.contains($0.key) }
+                return window.attachedSheet == nil && new?.wrappedName == "Lisbon card" && new?.currencyCode == "EUR" && new?.symbol == "creditcard"
+            }
+        }
+        await wait(0.6)
+        if let new = data.accounts().first(where: { !before.contains($0.key) }) { data.deleteAccount(new, fate: .delete) }
+
+        // One with money from before Dime, and a goal: both ask whether to convert it.
+        let rate = model.converter.rate(from: "USD", to: "EUR", on: .now)
+        print("TOUR: USD to EUR \(rate.map { "\($0)" } ?? "has no rate")")
+        for (name, isGoal) in [("Cash", false), ("Japan trip", true)] {
+            guard let account = data.accounts().first(where: { $0.wrappedName == name }) else { continue }
+            let old = (account.currencyCode, account.startingBalance, account.targetAmount)
+            model.selectedAccountKey = account.key
+            await wait(1)
+            await ClickProbe.click("editAccount", "tour, Edit \(name)", window) { window.attachedSheet != nil }
+            guard let sheet = window.attachedSheet else { continue }
+            await wait(0.6)
+            await picture(isGoal ? "goal-edit" : "account-edit", folder)
+            // The icons keep clear of the fields around them.
+            await expect("\(name)'s icons stay above its currency") {
+                guard let last = ClickProbe.place("accountIcon-pawprint"), let field = ClickProbe.place("currencyField") else { return false }
+                return last.minY >= field.maxY
+            }
+            await pick("EUR", isGoal ? "goal" : "account", in: sheet)
+            // The goal's amounts are on show, so it asks at once. An account's aren't, so it asks when it's saved.
+            if isGoal, rate != nil { await answer("Convert to EUR", in: sheet) }
+            await picture(isGoal ? "goal-converted" : "account-picked", folder)
+            press("\r", 36, in: sheet)
+            await wait(0.4)
+            if !isGoal, rate != nil { await answer("Convert to EUR", in: sheet) }
+            await expect("\(name) is in euros, with what it held converted") {
+                window.attachedSheet == nil && account.currencyCode == "EUR"
+                    && abs(account.startingBalance - old.1 * (rate ?? 1)) < 0.01 && abs(account.targetAmount - old.2 * (rate ?? 1)) < 0.01
+            }
+            (account.currencyCode, account.startingBalance, account.targetAmount) = old
+            data.save()
+            model.selectedAccountKey = ""
+            await wait(0.8)
+        }
+
+        // The arrow turns a transfer around.
+        let logged = Set(model.transactions(in: DateInterval(start: .distantPast, end: .distantFuture), now: .distantFuture).map(\.objectID))
+        model.editor = EditorRequest(transfer: true)
+        guard await expect("New Transfer opens", { window.attachedSheet != nil }), let sheet = window.attachedSheet else { return }
+        await wait(0.6)
+        type("12", in: sheet)
+        await picture("transfer-before-swap", folder)
+        await ClickProbe.click("swapAccounts", "tour, swap a transfer's accounts", sheet) { true }
+        await picture("transfer-swapped", folder)
+        press("\r", 36, in: sheet)
+        func added() -> [Transaction] {
+            model.transactions(in: DateInterval(start: .distantPast, end: .distantFuture), now: .distantFuture).filter { !logged.contains($0.objectID) }
+        }
+        await expect("the swapped transfer goes into Main") { window.attachedSheet == nil && added().first?.transferAccounts?.to == .main }
+        await wait(0.6)
+        window.undoManager?.undo()
+        await expect("undo takes the transfer out") { added().isEmpty }
+        await ClickProbe.go(to: .log, model)
+    }
+
     /// Opens the period panel, looks at every kind of period in it, and picks dates on the calendar by clicking and by key.
     static func periods(model: MacModel, window: NSWindow, folder: String) async {
         let calendar = model.calendar

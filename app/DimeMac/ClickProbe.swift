@@ -881,6 +881,7 @@ enum ClickProbe {
         await tourViews(model: model, window: window, folder: folder)
         await EditorWalk.run(model: model, window: window, folder: folder)
         await EditorWalk.tags(model: model, window: window, folder: folder)
+        await EditorWalk.accounts(model: model, window: window, folder: folder)
         await EditorWalk.periods(model: model, window: window, folder: folder)
         await EditorWalk.signs(model: model, window: window, folder: folder)
 
@@ -1244,6 +1245,9 @@ enum ClickProbe {
     }
 
     // MARK: Clicking
+
+    /// Where a control is in its window.
+    static func place(_ name: String) -> NSRect? { marker(name).map { $0.convert($0.bounds, to: nil) } }
 
     private static func marker(_ name: String) -> NSView? {
         // The top row of a list, which may be reached after a row further down was drawn.
