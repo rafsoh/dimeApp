@@ -24,8 +24,12 @@ import sys
 import tempfile
 import threading
 import time
-import tomllib
 import traceback
+
+try:
+    import tomllib
+except ImportError:  # Before Python 3.11, as macOS's own is.
+    tomllib = None
 
 BUNDLE_ID = "com.rafaelsoh.dime"
 GROUP = "group.com.rafaelsoh.dime"
@@ -284,7 +288,9 @@ def setup_files():
     for text in ("{", "[]", '{"mcpServers": []}'):
         check(f"leaves {text} alone", edit(text) == "refused")
     old = 'model = "x"\n\n[mcp_servers.dime]\ncommand = "old"\n[mcp_servers.dime.env]\nA = "1"\n\n[mcp_servers.other]\ncommand = "z"\n'
-    for name, text in (("an older Dime", old), ("an empty one", "")):
+    if not tomllib:
+        print("AGENTS NOT CHECKED: Codex's settings, which needs Python 3.11", flush=True)
+    for name, text in (("an older Dime", old), ("an empty one", "")) if tomllib else ():
         made = tomllib.loads(edit(text, True))
         before = tomllib.loads(text)
         dime = made["mcp_servers"].pop("dime")
