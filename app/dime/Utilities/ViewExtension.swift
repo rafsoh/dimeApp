@@ -739,40 +739,6 @@ struct GlassCapsuleButton: View {
     }
 }
 
-struct GlassCapsuleTag: View {
-    let title: LocalizedStringKey
-    let trailingSystemImage: String
-    let trailingAccessibilityLabel: LocalizedStringKey
-    let trailingAction: () -> Void
-
-    init(_ title: LocalizedStringKey, trailingSystemImage: String = "xmark", trailingAccessibilityLabel: LocalizedStringKey, trailingAction: @escaping () -> Void) {
-        self.title = title
-        self.trailingSystemImage = trailingSystemImage
-        self.trailingAccessibilityLabel = trailingAccessibilityLabel
-        self.trailingAction = trailingAction
-    }
-
-    var body: some View {
-        HStack(spacing: 0) {
-            Text(title)
-                .font(.app(.body, weight: .medium))
-                .foregroundColor(Color.PrimaryText)
-                .lineLimit(1)
-
-            Button(action: trailingAction) {
-                GlassCapsuleGlyph(systemName: trailingSystemImage)
-                    .frame(width: 40, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(trailingAccessibilityLabel)
-        }
-        .padding(.leading, 16)
-        .padding(.trailing, 4)
-        .glassCapsule()
-    }
-}
-
 struct GlassStepperCapsule: View {
     @Environment(\.floatingBarWidth) private var floatingBarWidth
     @Environment(\.layoutDirection) private var layoutDirection

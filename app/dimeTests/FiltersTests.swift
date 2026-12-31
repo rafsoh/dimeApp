@@ -7,6 +7,7 @@
 
 import CoreData
 import XCTest
+@testable import dime
 
 final class FiltersTests: XCTestCase {
     private var context: NSManagedObjectContext!

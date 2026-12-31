@@ -4835,43 +4835,6 @@ struct InsightsCashFlowDetail: View {
 
 // MARK: - Shared
 
-struct FilteredPeriodView: View {
-    @FetchRequest<Transaction> private var transactions: FetchedResults<Transaction>
-    let emptyTitle: LocalizedStringKey
-
-    var body: some View {
-        if transactions.isEmpty {
-            EmptyStateView(systemImage: "calendar", title: emptyTitle)
-                .fillsScrollViewport()
-        } else {
-            ListView(transactions: _transactions)
-                .frame(maxHeight: .infinity)
-        }
-    }
-
-    init(period: InsightsPeriod) {
-        self.init(
-            start: period.start,
-            end: period.queryEnd,
-            emptyTitle: period.type == 1 ? "No logs this week" : (period.type == 2 ? "No logs this month" : (period.type == 3 ? "No logs this year" : "No logs yet"))
-        )
-    }
-
-    init(start: Date, end: Date, emptyTitle: LocalizedStringKey) {
-        self.emptyTitle = emptyTitle
-        let predicate = NSPredicate(
-            format: "%K >= %@ AND %K < %@",
-            #keyPath(Transaction.date), start as CVarArg,
-            #keyPath(Transaction.date), end as CVarArg
-        )
-
-        _transactions = FetchRequest<Transaction>(sortDescriptors: [
-            SortDescriptor(\.day, order: .reverse),
-            SortDescriptor(\.date, order: .reverse)
-        ], predicate: predicate)
-    }
-}
-
 struct DatePeriodBar: View {
     @Binding var selection: ChartTimeFrame
     @Binding var showMenu: Bool
