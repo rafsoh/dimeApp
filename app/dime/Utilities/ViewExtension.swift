@@ -195,14 +195,26 @@ extension View {
         modifier(TabBarClearanceModifier())
     }
 
-    func floatingAboveTabBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
-        modifier(FloatingAboveTabBarModifier(bar: bar()))
+    /// A bar that comes and goes is hidden with `isShown` rather than left out: one put in while the page resizes
+    /// would start from where it ends up, instead of moving with the page's bottom edge.
+    func floatingAboveTabBar<Bar: View>(isShown: Bool = true, @ViewBuilder _ bar: () -> Bar) -> some View {
+        modifier(FloatingAboveTabBarModifier(isShown: isShown, bar: bar()))
+    }
+
+    /// Moves as one, so what's added inside partway through a move joins it rather than waiting at its end.
+    @ViewBuilder func movesAsOne() -> some View {
+        if #available(iOS 17.0, *) {
+            geometryGroup()
+        } else {
+            transformEffect(.identity)
+        }
     }
 }
 
 private struct FloatingAboveTabBarModifier<Bar: View>: ViewModifier {
     private static var gap: CGFloat { 12 }
 
+    let isShown: Bool
     let bar: Bar
 
     @Environment(\.tabBarTop) private var tabBarTop
@@ -218,7 +230,7 @@ private struct FloatingAboveTabBarModifier<Bar: View>: ViewModifier {
     }
 
     private var scrollClearance: CGFloat {
-        guard barHeight > 0 else { return 0 }
+        guard isShown, barHeight > 0 else { return 0 }
         // tabBarClearance already reserves the space below a visible bottom tab bar.
         let safeAreaClearance = tabBarTop == nil ? max(0, distanceToAnchor) : 0
         return barHeight + Self.gap + safeAreaClearance
@@ -251,8 +263,15 @@ private struct FloatingAboveTabBarModifier<Bar: View>: ViewModifier {
                                     .onChange(of: proxy.size.height) { barHeight = $0 }
                             }
                         }
-                        .padding(.bottom, distanceToAnchor + Self.gap)
-                        .animation(.easeOut(duration: 0.25), value: distanceToAnchor)
+                        // Hidden, it waits at the page's very bottom, to rise with it.
+                        .padding(.bottom, (isShown ? distanceToAnchor : 0) + Self.gap)
+                        .movesAsOne()
+                        .opacity(isShown ? 1 : 0)
+                        .allowsHitTesting(isShown)
+                        .accessibilityHidden(!isShown)
+                        // As the page's edge moves, so the two stay together.
+                        .animation(LogFilterMotion.spring, value: distanceToAnchor)
+                        .animation(LogFilterMotion.spring, value: isShown)
                 }
             }
     }
