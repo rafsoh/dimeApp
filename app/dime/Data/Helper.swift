@@ -56,13 +56,9 @@ extension Transaction {
     }
 
     /// The note as a title. Tags are shown apart from it, or not at all where there's no room, so "Ramen #japan" is
-    /// titled like any other ramen. The Mac doesn't show them apart yet, so there they stay in the title.
+    /// titled like any other ramen.
     private var titleNote: String {
-        #if os(macOS)
-        wrappedNote
-        #else
         noteWithoutTags
-        #endif
     }
 
     /// What to call the transaction on screen: its note, or when it has none, "Balance adjustment", the accounts of a
@@ -240,13 +236,9 @@ extension TemplateTransaction {
     }
 
     /// The note as a title. Tags are shown apart from it, or not at all where there's no room, so "Ramen #japan" is
-    /// titled like any other ramen. The Mac doesn't show them apart yet, so there they stay in the title.
+    /// titled like any other ramen.
     private var titleNote: String {
-        #if os(macOS)
-        wrappedNote
-        #else
         NoteTags.removing(from: wrappedNote)
-        #endif
     }
 
     var wrappedEmoji: String {

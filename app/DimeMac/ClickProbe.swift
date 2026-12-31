@@ -296,6 +296,46 @@ enum ClickProbe {
             await expect("Task, undo puts their days back") { expenses.map(\.wrappedDate) == days }
         }
 
+        // A tag: started with its button, picked from the list, then filtered to and searched for.
+        await reset()
+        let untagged = model.logOrder.count
+        model.editor = EditorRequest()
+        await expect("Tag, form opens") { window.attachedSheet != nil }
+        if let sheet = window.attachedSheet {
+            func typed() -> String? { (sheet.firstResponder as? NSTextView)?.string }
+            await expect("Tag, amount is ready to type in") { typed() != nil }
+            await wait(0.4)
+            enter("7", in: sheet)
+            await click("addTag", "Tag, its button types a #", sheet) { typed() == "#" }
+            await wait(0.5)
+            enter("probetrip", in: sheet)
+            await expect("Tag, the rest of its name goes after it") { typed() == "#probetrip" }
+            await expect("Tag, a new one is offered") { shown("suggestion").count == 1 }
+            if let list = shown("suggestion").first?.window {
+                await click("suggestion", "Tag, a click adds it", list) { typed() == "#probetrip " && !shown("suggestion").contains { $0.window?.isVisible == true } }
+            }
+            await wait(0.4)
+            enter("Probe tagged", in: sheet)
+            await expect("Tag, typing goes on after it") { typed() == "#probetrip Probe tagged" }
+            enter("\r", in: sheet, code: 36)
+        }
+        func tagged() -> Transaction? { named("#probetrip Probe tagged") }
+        await expect("Tag, added and in sight") { window.attachedSheet == nil && isSeen(tagged()) }
+        await expect("Tag, its title leaves it out") { tagged().map(model.title) == "Probe tagged" && model.tags.first?.key == "probetrip" }
+        await click("filter", "Tag, the filter panel lists it", window) { !shown("filterTag").isEmpty }
+        await wait(0.4)
+        if let panel = shown("filterTag").first?.window {
+            await click("filterTag", "Tag, filtering to it", panel) { model.logFilters.tags == ["probetrip"] && model.logOrder == [tagged()?.objectID].compactMap { $0 } }
+        }
+        FloatingPanel.closeCurrent()
+        await wait(0.4)
+        await click("removeFilter", "Tag, its chip's cross shows everything again", window) { model.logFilters.isEmpty && model.logOrder.count == untagged + 1 }
+        model.search = "#probet"
+        await expect("Tag, a search with # finds it") { model.logOrder == [tagged()?.objectID].compactMap { $0 } }
+        model.search = ""
+        if let made = tagged() { data.deleteTransaction(made) }
+        await wait(0.4)
+
         // Stacking filters, each with real clicks in the panel.
         await reset()
         let everything = model.logOrder.count
@@ -535,6 +575,22 @@ enum ClickProbe {
         await wait(0.8)
         await click("budgetLog", "Journey, a budget's transactions show in the Log", window) { model.page == .log && model.logFilters.categories.count == 1 }
         await click("goBack", "Journey, back to the plan", window) { model.page == .plan }
+
+        // Budgets in another order, and an earlier month of the overall one.
+        await reset(.plan)
+        func budgets() -> [NSManagedObjectID] { PlanContent(model: model).budgets.map(\.id) }
+        let order = budgets()
+        if order.count > 1, let row = marker("planRow") {
+            await drag(row, by: row.bounds.height, window)
+            await expect("Journey, a budget is dragged below the next") { budgets() == [order[1], order[0]] + order.dropFirst(2) }
+            if let row = marker("planRow") { await drag(row, by: row.bounds.height, window) }
+            await expect("Journey, and back") { budgets() == order }
+            await expect("Journey, dragging doesn't open it") { marker("planOpen") == nil }
+        }
+        await click("overallHistory", "Journey, the overall budget's history opens", window) { marker("overallOpen") != nil }
+        await wait(0.4)
+        await click("budgetPeriod", "Journey, an earlier period shows in the Log", window) { model.page == .log && model.span == .month && model.offset == -1 && !model.logOrder.isEmpty }
+        await click("goBack", "Journey, back to the plan again", window) { model.page == .plan }
 
         // The menu's pages bring a minimised window back.
         await reset()
@@ -779,6 +835,9 @@ enum ClickProbe {
         await shot("plan-hover")
         await rapidly("planRow", "Plan", [0, 2, 1, 3, 0], window)
         await shot("plan-open")
+        await click("overallHistory", "tour, the overall budget's history", window) { marker("overallOpen") != nil }
+        await shot("plan-overall-open")
+        await click("overallHistory", "tour, and closes", window) { marker("overallOpen") == nil }
 
         await go(to: .accounts, model)
         // The month before this one.
@@ -821,6 +880,7 @@ enum ClickProbe {
         window.setContentSize(NSSize(width: 1280, height: 800))
         await tourViews(model: model, window: window, folder: folder)
         await EditorWalk.run(model: model, window: window, folder: folder)
+        await EditorWalk.tags(model: model, window: window, folder: folder)
         await EditorWalk.periods(model: model, window: window, folder: folder)
         await EditorWalk.signs(model: model, window: window, folder: folder)
 
@@ -952,7 +1012,11 @@ enum ClickProbe {
 
         await go(to: .accounts, model)
         await clickToOpen("newAccount", "\(name), Accounts New", window)
-        model.selectedAccountKey = ""
+        // One left open by an earlier check closes first, which can scroll the page back under the pointer.
+        if !model.selectedAccountKey.isEmpty {
+            model.selectedAccountKey = ""
+            await wait(0.6)
+        }
         await click("accountRow", "\(name), Accounts row", window) { !model.selectedAccountKey.isEmpty }
         model.selectedAccountKey = ""
         await click("goBack", "\(name), back", window) { model.page == .plan }

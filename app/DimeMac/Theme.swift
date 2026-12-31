@@ -44,6 +44,8 @@ enum DM {
     static let tertiary = Color(light: 0xA5A5AA, dark: 0x6C6C72)
     /// Green for text: darker in light mode so it stays readable (4.5:1) on white.
     static let incomeText = Color(light: 0x0E8A56, dark: 0x34D18E)
+    /// Every tag, wherever it's shown: the iPhone's blue, which isn't taken for a category.
+    static let tagText = Color(light: 0x0060DF, dark: 0x5AADFF)
     static let over = Color(light: 0xD7322B, dark: 0xFF6B5E)
 
     // Data

@@ -2,16 +2,17 @@
 //  NameSuggestions.swift
 //  DimeMac
 //
-//  Past transactions that match the name being typed in New Transaction, as the iPhone shows above its keypad: the
-//  same matches, behind the same setting. Picking one fills in its name, and its amount and category when those are
-//  still empty. The list hangs under the field in its own window, so nothing in the sheet moves.
+//  What the iPhone shows above its keypad while a name is typed. Tags that start like the word being typed, or all of
+//  them after a #, and a new one when there's none like it. In New Transaction also past transactions that match,
+//  behind the same setting: picking one fills in its name, and its amount and category when those are still empty,
+//  and keeps the tags already typed. The list hangs under the field in its own window, so nothing in the sheet moves.
 //
 
 import CoreData
 import SwiftUI
 
 extension View {
-    /// Suggests past names under a new transaction's name field while `isActive`, the field having the keyboard.
+    /// Suggests tags and past names under a transaction's name field while `isActive`, the field having the keyboard.
     func nameSuggestions(for form: TransactionForm, isActive: Bool) -> some View {
         modifier(NameSuggestionsModifier(form: form, isActive: isActive))
     }
@@ -21,6 +22,35 @@ enum NameSuggestions {
     /// The iPhone's setting, off until it's turned on.
     static let key = "showTransactionRecommendations"
     static let limit = 6
+    /// Fewer when they only start like an ordinary word, so past names keep most of the list.
+    static let tagLimit = 3
+}
+
+private enum NameSuggestionRow: Identifiable, Equatable {
+    case tag(NoteTag, isNew: Bool)
+    case past(NameSuggestion)
+
+    var id: AnyHashable {
+        switch self {
+        case let .tag(tag, _): return tag.label
+        case let .past(past): return past.id
+        }
+    }
+
+    /// For VoiceOver, as an arrow key gets to it.
+    var spoken: String {
+        switch self {
+        case let .tag(tag, isNew): return "\(isNew ? String(localized: "New tag") : String(localized: "Tag")), \(tag.name)"
+        case let .past(past): return "\(past.name), \(MoneyText.string(past.amount, currencyCode: past.currency))"
+        }
+    }
+
+    var identifier: String {
+        switch self {
+        case let .tag(tag, _): return "suggestion-\(tag.label)"
+        case let .past(past): return "suggestion-\(past.name)"
+        }
+    }
 }
 
 private struct NameSuggestion: Identifiable, Equatable {
@@ -34,14 +64,14 @@ private struct NameSuggestion: Identifiable, Equatable {
 
 @MainActor
 private final class NameSuggestionList: ObservableObject {
-    @Published var rows: [NameSuggestion] = []
+    @Published var rows: [NameSuggestionRow] = []
     /// Moved to by the arrow keys. The pointer has a hover of its own: it may be resting where the list opens, and
     /// Return has to save what was typed.
-    @Published var highlighted: NSManagedObjectID?
-    var onPick: (NameSuggestion) -> Void = { _ in }
+    @Published var highlighted: AnyHashable?
+    var onPick: (NameSuggestionRow) -> Void = { _ in }
     private var panel: FloatingPanel?
 
-    func show(_ rows: [NameSuggestion], under anchor: NSView) {
+    func show(_ rows: [NameSuggestionRow], under anchor: NSView) {
         guard !rows.isEmpty else { return close() }
         if !rows.contains(where: { $0.id == highlighted }) { highlighted = nil }
         self.rows = rows
@@ -85,7 +115,7 @@ private final class NameSuggestionList: ObservableObject {
         let row = rows[min((current ?? -1) + step, rows.count - 1)]
         highlighted = row.id
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
-            .announcement: "\(row.name), \(MoneyText.string(row.amount, currencyCode: row.currency))",
+            .announcement: row.spoken,
             .priority: NSAccessibilityPriorityLevel.high.rawValue,
         ])
     }
@@ -95,6 +125,7 @@ private struct NameSuggestionsModifier: ViewModifier {
     @ObservedObject var form: TransactionForm
     let isActive: Bool
     @EnvironmentObject private var data: DataController
+    @EnvironmentObject private var model: MacModel
     @AppStorage(NameSuggestions.key, store: dimeDefaults) private var isOn = false
     @StateObject private var list = NameSuggestionList()
     @State private var anchor: NSView?
@@ -105,55 +136,93 @@ private struct NameSuggestionsModifier: ViewModifier {
         content
             .background(MenuAnchor(view: $anchor))
             .onChange(of: form.draft.name) { update() }
-            .onChange(of: isActive) { _, active in if !active { list.close() } }
+            .onChange(of: isActive) { _, active in
+                if !active {
+                    list.close()
+                } else if ["#", "＃"].contains(NoteTags.lastWord(of: form.draft.name)) {
+                    // From the Tag button, which types it before the field has the keyboard.
+                    update()
+                }
+            }
             .onDisappear { list.close() }
     }
 
     private func update() {
         let name = form.draft.name
-        let query = name.trimmingCharacters(in: .whitespaces)
-        guard isOn, isActive, let anchor, form.editingID == nil, form.draft.kind != .transfer, !query.isEmpty, name != picked else {
-            return list.close()
-        }
+        guard isActive, let anchor, name != picked else { return list.close() }
         picked = nil
-        let category = form.categories.first { $0.objectID == form.draft.categoryID }
-        let rows = data.getSuggestedNotes(searchQuery: query, category: category, income: form.draft.kind == .income)
-            .prefix(NameSuggestions.limit)
-            .map { transaction in
-                NameSuggestion(id: transaction.objectID, name: transaction.noteWithoutTags, amount: transaction.wrappedAmount,
-                               currency: (transaction.currencyCode ?? CurrencyConverter.currentMainCurrency()).uppercased(),
-                               categoryID: transaction.category?.objectID, emoji: transaction.category?.wrappedEmoji)
-            }
         list.onPick = pick
-        list.show(Array(rows), under: anchor)
+        list.show(tags(for: name) + past(for: name), under: anchor)
     }
 
-    private func pick(_ row: NameSuggestion) {
-        picked = row.name
-        list.close()
-        form.draft.name = row.name
-        if form.draft.amountText.isEmpty {
-            form.pickCurrency(row.currency)
-            form.draft.amountText = AmountInput.sanitized(AmountInput.text(for: row.amount, currencyCode: row.currency))
+    private func tags(for name: String) -> [NameSuggestionRow] {
+        let word = NoteTags.lastWord(of: name)
+        guard !word.isEmpty else { return [] }
+        let offer = NoteTags.offer(for: name, from: model.tags)
+        // One typed in full has nothing left to pick.
+        let known = offer.tags.filter { !offer.applied.contains($0) }
+            .prefix(NoteTags.startsTag(word) ? NameSuggestions.limit : NameSuggestions.tagLimit)
+            .map { NameSuggestionRow.tag($0, isNew: false) }
+        guard let new = offer.new, !new.name.isEmpty else { return known }
+        return known + [.tag(new, isNew: true)]
+    }
+
+    private func past(for name: String) -> [NameSuggestionRow] {
+        let query = NoteTags.removing(from: name).trimmingCharacters(in: .whitespaces)
+        guard isOn, form.editingID == nil, form.draft.kind != .transfer, !query.isEmpty, !NoteTags.startsTag(NoteTags.lastWord(of: name)) else { return [] }
+        let category = form.categories.first { $0.objectID == form.draft.categoryID }
+        return data.getSuggestedNotes(searchQuery: query, category: category, income: form.draft.kind == .income)
+            .prefix(NameSuggestions.limit)
+            .map { transaction in
+                .past(NameSuggestion(id: transaction.objectID, name: transaction.noteWithoutTags, amount: transaction.wrappedAmount,
+                                     currency: (transaction.currencyCode ?? CurrencyConverter.currentMainCurrency()).uppercased(),
+                                     categoryID: transaction.category?.objectID, emoji: transaction.category?.wrappedEmoji))
+            }
+    }
+
+    private func pick(_ row: NameSuggestionRow) {
+        let typed = form.draft.name
+        let name: String
+        switch row {
+        case let .tag(tag, _): name = NoteTags.adding(tag, to: typed)
+        // Its own tags don't come along: last year's trip isn't this one.
+        case let .past(past): name = ([past.name] + NoteTags.tags(in: typed).map(\.label)).joined(separator: " ")
         }
-        if form.draft.categoryID == nil { form.draft.categoryID = row.categoryID }
+        picked = name
+        list.close()
+        form.draft.name = name
+        FieldEditor.settle { isActive }
+        guard case let .past(past) = row else { return }
+        if form.draft.amountText.isEmpty {
+            form.pickCurrency(past.currency)
+            form.draft.amountText = AmountInput.sanitized(AmountInput.text(for: past.amount, currencyCode: past.currency))
+        }
+        if form.draft.categoryID == nil { form.draft.categoryID = past.categoryID }
     }
 }
 
 private struct NameSuggestionRows: View {
     @ObservedObject var list: NameSuggestionList
-    @State private var hovered: NSManagedObjectID?
+    @State private var hovered: AnyHashable?
 
     var body: some View {
         VStack(spacing: 0) {
             ForEach(list.rows) { row in
                 Button { list.onPick(row) } label: {
                     HStack(spacing: 8) {
-                        if let emoji = row.emoji { EmojiGlyph(emoji: emoji) } else { DimeIcon("tag").foregroundStyle(DM.secondary) }
-                        Text(verbatim: row.name).dmText(.body).foregroundStyle(DM.ink).lineLimit(1)
-                        Spacer(minLength: 12)
-                        Text(verbatim: MoneyText.string(row.amount, currencyCode: row.currency))
-                            .dmText(.body).foregroundStyle(DM.secondary).monospacedDigit().fixedSize()
+                        switch row {
+                        case let .tag(tag, isNew):
+                            DimeIcon("number").foregroundStyle(DM.tagText)
+                            Text(verbatim: tag.name).dmText(.body, .medium).foregroundStyle(DM.tagText).lineLimit(1)
+                            Spacer(minLength: 12)
+                            if isNew { Text("New tag").dmText(.body).foregroundStyle(DM.secondary).fixedSize() }
+                        case let .past(past):
+                            if let emoji = past.emoji { EmojiGlyph(emoji: emoji) } else { DimeIcon("tag").foregroundStyle(DM.secondary) }
+                            Text(verbatim: past.name).dmText(.body).foregroundStyle(DM.ink).lineLimit(1)
+                            Spacer(minLength: 12)
+                            Text(verbatim: MoneyText.string(past.amount, currencyCode: past.currency))
+                                .dmText(.body).foregroundStyle(DM.secondary).monospacedDigit().fixedSize()
+                        }
                     }
                     .padding(.horizontal, DMFloating.textInset - DMFloating.inset)
                     .frame(height: DMFloating.rowHeight)
@@ -165,7 +234,8 @@ private struct NameSuggestionRows: View {
                 .onHover { inside in
                     if inside { hovered = row.id } else if hovered == row.id { hovered = nil }
                 }
-                .accessibilityIdentifier("suggestion-\(row.name)")
+                .accessibilityIdentifier(row.identifier)
+                .clickProbe("suggestion")
             }
         }
         .padding(DMFloating.inset)

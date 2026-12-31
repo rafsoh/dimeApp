@@ -20,6 +20,8 @@ struct SavedView: Codable, Equatable, Identifiable {
     /// AccountChoice keys.
     var accounts: [String] = []
     var categories: [CategoryReference] = []
+    /// NoteTag keys. Nil for none, as in a view saved before there were tags.
+    var tags: [String]?
     var minimum: Double?
     var maximum: Double?
     var weekdays: [Int] = []

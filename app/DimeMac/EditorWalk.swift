@@ -95,6 +95,55 @@ enum EditorWalk {
         await wait(0.6)
     }
 
+    /// Pictures of tags: in the Log, wide and narrow, in an open row, suggested, in the filter panel and filtered to.
+    static func tags(model: MacModel, window: NSWindow, folder: String) async {
+        let all = model.transactions(in: DateInterval(start: .distantPast, end: .distantFuture), now: .distantFuture)
+        var before: [(Transaction, String?)] = []
+        for (name, tags) in [("Thai with Mia", "#japan2027"), ("Taxi home", "#japan2027 #work"), ("Ramen", "#japan2027"), ("Cinema", "#date-night")] {
+            guard let found = all.first(where: { $0.wrappedNote == name }) else { continue }
+            before.append((found, found.note))
+            found.note = name + " " + tags
+        }
+        model.data.save()
+        defer {
+            for (transaction, note) in before { transaction.note = note }
+            model.data.save()
+            window.setContentSize(NSSize(width: 1280, height: 800))
+        }
+        (model.logFilters, model.insightsFilters, model.search, model.span, model.offset) = (Filters(), Filters(), "", .month, 0)
+        // All of it on the screen, or the filter panel is moved to fit.
+        window.setContentSize(NSSize(width: 1000, height: 640))
+        if let area = window.screen?.visibleFrame { window.setFrameTopLeftPoint(NSPoint(x: area.minX, y: area.maxY)) }
+        await ClickProbe.go(to: .log, model)
+        await picture("tags-log", folder)
+        await ClickProbe.click("logRow", "tour, a tagged row opens", window, times: 2) { model.selectedID != nil }
+        await picture("tags-row-open", folder)
+        model.closeOpenRow?()
+        model.select(nil)
+
+        await ClickProbe.click("filter", "tour, filters with tags", window) { list != nil }
+        await picture("tags-filter-panel", folder)
+        FloatingPanel.closeCurrent()
+        model.logFilters.tags = ["japan2027"]
+        await picture("tags-filtered", folder)
+        model.logFilters.tags = ["japan2027", "date-night"]
+        await picture("tags-filtered-two", folder)
+        model.logFilters = Filters()
+        window.setContentSize(NSSize(width: 700, height: 640))
+        await picture("tags-narrow", folder)
+
+        model.editor = EditorRequest()
+        guard await expect("New Transaction opens for a tag", { window.attachedSheet != nil }), let sheet = window.attachedSheet else { return }
+        await wait(0.6)
+        await ClickProbe.click("addTag", "tour, every tag after a #", sheet) { list != nil }
+        await picture("tags-suggested", folder)
+        type("kyoto", in: sheet)
+        await picture("tags-new", folder)
+        FloatingPanel.closeCurrent()
+        model.editor = nil
+        await wait(0.6)
+    }
+
     /// Opens the period panel, looks at every kind of period in it, and picks dates on the calendar by clicking and by key.
     static func periods(model: MacModel, window: NSWindow, folder: String) async {
         let calendar = model.calendar

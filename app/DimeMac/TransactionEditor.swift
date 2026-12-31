@@ -65,6 +65,20 @@ struct TransactionEditor: View {
                 .focused($focus, equals: .name)
                 .nameSuggestions(for: form, isActive: focus == .name)
                 .accessibilityIdentifier("name")
+                // Beside the field: with the chips below it, they'd need a second line.
+                .padding(.trailing, DM.controlHeight)
+                .overlay(alignment: .trailing) {
+                    IconButton(symbol: "number", help: String(localized: "Add a tag")) {
+                        form.startTag()
+                        focus = .name
+                        // The field selects all its text when it gets the keyboard, and the next key would replace it.
+                        FieldEditor.settle { focus == .name }
+                    }
+                    .accessibilityIdentifier("addTag")
+                    .clickProbe("addTag")
+                    // Its icon, not its hover fill, ends where the buttons below do.
+                    .padding(.trailing, -(DM.controlHeight - 16) / 2)
+                }
                 .padding(.top, 4)
 
             ViewThatFits(in: .horizontal) {

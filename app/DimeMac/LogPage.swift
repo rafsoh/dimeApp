@@ -841,7 +841,7 @@ private struct UpcomingRow: View {
     var body: some View {
         let transaction = item.transaction
         HStack(spacing: LogColumns.gap) {
-            LogName(transaction: transaction, showsCategory: false)
+            LogName(transaction: transaction, showsCategory: false, isUpcoming: true)
             columns.trailing(
                 category: Text(verbatim: transaction.isTransfer ? String(localized: "Transfer") : transaction.wrappedCategoryName),
                 account: Text(verbatim: model.accountLabel(transaction)),
@@ -864,11 +864,12 @@ private struct UpcomingRow: View {
 
 // MARK: - Rows
 
-/// A transaction's tile and name, and whether it repeats.
+/// A transaction's tile, name and tags, and whether it repeats.
 private struct LogName: View {
     @ObservedObject var transaction: Transaction
     /// Beside the name when there's no column for it.
     let showsCategory: Bool
+    var isUpcoming = false
     /// A tick in place of the picture: on for a selected row, off to say a click there would select it.
     var tick: Bool?
     @EnvironmentObject private var model: MacModel
@@ -882,6 +883,12 @@ private struct LogName: View {
             Text(verbatim: model.title(transaction)).dmText(.body, .medium).layoutPriority(1).help(model.title(transaction))
             if transaction.recurringType > 0 {
                 DimeIcon("repeat", size: 12).foregroundStyle(DM.tertiary)
+            }
+            if NoteTags.mayHaveTags(transaction.wrappedNote) {
+                let tags = model.shownTags(of: transaction).map(\.label).joined(separator: " ")
+                if !tags.isEmpty {
+                    Text(verbatim: tags).dmText(.detail, .medium).foregroundStyle(DM.tagText.opacity(isUpcoming ? 0.6 : 1)).help(tags)
+                }
             }
             if showsCategory, !transaction.isTransfer {
                 Text(verbatim: transaction.wrappedCategoryName).dmText(.detail).foregroundStyle(DM.secondary)
@@ -903,6 +910,14 @@ struct SelectionTick: View {
             .overlay { DimeIcon("checkmark", size: size * 0.6).foregroundStyle(DM.inkReversed).opacity(isOn ? 1 : 0) }
             .frame(width: size, height: size)
             .accessibilityHidden(true)
+    }
+}
+
+private extension MacModel {
+    /// The tags to show beside a name: in a list of one tag, only the others.
+    func shownTags(of transaction: Transaction) -> [NoteTag] {
+        let only = logFilters.tags.count == 1 ? logFilters.tags.first : nil
+        return transaction.tags.filter { $0.key != only }
     }
 }
 
@@ -1039,7 +1054,8 @@ private struct LogRow: View {
                                       sign: transaction.income || transaction.isTransfer ? .none : .expense)
         let kind = transaction.isTransfer ? String(localized: "Transfer") : (transaction.income ? String(localized: "Income") : transaction.wrappedCategoryName)
         let time = transaction.wrappedDate.formatted(date: .omitted, time: .shortened)
-        return [model.title(transaction), amount, kind, model.accountLabel(transaction), time].joined(separator: ", ")
+        return [model.title(transaction), amount, kind, model.accountLabel(transaction), time]
+            .joined(separator: ", ") + model.shownTags(of: transaction).map { ", " + $0.label }.joined()
     }
 }
 
@@ -1097,6 +1113,7 @@ private struct OpenTransactionRow: View {
                     .lineSpacing(0)
                     .dmText(.body, weight)
                     .focused($focus, equals: .name)
+                    .nameSuggestions(for: form, isActive: focus == .name)
                     .accessibilityLabel("Name")
                     .accessibilityIdentifier("name")
                 amount
@@ -1243,6 +1260,11 @@ private struct OpenTransactionRow: View {
     @ViewBuilder private var momentChips: some View {
         DateChip(date: $form.draft.date)
         RepeatChip(type: $form.draft.repeatType, every: $form.draft.repeatEvery, end: $form.draft.repeatEnd, start: form.draft.date)
+        TagChip(form: form) {
+            focus = .name
+            // The field selects all its text when it gets the keyboard, and the next key would replace it.
+            FieldEditor.settle { focus == .name }
+        }
     }
 
     @ViewBuilder private var conversion: some View {
