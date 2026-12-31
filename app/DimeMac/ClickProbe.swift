@@ -314,6 +314,8 @@ enum ClickProbe {
             if let list = shown("suggestion").first?.window {
                 await click("suggestion", "Tag, a click adds it", list) { typed() == "#probetrip " && !shown("suggestion").contains { $0.window?.isVisible == true } }
             }
+            say("PROBE: after the click the field has \"\(typed() ?? "no keyboard")\", \(shown("suggestion").filter { $0.window?.isVisible == true }.count) suggestions in sight, key window is the sheet: \(NSApp.keyWindow === sheet)")
+            say("PROBE: macOS \(ProcessInfo.processInfo.operatingSystemVersionString), inline predictions \((sheet.firstResponder as? NSTextView).map { "\($0.inlinePredictionType.rawValue), corrects spelling \($0.isAutomaticSpellingCorrectionEnabled)" } ?? "unknown")")
             await wait(0.4)
             enter("Probe tagged", in: sheet)
             await expect("Tag, typing goes on after it") { typed() == "#probetrip Probe tagged" }
@@ -1245,6 +1247,19 @@ enum ClickProbe {
     }
 
     // MARK: Clicking
+
+    /// Says what a picked suggestion did to the field, and whether the text on screen followed.
+    static func notePick(from old: String, to new: String, now draft: @escaping () -> String) {
+        guard isRequested else { return }
+        say("PICK: \"\(old)\" to \"\(new)\"")
+        for delay in [0.05, 0.5] {
+            Task { @MainActor in
+                await wait(delay)
+                let editor = NSApp.keyWindow?.firstResponder as? NSTextView
+                say("PICK: after \(delay) s the form has \"\(draft())\", the field \"\(editor?.string ?? "no keyboard")\", cursor \(editor.map { "\($0.selectedRange())" } ?? "none")")
+            }
+        }
+    }
 
     /// Where a control is in its window.
     static func place(_ name: String) -> NSRect? { marker(name).map { $0.convert($0.bounds, to: nil) } }

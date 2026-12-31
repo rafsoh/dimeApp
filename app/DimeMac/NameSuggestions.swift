@@ -191,6 +191,9 @@ private struct NameSuggestionsModifier: ViewModifier {
         picked = name
         list.close()
         form.draft.name = name
+        #if DEBUG
+        ClickProbe.notePick(from: typed, to: name) { form.draft.name }
+        #endif
         FieldEditor.settle { isActive }
         guard case let .past(past) = row else { return }
         if form.draft.amountText.isEmpty {
