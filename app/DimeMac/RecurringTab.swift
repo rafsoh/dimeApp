@@ -146,7 +146,7 @@ struct RecurringTab<Control: View>: View {
                     HStack(spacing: Self.gap) {
                         ForEach(Array(week.enumerated()), id: \.offset) { _, day in
                             if let day {
-                                RecurringDayCell(day: day, label: RecurringCalendar.label(day, in: section, calendar: model.calendar), height: height, width: cell,
+                                RecurringDayCell(day: day, height: height, width: cell,
                                                  rows: isWeek ? 5 : 3, fadesPaid: calendar.isCurrent, isPicked: picked == day.date) {
                                     picked = picked == day.date ? nil : day.date
                                 } onClose: {
@@ -233,7 +233,6 @@ struct RecurringTab<Control: View>: View {
 
 private struct RecurringDayCell: View {
     let day: RecurringCalendar.Day
-    let label: String
     let height: CGFloat
     let width: CGFloat
     /// How many charges have room for their names.
@@ -263,7 +262,7 @@ private struct RecurringDayCell: View {
         let shape = RoundedRectangle(cornerRadius: DM.radius, style: .continuous)
         let face = VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 4) {
-                Text(verbatim: label).dmText(.detail, day.payments.isEmpty ? .medium : .semibold)
+                Text(verbatim: day.number).dmText(.detail, day.payments.isEmpty ? .medium : .semibold)
                     .foregroundStyle(day.payments.isEmpty && !day.isToday ? DM.secondary : ink)
                 Spacer(minLength: 0)
                 if day.payments.count > 1, day.hasAmount, isWide {
@@ -451,7 +450,7 @@ private struct RecurringMonthButton: View {
                 HStack(spacing: 4) {
                     Text(verbatim: section.name.formatted(.dateTime.month(.abbreviated)).sentenceCased).dmText(.body, .medium).foregroundStyle(DM.ink)
                     Spacer(minLength: 0)
-                    Text(verbatim: section.total > 0 ? MoneyText.string(section.total, currencyCode: model.mainCurrency, showCents: false) : "–")
+                    Text(verbatim: section.lacksAmount ? "–" : MoneyText.string(section.total, currencyCode: model.mainCurrency, showCents: false))
                         .dmText(.detail).foregroundStyle(DM.secondary)
                 }
                 .lineLimit(1)

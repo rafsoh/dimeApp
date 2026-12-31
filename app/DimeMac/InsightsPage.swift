@@ -526,8 +526,6 @@ struct InsightsContent {
     /// Nothing has ever been logged.
     let isFirstRun: Bool
     let patterns: InsightsPatterns
-    /// What was spent on things that repeat.
-    let repeating: Double
     /// "December 2026", and the same for the period before.
     let periodName: String
     let previousPeriodName: String
@@ -632,7 +630,6 @@ struct InsightsContent {
         } isRecurring: {
             transactions[$0.index].onceRecurring
         }
-        repeating = figures.columns.flatMap(\.entries).filter { !$0.isIncome && transactions[$0.index].onceRecurring }.reduce(0) { $0 + $1.amount }
         periodName = model.periodLabel(periods[6])
         previousPeriodName = model.periodLabel(periods[5])
         // An account's key is never a category's id, so both go in one table.

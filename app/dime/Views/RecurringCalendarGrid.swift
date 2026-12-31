@@ -17,7 +17,6 @@ private enum RecurringTile {
 /// One day: what's due on it in its category's colour, or its number alone.
 struct RecurringDayTile: View {
     let day: RecurringCalendar.Day
-    let label: String
     /// What's been paid in a period in progress steps back behind what hasn't.
     var fadesPaid = false
     /// Tinted Home Screens draw by opacity, so a solid tile would hide what's on it.
@@ -54,7 +53,7 @@ struct RecurringDayTile: View {
             .overlay {
                 if let first = day.payments.first {
                     VStack(spacing: side * 0.02) {
-                        Text(verbatim: label)
+                        Text(verbatim: day.number)
                             .font(.app(size: side * 0.24, weight: .bold))
                             .foregroundColor(ink)
                             .lineLimit(1)
@@ -64,8 +63,8 @@ struct RecurringDayTile: View {
                     }
                     .padding(.horizontal, side * 0.06)
                 } else {
-                    Text(verbatim: label)
-                        .font(.app(size: side * (label.count > 2 ? 0.24 : 0.3), weight: .semibold))
+                    Text(verbatim: day.number)
+                        .font(.app(size: side * 0.3, weight: .semibold))
                         .foregroundColor(isToday ? ink : Color.SubtitleText)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
