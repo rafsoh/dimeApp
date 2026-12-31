@@ -323,7 +323,7 @@ struct LogSplitView<Log: View>: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        ZStack(alignment: .bottom) {
             HStack(spacing: 0) {
                 log
                     .environmentObject(filters)
@@ -331,6 +331,7 @@ struct LogSplitView<Log: View>: View {
                     // The Log already counts on its side page being there.
                     .transformEnvironment(\.largeScreen) { if showsFiltersBeside, !showsDetails { $0.contentWidth -= paneWidth ?? 0 } }
                     .transformEnvironment(\.windowSafeAreaBottom) { if showsFiltersBelow { $0 = nil } }
+                    .transformEnvironment(\.tabBarTop) { if showsFiltersBelow { $0 = nil } }
                     // With the page beside it, the log doesn't reach the window's trailing edge, so the Duo's side bar
                     // there mustn't inset it.
                     .ignoresSafeArea(.container, edges: showsPane ? .trailing : [])
@@ -357,6 +358,7 @@ struct LogSplitView<Log: View>: View {
                         .frame(width: paneWidth)
                 }
             }
+            .modifier(LogRaise(height: showsFiltersBelow ? filtersHeight + LogFilterGap.size : 0))
 
             if showsFiltersBelow {
                 VStack(spacing: 0) {
@@ -399,6 +401,23 @@ struct LogSplitView<Log: View>: View {
         #if DEBUG
         .modifier(SelectNewestForScreenshots(newest: showsDetails ? anyTransaction.first : nil))
         #endif
+    }
+}
+
+/// Makes room below the log for its filters. The log is laid out again at every step of the way, rather than once at
+/// the end: SwiftUI moves what's drawn, but puts anything new straight where it ends up, as it did the date bar.
+private struct LogRaise: ViewModifier, Animatable {
+    var height: CGFloat
+
+    var animatableData: CGFloat {
+        get { height }
+        set { height = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.isRaised, height > 0.5)
+            .padding(.bottom, max(0, height))
     }
 }
 

@@ -138,7 +138,17 @@ private struct FloatingBarClearanceKey: EnvironmentKey {
     static let defaultValue: CGFloat = 0
 }
 
+private struct IsRaisedKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
+    /// Whether the page's bottom edge is up from the screen's, with something below it.
+    var isRaised: Bool {
+        get { self[IsRaisedKey.self] }
+        set { self[IsRaisedKey.self] = newValue }
+    }
+
     var tabBarTop: CGFloat? {
         get { self[TabBarTopKey.self] }
         set { self[TabBarTopKey.self] = newValue }
@@ -195,19 +205,9 @@ extension View {
         modifier(TabBarClearanceModifier())
     }
 
-    /// A bar that comes and goes is hidden with `isShown` rather than left out: one put in while the page resizes
-    /// would start from where it ends up, instead of moving with the page's bottom edge.
+    /// A bar that comes and goes is hidden with `isShown` rather than left out, so it's in place to move with the page.
     func floatingAboveTabBar<Bar: View>(isShown: Bool = true, @ViewBuilder _ bar: () -> Bar) -> some View {
         modifier(FloatingAboveTabBarModifier(isShown: isShown, bar: bar()))
-    }
-
-    /// Moves as one, so what's added inside partway through a move joins it rather than waiting at its end.
-    @ViewBuilder func movesAsOne() -> some View {
-        if #available(iOS 17.0, *) {
-            geometryGroup()
-        } else {
-            transformEffect(.identity)
-        }
     }
 }
 
@@ -219,14 +219,19 @@ private struct FloatingAboveTabBarModifier<Bar: View>: ViewModifier {
 
     @Environment(\.tabBarTop) private var tabBarTop
     @Environment(\.windowSafeAreaBottom) private var windowSafeAreaBottom
+    @Environment(\.isRaised) private var isRaised
     @State private var containerBottom: CGFloat?
     @State private var containerWidth: CGFloat?
     @State private var barHeight: CGFloat = 0
 
+    private var anchor: CGFloat? { tabBarTop ?? windowSafeAreaBottom }
+
     private var distanceToAnchor: CGFloat {
         // On the Duo, the tabs can extend into the safe area by different amounts.
-        guard let anchor = tabBarTop ?? windowSafeAreaBottom, let containerBottom else { return 0 }
-        return containerBottom - anchor
+        guard let anchor, let containerBottom else { return 0 }
+        let distance = containerBottom - anchor
+        // On its way down to the tab bar, the page takes the bar along until they meet.
+        return isRaised ? max(0, distance) : distance
     }
 
     private var scrollClearance: CGFloat {
@@ -265,12 +270,11 @@ private struct FloatingAboveTabBarModifier<Bar: View>: ViewModifier {
                         }
                         // Hidden, it waits at the page's very bottom, to rise with it.
                         .padding(.bottom, (isShown ? distanceToAnchor : 0) + Self.gap)
-                        .movesAsOne()
                         .opacity(isShown ? 1 : 0)
                         .allowsHitTesting(isShown)
                         .accessibilityHidden(!isShown)
-                        // As the page's edge moves, so the two stay together.
-                        .animation(LogFilterMotion.spring, value: distanceToAnchor)
+                        // Not for the page's own moves, which it's laid out along with.
+                        .animation(LogFilterMotion.spring, value: anchor)
                         .animation(LogFilterMotion.spring, value: isShown)
                 }
             }
