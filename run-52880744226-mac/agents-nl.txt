@@ -1,0 +1,1 @@
+DEMO AGENTS: ["edit undone false can undo true [\"⁨Book shop⁩ → ⁨Second-hand books⁩, ⁨$ 12.50⁩ → ⁨$ 15.00⁩\"]", "add undone false can undo false [\"$ 12.50\"]", "add undone true can undo false [\"$ 6.40\", \"$ 24.00\"]", "add undone false can undo false [\"$ 18.00\"]"]
