@@ -142,9 +142,9 @@ struct TransactionEditor: View {
                 CategorySheet(fixedIncome: form.draft.kind == .income, onSave: { form.draft.categoryID = $0.objectID })
                     .environmentObject(data)
             case .account:
-                NewAccountSheet(onAdd: { form.draft.accountKey = $0.key }).environmentObject(data).environmentObject(model)
+                AccountSheet(onAdd: { form.draft.accountKey = $0.key }).environmentObject(data).environmentObject(model)
             case .toAccount:
-                NewAccountSheet(onAdd: { form.draft.toAccountKey = $0.key }).environmentObject(data).environmentObject(model)
+                AccountSheet(onAdd: { form.draft.toAccountKey = $0.key }).environmentObject(data).environmentObject(model)
             }
         }
     }
@@ -187,7 +187,7 @@ struct TransactionEditor: View {
         if form.draft.kind == .transfer {
             AccountChip(label: String(localized: "From"), accounts: form.accounts, key: $form.draft.accountKey) { creating = .account }
                 .accessibilityIdentifier("editorAccount")
-            Image(systemName: "arrow.forward").font(.system(size: 11, weight: .semibold)).foregroundStyle(DM.secondary).accessibilityHidden(true)
+            SwapAccountsButton(draft: $form.draft)
             AccountChip(label: String(localized: "To"), accounts: form.accounts, key: $form.draft.toAccountKey) { creating = .toAccount }
                 .accessibilityIdentifier("editorToAccount")
         } else {

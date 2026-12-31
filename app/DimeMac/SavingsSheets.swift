@@ -38,29 +38,27 @@ struct SavingsSheet: View {
     @State private var reminderDay = 0
     @State private var problem: String?
     @State private var loaded = false
+    /// Picked here, or the one it's in when the sheet opened.
+    @State private var chosenCurrency: String?
+    /// One picked while there are amounts: they're asked whether to convert them, as on the iPhone.
+    @State private var pendingCurrency: String?
+    /// The amounts here were converted, so what Dime keeps for it is too.
+    @State private var convertedAmounts = false
 
     init(editing: Account? = nil, isDebt: Bool = false) {
         self.editing = editing
         _newIsDebt = State(initialValue: isDebt)
     }
 
-    private static let goalSymbols = ["target", "airplane", "house", "car", "gift", "graduationcap", "heart", "umbrella"]
-    private static let debtSymbols = ["creditcard", "car", "house", "graduationcap", "building.columns", "banknote"]
-
     private var isDebt: Bool { editing?.isDebt ?? newIsDebt }
-    private var currency: String { editing?.currency(mainCurrency: model.mainCurrency) ?? model.mainCurrency }
+    private var savedCurrency: String { (editing?.currency(mainCurrency: model.mainCurrency) ?? model.mainCurrency).uppercased() }
+    private var currency: String { chosenCurrency ?? savedCurrency }
     private var nameError: DataController.AccountNameError { data.accountNameCheck(name, editing: editing.map(AccountChoice.account)) }
 
     private var symbol: String {
         if let pickedSymbol { return pickedSymbol }
         let guessed = AccountIcons.guess(for: name)
         return guessed == AccountIcons.defaultSymbol ? (isDebt ? "creditcard" : "target") : guessed
-    }
-
-    private var symbols: [String] {
-        let usual = isDebt ? Self.debtSymbols : Self.goalSymbols
-        // One picked on the iPhone, or guessed from the name, is shown too.
-        return usual.contains(symbol) ? usual : [symbol] + usual.dropLast()
     }
 
     /// A debt that's been paid off can be saved owing nothing.
@@ -79,7 +77,8 @@ struct SavingsSheet: View {
                     BoxedTextField(placeholder: isDebt ? String(localized: "Car loan") : String(localized: "Japan trip"), text: $name, startsFocused: true)
                         .accessibilityIdentifier("savingsName")
                 }
-                row("Icon") { icons }
+                row("Icon") { AccountIconGrid(selection: symbol) { pickedSymbol = $0 }.id(isDebt) }
+                row("Currency") { CurrencyField(code: Binding(get: { currency }, set: pick), suggested: [savedCurrency, model.mainCurrency]) }
                 if isDebt {
                     row("Owed now") { AmountField(text: $amountText, currencyCode: currency).accessibilityIdentifier("savingsAmount") }
                     row("Interest") {
@@ -119,6 +118,12 @@ struct SavingsSheet: View {
         }
         .dmSheet(width: 460)
         .onAppear(perform: load)
+        .confirmationDialog(Text("Currency"), isPresented: Binding(get: { pendingCurrency != nil }, set: { if !$0 { pendingCurrency = nil } }),
+                            titleVisibility: .visible, presenting: pendingCurrency) { code in
+            Button("Convert to \(code)") { convertAmounts(to: code) }
+            Button("Keep the Same Amounts") { chosenCurrency = code }
+            Button("Cancel", role: .cancel) {}
+        }
         .onChange(of: newIsDebt) { pickedSymbol = nil }
         .onChange(of: name) { problem = nil }
     }
@@ -133,22 +138,31 @@ struct SavingsSheet: View {
         return isDebt ? String(localized: "Add Debt") : String(localized: "Add Goal")
     }
 
-    private var icons: some View {
-        HStack(spacing: 6) {
-            ForEach(symbols, id: \.self) { item in
-                let isOn = symbol == item
-                Button { pickedSymbol = item } label: {
-                    AccountSymbol(symbol: item)
-                        .foregroundStyle(isOn ? DM.inkReversed : DM.secondary)
-                        .frame(width: 30, height: 28)
-                        .background(isOn ? DM.ink : DM.fillOnCard, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(item)
-                .accessibilityAddTraits(isOn ? .isSelected : [])
-            }
+    /// Without a rate to convert with, the amounts keep their numbers.
+    private func pick(_ code: String) {
+        guard code != currency else { return }
+        let hasAmounts = [amountText, savedText, paymentText].contains { number($0) != 0 }
+        if hasAmounts, model.converter.rate(from: currency, to: code, on: .now) != nil {
+            // Once the list has closed.
+            DispatchQueue.main.async { pendingCurrency = code }
+        } else {
+            chosenCurrency = code
         }
+    }
+
+    /// Every amount here at the latest rate, rounded to the new currency's smallest unit.
+    private func convertAmounts(to code: String) {
+        guard let rate = model.converter.rate(from: currency, to: code, on: .now) else { return chosenCurrency = code }
+        let scale = pow(10, Double(CurrencyDigits.fractionDigits(for: code)))
+        func converted(_ typed: String) -> String {
+            guard number(typed) != 0 else { return typed }
+            return text((number(typed) * rate * scale).rounded() / scale)
+        }
+        // What's owed comes from the debt's own transactions, so it stays unchanged unless it's edited.
+        originalAmountText = originalAmountText.map(converted)
+        (amountText, savedText, paymentText) = (converted(amountText), converted(savedText), converted(paymentText))
+        chosenCurrency = code
+        convertedAmounts = true
     }
 
     private func row<Content: View>(_ label: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
@@ -178,7 +192,10 @@ struct SavingsSheet: View {
         }
         guard timing == .byDate, amount > 0 else { return (" ", false) }
         var saved = number(savedText)
-        if let editing { saved += editing.balance(using: model.converter).value - editing.startingBalance }
+        if let editing, !editing.isGone {
+            let moved = editing.balance(using: model.converter).value - editing.startingBalance
+            saved += moved * (model.converter.rate(from: savedCurrency, to: currency, on: .now) ?? 1)
+        }
         let progress = GoalProgress(saved: saved, target: amount, deadline: deadline, repeatsMonthly: false, savedThisMonth: 0, now: .now)
         if progress.isReached { return (String(localized: "Already saved."), false) }
         guard let perMonth = progress.perMonth else { return (" ", false) }
@@ -221,6 +238,8 @@ struct SavingsSheet: View {
                 problem = String(localized: "This was deleted on another device.")
                 return
             }
+            // First, so what's owed is worked out in the currency it was typed in.
+            data.setCurrency(currency, of: .account(editing), convertingStoredAmounts: convertedAmounts)
             if editing.isDebt {
                 data.updateDebt(editing, name: trimmed, symbol: symbol, owed: amountText == originalAmountText ? nil : number(amountText),
                                 yearlyRate: number(rateText), payment: number(paymentText))
@@ -234,6 +253,7 @@ struct SavingsSheet: View {
                 ? data.addDebt(named: trimmed, symbol: symbol, owed: number(amountText), yearlyRate: number(rateText), payment: number(paymentText))
                 : data.addGoal(named: trimmed, symbol: symbol, target: number(amountText), repeatsMonthly: timing == .everyMonth,
                                deadline: date, alreadySaved: number(savedText))
+            data.setCurrency(currency, of: .account(account))
             MacCurrency.stamp(account, with: model.mainCurrency)
             data.save()
             setReminder(for: account)

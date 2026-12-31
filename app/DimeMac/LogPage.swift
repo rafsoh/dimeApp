@@ -1249,7 +1249,7 @@ private struct OpenTransactionRow: View {
     @ViewBuilder private var propertyChips: some View {
         if isTransfer {
             AccountChip(label: String(localized: "From"), accounts: form.accounts, key: $form.draft.accountKey)
-            Image(systemName: "arrow.forward").font(.system(size: 11, weight: .semibold)).foregroundStyle(DM.secondary).accessibilityHidden(true)
+            SwapAccountsButton(draft: $form.draft)
             AccountChip(label: String(localized: "To"), accounts: form.accounts, key: $form.draft.toAccountKey)
         } else {
             CategoryChip(form: form)

@@ -881,6 +881,7 @@ enum ClickProbe {
         await tourViews(model: model, window: window, folder: folder)
         await EditorWalk.run(model: model, window: window, folder: folder)
         await EditorWalk.tags(model: model, window: window, folder: folder)
+        await EditorWalk.accounts(model: model, window: window, folder: folder)
         await EditorWalk.periods(model: model, window: window, folder: folder)
         await EditorWalk.signs(model: model, window: window, folder: folder)
 

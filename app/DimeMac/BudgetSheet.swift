@@ -121,7 +121,7 @@ struct BudgetSheet: View {
             Text(notice.message)
         }
         .sheet(isPresented: $addsAccount) {
-            NewAccountSheet(onAdd: { account in
+            AccountSheet(onAdd: { account in
                 // Every account counts the new one already.
                 if let keys = draft.accounts.keys { draft.accounts = AccountScope(keys: keys.union([account.key])) }
             })
