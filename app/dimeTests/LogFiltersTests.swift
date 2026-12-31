@@ -36,6 +36,7 @@ final class LogFiltersTests: XCTestCase {
         return transaction
     }
 
+    /// Has its permanent ID already, as every category there is to pick does: filters hold on to it.
     private func category(_ name: String, income: Bool = false) -> dime.Category {
         let category = dime.Category(context: context)
         category.id = UUID()
@@ -45,6 +46,7 @@ final class LogFiltersTests: XCTestCase {
         category.order = 900
         category.dateCreated = .now
         made.append(category)
+        try? context.obtainPermanentIDs(for: [category])
         return category
     }
 
