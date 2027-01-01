@@ -244,6 +244,9 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
         content.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         slots[index].addSubview(content.view)
         content.didMove(toParent: self)
+        #if DEBUG
+        TabFrameMeter.mounted(pages[index].id)
+        #endif
     }
 
     /// The other tabs are made ready one at a time once the first has settled, nearest first, so launching costs no
@@ -685,6 +688,29 @@ extension TabPagerController {
 @MainActor
 final class TabFrameMeter: NSObject {
     private static var shared: TabFrameMeter?
+    private static var mounts: [String] = []
+
+    /// How much memory the app uses, as Xcode's gauge and the system's own limits count it.
+    private static var memory: Double {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) }
+        }
+        return result == KERN_SUCCESS ? Double(info.phys_footprint) / 1_048_576 : 0
+    }
+
+    /// Notes what making a page ready cost: how long the main thread was held up, and the memory before and after.
+    static func mounted(_ name: String) {
+        guard ProcessInfo.processInfo.arguments.contains("-measureTabs") else { return }
+        let before = memory, start = CACurrentMediaTime(), busy = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            mounts.append(String(
+                format: "made %@ ready: main thread busy %.0f ms over %.0f ms, memory %.0f to %.0f MB", name,
+                Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - busy) / 1_000_000, (CACurrentMediaTime() - start) * 1000, before, memory
+            ))
+        }
+    }
 
     private var last: CFTimeInterval?
     private var frames = 0
@@ -707,7 +733,7 @@ final class TabFrameMeter: NSObject {
             await meter.save(pager, "only the Log kept")
             let label = UILabel()
             label.accessibilityIdentifier = "tabFrames"
-            label.text = meter.results.joined(separator: "\n")
+            label.text = (mounts + meter.results).joined(separator: "\n")
             label.frame = CGRect(x: 0, y: 0, width: 1, height: 1)
             pager.view.addSubview(label)
             shared = nil

@@ -148,4 +148,23 @@ final class TabSwipeUITests: XCTestCase {
         XCTAssertTrue(results.waitForExistence(timeout: 120), "The swipes weren't measured")
         for line in results.label.split(separator: "\n") { print("UITEST frames \(line)") }
     }
+
+    /// Temporary: launch time and memory against the tabs as they were.
+    func testLaunchComparedWithTheOldTabs() {
+        for arguments in [["-systemTabs"], [], ["-systemTabs"], []] {
+            let app = XCUIApplication()
+            self.app = app
+            app.launchArguments = ["-demoData", "varied", "-skipOnboarding", "-measureLaunch"] + arguments
+            app.launch()
+            app.terminate()
+            var times: [String] = []
+            for _ in 0 ..< 5 {
+                app.launch()
+                let launched = app.staticTexts["launched"]
+                times.append(launched.waitForExistence(timeout: 40) ? launched.label : "none")
+                app.terminate()
+            }
+            print("UITEST launch \(arguments.isEmpty ? "swiping tabs" : "old tabs"): \(times)")
+        }
+    }
 }
