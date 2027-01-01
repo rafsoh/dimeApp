@@ -200,8 +200,13 @@ struct TransactionView: View {
         var id: String { rawValue }
     }
 
-    /// Every entry shows its account, Main included, so accounts are there to find before there's a second one.
-    /// A transfer needs two, so Transfer only shows once there's an account besides Main, or when editing one.
+    /// Expense and income hide the account token while Main is the only account. A saved non-Main account keeps
+    /// the token visible even if its account object is unavailable. A transfer needs two accounts, so Transfer
+    /// only shows once there's an account besides Main, or when editing one.
+    var showsAccountToken: Bool {
+        !accountObjects.isEmpty || account != .main
+    }
+
     var allowsTransfer: Bool {
         (!accountObjects.isEmpty || toEdit?.isTransfer == true) && !isTemplate
     }
@@ -1230,8 +1235,10 @@ struct TransactionView: View {
             transferTokens
         } else {
             categoryToken
-            lineSeparator
-            accountToken
+            if showsAccountToken {
+                lineSeparator
+                accountToken
+            }
         }
     }
 
@@ -1241,7 +1248,9 @@ struct TransactionView: View {
             transferTokens
         } else {
             categoryToken
-            accountToken
+            if showsAccountToken {
+                accountToken
+            }
         }
     }
 
