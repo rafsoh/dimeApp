@@ -74,15 +74,16 @@ enum AmountInput {
     }
 
     /// An amount as editable text in the person's region, with no grouping and up to `maximumFractionDigits`
-    /// (enough to keep what was stored, not rounded to two places).
+    /// (enough to keep what was stored, not rounded to two places). It's written as `sanitized` keeps it, so `parse`
+    /// reads it back in regions with digits of their own, and an amount field leaves it as it is.
     static func text(for amount: Double, maximumFractionDigits: Int = 6, locale: Locale = .current) -> String {
-        amount.formatted(.number.locale(locale).grouping(.never).precision(.fractionLength(0...maximumFractionDigits)))
+        sanitized(amount.formatted(.number.locale(locale).grouping(.never).precision(.fractionLength(0...maximumFractionDigits))), allowsNegative: true)
     }
 
     /// The same, with an amount that has cents written the way its currency writes them: "93.70", not "93.7".
     static func text(for amount: Double, currencyCode: String, locale: Locale = .current) -> String {
         let digits = amount == amount.rounded() ? 0 : CurrencyDigits.fractionDigits(for: currencyCode)
-        return amount.formatted(.number.locale(locale).grouping(.never).precision(.fractionLength(digits...max(digits, 6))))
+        return sanitized(amount.formatted(.number.locale(locale).grouping(.never).precision(.fractionLength(digits...max(digits, 6)))), allowsNegative: true)
     }
 }
 

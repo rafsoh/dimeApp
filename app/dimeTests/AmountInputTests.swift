@@ -69,6 +69,16 @@ final class AmountInputTests: XCTestCase {
         }
     }
 
+    func testEditTextReadsBackInRegionsWithTheirOwnDigits() {
+        for id in ["ar_EG@numbers=arab", "ar_SA@numbers=arab", "fa_IR@numbers=arabext", "bn_BD@numbers=beng", "mr_IN@numbers=deva"] {
+            let locale = Locale(identifier: id)
+            XCTAssertEqual(AmountInput.text(for: 1234.5, locale: locale), "1234.5", id)
+            XCTAssertEqual(AmountInput.text(for: 93.7, currencyCode: "USD", locale: locale), "93.70", id)
+            XCTAssertEqual(AmountInput.parse(AmountInput.text(for: 1234.5, locale: locale), locale: locale), 1234.5, id)
+            XCTAssertEqual(AmountInput.parseSigned(AmountInput.text(for: -20.5, locale: locale), locale: locale), -20.5, id)
+        }
+    }
+
     func testEditKeepsTheLoggedCurrencyUnlessAnotherIsPicked() {
         XCTAssertEqual(TransactionEditRules.currency(stored: "EUR", chosen: nil, mainCurrency: "USD"), "EUR")
         XCTAssertNil(TransactionEditRules.currency(stored: nil, chosen: nil, mainCurrency: "USD"))
