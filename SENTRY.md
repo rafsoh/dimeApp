@@ -111,6 +111,8 @@ Pruning keeps the 5 newest, the newest of each of the last 14 days and the last 
 
 When a CloudKit import or setup removes at least half the transactions (the `CloudKit sync reduced the transaction count` event), the app checks the newest backup at once and offers the restore, rather than waiting for the next launch.
 
+Since 3.1.1 the "Some of your data may be missing" offer wasn't reaching the screen. The alert for uploads that don't reach iCloud was chained after the offer's `.alert(item:)` on the same view and replaced it (reproduced on iOS 27.2). The events above were still sent, and because nobody could answer, the same device reported the same backup again at each update (DIME-IOS-76, DIME-IOS-6A). The upload alert now has a view of its own. The offer also waits while a sheet or another alert is up, since iOS drops an alert asked for then.
+
 ## Failed reads
 
 Every fetch or count that would otherwise turn a failure into an empty list or a 0 reports it. Those reads go through `NSManagedObjectContext.fetchReportingFailure` / `countReportingFailure` or `DataController.results(for:)`, which pass on the caller's `#fileID` and `#function`. That covers the lists, insights, graphs, budgets, accounts, transfers, Quick Add templates, widgets, Shortcuts, auto-categorizing, the integrity counts, the CloudKit history read, the backups list (a missing folder is fine and isn't reported), and an interrupted main-currency change that can't be decoded. SwiftUI's `@FetchRequest` doesn't expose its errors, so lists fed that way are only covered by the store-load events.

@@ -34,6 +34,8 @@ struct ContentView: View {
     @State private var showIntro = Onboarding.showsAtLaunch
     /// What the restore from the "data may be missing" offer added back, shown once it finishes.
     @State private var restoredFromOffer: RestoredFromOffer?
+    /// The offer handed to its alert, once nothing else covers the screen. See `RestoreOfferGate`.
+    @State private var shownRestoreOffer: URL?
     @State private var preparedStartup = false
     @State private var checkedStartupIntros = false
     @State private var startupIntro: StartupIntro?
@@ -201,7 +203,12 @@ struct ContentView: View {
             }
         }
         .ignoresSafeArea(.keyboard)
-        .alert(item: $backupManager.suggestedRestore) { suggestion in
+        .alert(item: Binding(get: {
+            shownRestoreOffer != nil && shownRestoreOffer == backupManager.suggestedRestore?.id ? backupManager.suggestedRestore : nil
+        }, set: { suggestion in
+            guard shownRestoreOffer != nil else { return }
+            backupManager.suggestedRestore = suggestion
+        })) { suggestion in
             Alert(
                 title: Text("Some of your data may be missing"),
                 message: Text("Backup from \(suggestion.backup.createdAt.formatted(date: .abbreviated, time: .shortened)): \(suggestion.backup.transactionCount) transactions. On this device now: \(suggestion.currentTransactionCount). Restore what's missing? That includes entries you deleted since. Entries in \(MainAccount.name) go back to the account they were in then. This happens on every device and can't be undone.")
@@ -412,6 +419,9 @@ struct ContentView: View {
                 }
             }
         }
+        .task(id: backupManager.suggestedRestore?.id) {
+            await showRestoreOfferWhenFree()
+        }
         .task(id: canPresentStartupIntro) {
             await presentStartupIntroIfReady()
         }
@@ -481,6 +491,24 @@ struct ContentView: View {
         }
     }
 
+    @MainActor
+    private func showRestoreOfferWhenFree() async {
+        let id = backupManager.suggestedRestore?.id
+        guard id == nil || id != shownRestoreOffer else { return }
+        shownRestoreOffer = nil
+        guard let id else { return }
+
+        while RestoreOfferGate.isCovered {
+            do {
+                try await Task.sleep(nanoseconds: 500_000_000)
+            } catch {
+                return
+            }
+        }
+        guard !Task.isCancelled, backupManager.suggestedRestore?.id == id else { return }
+        shownRestoreOffer = id
+    }
+
     /// Start the delay only when the home screen is ready. If it goes away, or a lock or restore
     /// offer appears, the task is cancelled and can try again without consuming the presentation slot.
     @MainActor
@@ -509,6 +537,19 @@ struct ContentView: View {
             startupIntro = intro
         }
         checkedStartupIntros = true
+    }
+}
+
+/// iOS drops an alert asked for while a sheet is up, and SwiftUI doesn't ask again. The restore offer often comes
+/// then: iCloud finishes its first import after a startup intro, or the add sheet a widget opened, is on screen
+/// (DIME-IOS-76, DIME-IOS-6A). The offer waits until the screen is free.
+enum RestoreOfferGate {
+    @MainActor
+    static var isCovered: Bool {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .contains { $0.windowLevel == .normal && !$0.isHidden && $0.rootViewController?.presentedViewController != nil }
     }
 }
 
@@ -584,13 +625,17 @@ private struct DataSafetyAlerts: ViewModifier {
 
 /// Tells the person when their changes aren't reaching iCloud, so they don't believe iCloud has a copy it doesn't.
 /// Its own modifier, because ContentView observes DataController and not the sync status inside it.
+///
+/// On a view of its own, like `DataSafetyAlerts`. Chained after the restore offer's `.alert(item:)` on the same
+/// view, it replaced that one: from 3.1.1 the offer was never shown, so nobody could answer it and the same
+/// backups were reported again at every update (DIME-IOS-76, DIME-IOS-6A).
 private struct UploadBacklogAlert: ViewModifier {
     @ObservedObject var status: CloudSyncStatus
     /// The missing-data alert goes first; only one alert can show at a time.
     let isBlocked: Bool
 
     func body(content: Content) -> some View {
-        content.alert(item: Binding(get: { isBlocked ? nil : status.uploadAlert }, set: { if $0 == nil { status.acknowledgeUploadAlert() } })) { alert in
+        content.background(Color.clear.alert(item: Binding(get: { isBlocked ? nil : status.uploadAlert }, set: { if $0 == nil { status.acknowledgeUploadAlert() } })) { alert in
             let since = alert.pendingSince.formatted(date: .abbreviated, time: .omitted)
 
             if alert.isQuotaExceeded {
@@ -606,7 +651,7 @@ private struct UploadBacklogAlert: ViewModifier {
                 message: Text("Changes since \(since) haven't synced to iCloud yet, so they're only on this device. Dime will keep trying, and keeps backups on this device in Settings › Data & Sync."),
                 dismissButton: .default(Text("OK"))
             )
-        }
+        })
     }
 }
 
