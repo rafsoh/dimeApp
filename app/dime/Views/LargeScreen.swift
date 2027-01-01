@@ -45,11 +45,11 @@ struct LargeScreenLayout: Equatable {
         self.isLarge = isLarge
     }
 
-    init(windowWidth: CGFloat, windowHeight: CGFloat, isRegularWidth: Bool, usesVerticalBar: Bool) {
-        // The unfolded Duo held upright keeps the iPhone's layout, as its cover screen does. Only on its side does
-        // it get the wide one. The iPad gets it either way.
-        let isUprightDuo = usesVerticalBar && windowHeight > windowWidth
-        guard isRegularWidth, windowWidth >= 600, !isUprightDuo else {
+    init(windowWidth: CGFloat, windowHeight: CGFloat, isRegularWidth: Bool, isPhone: Bool, usesVerticalBar: Bool) {
+        // The unfolded Duo held upright keeps the iPhone's layout, bottom tab bar and all, as its cover screen does.
+        // Only on its side does it get the wide one. The iPad gets it either way.
+        let isUprightPhone = isPhone && windowHeight > windowWidth
+        guard isRegularWidth, windowWidth >= 600, !isUprightPhone else {
             self = .compact
             return
         }
