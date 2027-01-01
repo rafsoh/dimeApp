@@ -1461,8 +1461,12 @@ private struct BudgetCategoryGrid: View {
     }
 
     var body: some View {
+        let resolved = resolved
+        let groupTiles = offersGroups ? resolved.groups.filter { $0.budget == nil || $0.budget == editingGroupBudget } : []
+
         Group {
-            if categories.isEmpty && overall == nil {
+            // Groups are still offered when every category has a budget of its own.
+            if categories.isEmpty && overall == nil && groupTiles.isEmpty {
                 VStack(spacing: 16) {
                     Text("no_expense_categories")
                         .font(.app(.body, weight: .medium))
@@ -1476,8 +1480,6 @@ private struct BudgetCategoryGrid: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
             } else {
-                let resolved = resolved
-                let groupTiles = offersGroups ? resolved.groups.filter { $0.budget == nil || $0.budget == editingGroupBudget } : []
                 let shownCategories = offersCategories ? Array(categories) : []
                 let rows = PickerTiles.scrollingRows(selectableCount: shownCategories.count + groupTiles.count + (overall == nil ? 0 : 1))
 
