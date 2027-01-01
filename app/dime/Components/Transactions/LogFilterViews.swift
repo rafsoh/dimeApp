@@ -232,9 +232,8 @@ enum LogFilterGap {
     /// How much of the filters below the Log is kept under the bottom of the screen, to come into view when they're
     /// pulled past their height.
     static let overhang: CGFloat = 100
-    /// The filters' height above the keyboard: their header and the amount, with room for it to settle lower once
-    /// there's a filter to clear, as it does beside the Duo's side bar.
-    static let typingHeight: CGFloat = 148
+    /// The filters' height above the keyboard: their header and the amount.
+    static let typingHeight: CGFloat = 136
     /// Black, or a dark grey where the panels are black themselves.
     static let color = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.17, alpha: 1) : .black })
 }
@@ -369,6 +368,12 @@ struct LogFilterPanel: View {
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var currency: String = Locale.current.currencyCode ?? "USD"
     @State private var minimumText = ""
     @State private var maximumText = ""
+    @State private var isKeyboardUp = false
+    @FocusState private var amountField: AmountField?
+
+    /// Below the Log there's only room above the keyboard for the amount being typed. With nothing else there, it
+    /// also can't be scrolled away as the system follows the cursor.
+    private var showsAmountsAlone: Bool { overhang > 0 && isKeyboardUp && amountField != nil }
 
     private let margin: CGFloat = 20
 
@@ -379,39 +384,47 @@ struct LogFilterPanel: View {
         ScrollViewReader { scroller in
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
-                    // Insights picks spending or income in its own top row, and shows only what has happened.
-                    if model.place == .log {
-                        kinds
+                    if !showsAmountsAlone {
+                        // Insights picks spending or income in its own top row, and shows only what has happened.
+                        if model.place == .log {
+                            kinds
+                            divider
+                        }
+
+                        // Without a type picked, spending comes first and income has a part of its own.
+                        if !expenses.isEmpty || incomes.isEmpty {
+                            categoryChips("Expense", rows: expenses, showsUncategorised: true)
+                        }
+
+                        if !incomes.isEmpty {
+                            if !expenses.isEmpty { divider }
+                            categoryChips("Income", rows: incomes, showsUncategorised: expenses.isEmpty)
+                        }
+
+                        if accountChoices.count > 1 {
+                            divider
+                            accountChips
+                        }
+
+                        if !shownTags.isEmpty {
+                            divider
+                            tagChips
+                        }
+
+                        divider
+                        weekdays
                         divider
                     }
 
-                    // Without a type picked, spending comes first and income has a part of its own.
-                    if !expenses.isEmpty || incomes.isEmpty {
-                        categoryChips("Expense", rows: expenses, showsUncategorised: true)
-                    }
-
-                    if !incomes.isEmpty {
-                        if !expenses.isEmpty { divider }
-                        categoryChips("Income", rows: incomes, showsUncategorised: expenses.isEmpty)
-                    }
-
-                    if accountChoices.count > 1 {
-                        divider
-                        accountChips
-                    }
-
-                    if !shownTags.isEmpty {
-                        divider
-                        tagChips
-                    }
-
-                    divider
-                    weekdays
-                    divider
-                    amounts { showAmounts(scroller) }
+                    amounts
                         .id(Self.amountsID)
                 }
-                .padding(.bottom, 16 + overhang)
+                .padding(.bottom, showsAmountsAlone ? 0 : 16 + overhang)
+                .animation(LogFilterMotion.spring, value: showsAmountsAlone)
+            }
+            // Back where they were among the rest, too.
+            .onChange(of: showsAmountsAlone) { _ in
+                DispatchQueue.main.async { scroller.scrollTo(Self.amountsID, anchor: .top) }
             }
         }
         .scrollDismissesKeyboardInteractively()
@@ -424,6 +437,8 @@ struct LogFilterPanel: View {
             readAmounts()
         }
         .onChange(of: filters.base) { _ in readAmounts() }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in isKeyboardUp = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isKeyboardUp = false }
         .sideBarSheet {
             ToolbarItem(placement: .topBarLeading) {
                 if model.isFiltering {
@@ -658,22 +673,15 @@ struct LogFilterPanel: View {
 
     private static let amountsID = "amounts"
 
-    /// Keeps the field in view once the filters have shrunk to fit above the keyboard.
-    private func showAmounts(_ scroller: ScrollViewProxy) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-            withAnimation(LogFilterMotion.spring) { scroller.scrollTo(Self.amountsID, anchor: .top) }
-        }
-    }
-
-    private func amounts(onFocus: @escaping () -> Void) -> some View {
+    private var amounts: some View {
         section("Amount") {
             HStack(spacing: 10) {
-                AmountRangeField(text: $minimumText, placeholder: "0", label: "Minimum amount", currency: currency, onFocus: onFocus)
+                AmountRangeField(text: $minimumText, placeholder: "0", label: "Minimum amount", currency: currency, field: .minimum, focus: $amountField)
                 Text(verbatim: "–")
                     .font(.app(.body, weight: .medium))
                     .foregroundColor(Color.SubtitleText)
                     .accessibilityHidden(true)
-                AmountRangeField(text: $maximumText, placeholder: String(localized: "Any"), label: "Maximum amount", currency: currency, onFocus: onFocus)
+                AmountRangeField(text: $maximumText, placeholder: String(localized: "Any"), label: "Maximum amount", currency: currency, field: .maximum, focus: $amountField)
             }
             .padding(.horizontal, margin)
             .onChange(of: minimumText) { model.filters.base.minimum = AmountInput.parse($0) }
@@ -688,13 +696,15 @@ struct LogFilterPanel: View {
     }
 }
 
+private enum AmountField { case minimum, maximum }
+
 private struct AmountRangeField: View {
     @Binding var text: String
     let placeholder: String
     let label: LocalizedStringKey
     let currency: String
-    let onFocus: () -> Void
-    @FocusState private var isFocused: Bool
+    let field: AmountField
+    let focus: FocusState<AmountField?>.Binding
 
     var body: some View {
         let layout = CurrencyLayout.of(currency)
@@ -704,7 +714,7 @@ private struct AmountRangeField: View {
                 .font(.app(.body, weight: .semibold))
                 .foregroundColor(Color.PrimaryText)
                 .keyboardType(.decimalPad)
-                .focused($isFocused)
+                .focused(focus, equals: field)
                 .accessibilityLabel(label)
             if !layout.symbolLeads { symbol(layout.symbol) }
         }
@@ -712,8 +722,7 @@ private struct AmountRangeField: View {
         .frame(height: 44)
         .background(Capsule().fill(FilterChipStyle.fill(isOn: false)))
         .contentShape(Capsule())
-        .onTapGesture { isFocused = true }
-        .onChange(of: isFocused) { if $0 { onFocus() } }
+        .onTapGesture { focus.wrappedValue = field }
         .onChange(of: text) { typed in
             let clean = AmountInput.sanitized(typed)
             if clean != typed { text = clean }
