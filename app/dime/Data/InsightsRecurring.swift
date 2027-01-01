@@ -84,10 +84,7 @@ struct InsightsRecurringCharge: Identifiable {
             return CachedFormatter.date(template: "dMMM").string(from: next)
         }
 
-        let formatter = RelativeDateTimeFormatter()
-        formatter.dateTimeStyle = .named
-        formatter.formattingContext = .beginningOfSentence
-        return formatter.localizedString(from: DateComponents(day: max(0, days)))
+        return RecurringPayment.due(inDays: max(0, days))
     }
 
     var subtitle: String {
