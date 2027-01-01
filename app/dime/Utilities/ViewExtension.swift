@@ -141,7 +141,7 @@ private struct FloatingBarClearanceKey: EnvironmentKey {
 /// A page's bottom edge, up from the bottom of the screen with something else below it. The page itself keeps its size.
 struct PageRaise: Equatable {
     let raise: CGFloat
-    /// What `raise` is up from, in the window: the bottom of the screen, or higher with the keyboard up.
+    /// What `raise` is up from, in the window: the bottom of the screen.
     let floor: CGFloat
     var isRaised = true
 }

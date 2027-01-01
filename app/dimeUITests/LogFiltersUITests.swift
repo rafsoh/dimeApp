@@ -79,7 +79,11 @@ final class LogFiltersUITests: XCTestCase {
         XCTAssertTrue(keyboard.waitForExistence(timeout: 10), "The keyboard didn't open")
         still("typing")
         XCTAssertLessThanOrEqual(field.frame.maxY, keyboard.frame.minY, "The keyboard covers the amount")
-        XCTAssertGreaterThan(field.frame.minY, button("Filter").frame.maxY)
+        let dates = button("Time frame").frame
+        let title = app.staticTexts["Filter"].firstMatch.frame
+        print("UITEST typing: dates \(dates), title \(title), field \(field.frame), keyboard \(keyboard.frame)")
+        // The date bar is 12 points above the Log's edge, and the filters 16 below it.
+        XCTAssertGreaterThanOrEqual(title.minY - dates.maxY, 28, "The Log's edge cuts off the date bar")
 
         field.typeText("50")
         XCTAssertTrue(button("Clear Filters").waitForExistence(timeout: 3))

@@ -274,10 +274,8 @@ struct LogSplitView<Log: View>: View {
     @State private var isTyping = false
     @State private var height: CGFloat = 0
     @State private var safeArea = EdgeInsets()
-    /// The bottom of the screen, in the window.
+    /// The bottom of the screen, in the window. Everything that moves is placed from it, whether or not the keyboard is up.
     @State private var screenBottom: CGFloat = 0
-    /// Where the log ends in the window: above the bottom safe area, or above the keyboard.
-    @State private var logBottom: CGFloat = 0
     /// The top of the keyboard in the window, while it's up.
     @State private var keyboardTop: CGFloat?
     @Environment(\.windowSafeAreaBottom) private var windowSafeAreaBottom
@@ -311,13 +309,10 @@ struct LogSplitView<Log: View>: View {
         windowSafeAreaBottom.map { min(max(0, screenBottom - $0), safeArea.bottom) } ?? safeArea.bottom
     }
 
-    /// What `raise` is up from, in the window: the bottom of the screen, or higher where the keyboard moves the log.
-    private var floor: CGFloat { logBottom + safeArea.bottom }
-
     /// What's below the filters: the screen's bottom edge, or the keyboard.
     private var underFilters: CGFloat {
         guard isTyping, let keyboardTop else { return bottomInset }
-        return max(bottomInset, floor - keyboardTop)
+        return max(bottomInset, screenBottom - keyboardTop)
     }
 
     private var isRaised: Bool { !hasRoomBeside && (filters.isOpen || isInPlace) }
@@ -362,6 +357,8 @@ struct LogSplitView<Log: View>: View {
 
     var body: some View {
         panels(raise: isUp && !hasRoomBeside ? filtersHeight + LogFilterGap.size + underFilters : 0)
+        // The filters move clear of the keyboard themselves.
+        .ignoresSafeArea(isRaised ? .keyboard : [], edges: .bottom)
         .background {
             GeometryReader { proxy in
                 Color.clear
@@ -370,17 +367,6 @@ struct LogSplitView<Log: View>: View {
                     .onChange(of: proxy.safeAreaInsets) { _ in measure(proxy) }
             }
             .ignoresSafeArea(.keyboard)
-        }
-        .background {
-            GeometryReader { proxy in
-                let bottom = proxy.frame(in: .global).maxY
-                Color.clear
-                    .onAppear { logBottom = bottom }
-                    .onChange(of: bottom) { bottom in
-                        // Only the keyboard moves it this far.
-                        withAnimation(abs(bottom - logBottom) > 100 ? LogFilterMotion.spring : nil) { logBottom = bottom }
-                    }
-            }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { notification in
             let keyboard = (notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue
@@ -456,8 +442,8 @@ struct LogSplitView<Log: View>: View {
                     .environment(\.selectsLogRows, showsPane && showsDetails)
                     // The Log already counts on its side page being there.
                     .transformEnvironment(\.largeScreen) { if showsFiltersBeside, !showsDetails { $0.contentWidth -= paneWidth ?? 0 } }
-                    .environment(\.pageRaise, PageRaise(raise: raise, floor: floor, isRaised: isRaised))
-                    .environment(\.pageCover, showsFiltersBelow ? PageRaise(raise: cover, floor: floor) : nil)
+                    .environment(\.pageRaise, PageRaise(raise: raise, floor: screenBottom, isRaised: isRaised))
+                    .environment(\.pageCover, showsFiltersBelow ? PageRaise(raise: cover, floor: screenBottom) : nil)
                     // With the page beside it, the log doesn't reach the window's trailing edge, so the Duo's side bar
                     // there mustn't inset it.
                     .ignoresSafeArea(.container, edges: showsPane ? .trailing : [])
