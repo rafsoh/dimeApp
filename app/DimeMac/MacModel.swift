@@ -745,7 +745,7 @@ final class MacModel: ObservableObject {
     }
 
     func accountLabel(_ transaction: Transaction) -> String {
-        if transaction.isTransfer, let legs = transaction.transferAccounts {
+        if transaction.isTransfer, let legs = transaction.shownTransferAccounts {
             return "\(legs.from?.name ?? "?") → \(legs.to?.name ?? "?")"
         }
         return transaction.accountName

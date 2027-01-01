@@ -178,6 +178,21 @@ final class AccountsTests: XCTestCase {
         XCTAssertEqual(legs.outgoing.displayTitle, "\(MainAccount.name) → Savings")
     }
 
+    func testShownTransferAccountsMatchTheFetchedOnes() throws {
+        let savings = makeAccount("Savings")
+        let legs = transfer(300, from: .main, to: .account(savings))
+        for leg in [legs.outgoing, legs.incoming] {
+            XCTAssertEqual(leg.shownTransferAccounts?.from, .main)
+            XCTAssertEqual(leg.shownTransferAccounts?.to, .account(savings))
+        }
+        XCTAssertNil(add(5).shownTransferAccounts)
+
+        context.delete(legs.incoming)
+        try context.save()
+        XCTAssertEqual(legs.outgoing.shownTransferAccounts?.from, .main)
+        XCTAssertNil(legs.outgoing.shownTransferAccounts?.to)
+    }
+
     func testListsShowATransferOnce() throws {
         let savings = makeAccount("Savings")
         let legs = transfer(300, from: .main, to: .account(savings))
