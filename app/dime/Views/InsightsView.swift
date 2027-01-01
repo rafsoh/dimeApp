@@ -5137,7 +5137,7 @@ struct DatePeriodMenu: View {
 
     var body: some View {
         button
-        .accessibilityValue(isAllTime ? Text("All time") : Text(LocalizedStringKey(selection.rawValue)))
+        .accessibilityValue(isAllTime ? Text("All time") : Text(selection.title))
         .fixedSize()
         .popover(present: $showMenu, attributes: {
             $0.position = .absolute(originAnchor: .topLeft, popoverAnchor: .bottomLeft)
@@ -5155,7 +5155,7 @@ struct DatePeriodMenu: View {
                     }
                 }
                 ForEach(options, id: \.self) { frame in
-                    GlassPopoverRow(LocalizedStringKey(frame.rawValue), isSelected: !isAllTime && frame == selection) {
+                    GlassPopoverRow(frame.title, isSelected: !isAllTime && frame == selection) {
                         selection = frame
                         showMenu = false
                     }

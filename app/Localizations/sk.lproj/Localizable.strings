@@ -1472,8 +1472,10 @@
 "Selection" = "Výber";
 "Duplicate" = "Duplikovať";
 "Delete %lld Transactions" = "Vymazať transakcie (%lld)";
+"Day" = "Deň";
 "Week" = "Týždeň";
 "Month" = "Mesiac";
+"Quarter" = "Štvrťrok";
 "Year" = "Rok";
 "This week" = "Tento týždeň";
 "Last week" = "Minulý týždeň";

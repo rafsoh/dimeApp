@@ -1472,8 +1472,10 @@
 "Selection" = "Mục đã chọn";
 "Duplicate" = "Nhân bản";
 "Delete %lld Transactions" = "Xóa %lld giao dịch";
+"Day" = "Ngày";
 "Week" = "Tuần";
 "Month" = "Tháng";
+"Quarter" = "Quý";
 "Year" = "Năm";
 "This week" = "Tuần này";
 "Last week" = "Tuần trước";

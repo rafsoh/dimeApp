@@ -1475,8 +1475,10 @@
 "Selection" = "Sélection";
 "Duplicate" = "Dupliquer";
 "Delete %lld Transactions" = "Supprimer %lld transactions";
+"Day" = "Jour";
 "Week" = "Semaine";
 "Month" = "Mois";
+"Quarter" = "Trimestre";
 "Year" = "Année";
 "This week" = "Cette semaine";
 "Last week" = "La semaine dernière";

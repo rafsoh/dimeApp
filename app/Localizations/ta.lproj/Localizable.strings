@@ -1471,8 +1471,10 @@
 "Selection" = "தேர்வு";
 "Duplicate" = "நகலெடு";
 "Delete %lld Transactions" = "%lld பரிவர்த்தனைகளை நீக்கு";
+"Day" = "நாள்";
 "Week" = "வாரம்";
 "Month" = "மாதம்";
+"Quarter" = "காலாண்டு";
 "Year" = "ஆண்டு";
 "This week" = "இந்த வாரம்";
 "Last week" = "கடந்த வாரம்";

@@ -60,6 +60,15 @@ final class LogFiltersTests: XCTestCase {
             .map(\.wrappedNote))
     }
 
+    /// The total's size goes by how long the number is, not which digits are in it, so it holds still as it counts.
+    func testTotalKeepsItsSizeAsItCounts() {
+        func scale(_ text: String) -> CGFloat { NumberView.scale(toFit: text, in: 300, fontSize: 65) }
+        XCTAssertEqual(scale("$111,111.11"), scale("$888,888.88"))
+        XCTAssertLessThan(scale("$111,111.11"), scale("$11,111.11"))
+        XCTAssertEqual(scale("$5"), 1)
+        XCTAssertEqual(NumberView.scale(toFit: "$111,111.11", in: 0, fontSize: 65), 1)
+    }
+
     func testKindsStackAndChoicesWithinOneAdd() throws {
         let food = category("zfood"), coffee = category("zcoffee")
         make("lunch #ztrip", amount: 30, category: food)

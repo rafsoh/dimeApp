@@ -1469,8 +1469,10 @@
 "Selection" = "Selectie";
 "Duplicate" = "Dupliceer";
 "Delete %lld Transactions" = "Verwijder %lld transacties";
+"Day" = "Dag";
 "Week" = "Week";
 "Month" = "Maand";
+"Quarter" = "Kwartaal";
 "Year" = "Jaar";
 "This week" = "Deze week";
 "Last week" = "Vorige week";

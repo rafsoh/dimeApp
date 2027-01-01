@@ -1469,8 +1469,10 @@
 "Selection" = "തിരഞ്ഞെടുപ്പ്";
 "Duplicate" = "പകർപ്പെടുക്കുക";
 "Delete %lld Transactions" = "%lld ഇടപാടുകൾ ഇല്ലാതാക്കുക";
+"Day" = "ദിവസം";
 "Week" = "ആഴ്ച";
 "Month" = "മാസം";
+"Quarter" = "പാദം";
 "Year" = "വർഷം";
 "This week" = "ഈ ആഴ്ച";
 "Last week" = "കഴിഞ്ഞ ആഴ്ച";

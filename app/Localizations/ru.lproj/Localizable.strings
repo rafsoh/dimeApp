@@ -1474,8 +1474,10 @@
 "Selection" = "Выбранное";
 "Duplicate" = "Дублировать";
 "Delete %lld Transactions" = "Удалить транзакции (%lld)";
+"Day" = "День";
 "Week" = "Неделя";
 "Month" = "Месяц";
+"Quarter" = "Квартал";
 "Year" = "Год";
 "This week" = "Эта неделя";
 "Last week" = "Прошлая неделя";
