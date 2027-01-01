@@ -4598,8 +4598,7 @@ struct InsightsDetailSheet: View {
         if #available(iOS 16.0, *) {
             content
                 // Half a screen cuts a month's calendar off from its list.
-                .presentationDetents(opensFull ? [.large] : SheetDetents.halfThenFull)
-                .fullHeightSheetOnPad()
+                .halfThenFullSheet(opensFull: opensFull)
                 .presentationDragIndicator(.hidden)
         } else {
             content
