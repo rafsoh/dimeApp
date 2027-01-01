@@ -139,8 +139,8 @@ enum DMScale {
 private struct DMTextModifier: ViewModifier {
     let style: DMText
     let weight: Font.Weight?
-    @AppStorage(DMScale.key, store: dimeDefaults) private var scale = 1.0
-    @AppStorage(AppFont.storageKey, store: dimeDefaults) private var storedFont = 0
+    @AppStorage(.textScale) private var scale: Double
+    @AppStorage(.appFont) private var storedFont: Int
 
     func body(content: Content) -> some View {
         let scale = DMScale.clamped(scale)
@@ -205,7 +205,7 @@ enum FieldEditor {
 /// A height or width that grows with Text size: `@DMMetric private var row = DM.row`.
 @propertyWrapper struct DMMetric: DynamicProperty {
     private let base: CGFloat
-    @AppStorage(DMScale.key, store: dimeDefaults) private var scale = 1.0
+    @AppStorage(.textScale) private var scale: Double
 
     init(wrappedValue: CGFloat) { base = wrappedValue }
 
@@ -369,7 +369,7 @@ struct MoneyText: View {
     /// One of the six text sizes, in place of `size`.
     var style: DMText?
 
-    @AppStorage("showCents", store: dimeDefaults) private var showCents = true
+    @AppStorage(.showsCents) private var showCents: Bool
 
     var body: some View {
         let text = Text(MoneyText.attributed(amount, currencyCode: currencyCode, sign: sign, showCents: showCents && allowsCents, colour: colour))
@@ -661,4 +661,54 @@ struct DimeIcon: View {
 extension String {
     /// With a capital first letter, for a date used as a title: Russian, French and others write "декабрь" in lowercase.
     var sentenceCased: String { prefix(1).uppercased(with: .current) + dropFirst() }
+}
+
+// MARK: - Stored settings
+
+/// A setting more than one view reads, with its key and its default in one place: `@AppStorage(.showsCents) private var showsCents: Bool`.
+struct StoredSetting<Value> {
+    let key: String
+    let fallback: Value
+    var store: UserDefaults? = dimeDefaults
+}
+
+extension StoredSetting where Value == Bool {
+    static var showsCents: StoredSetting { StoredSetting(key: "showCents", fallback: true) }
+    static var showsUpcoming: StoredSetting { StoredSetting(key: "showUpcomingTransactions", fallback: true) }
+    static var limitsUpcoming: StoredSetting { StoredSetting(key: "showUpcomingTransactionsWhenUpcoming", fallback: false) }
+    static var scansReceipts: StoredSetting { StoredSetting(key: ReceiptScanner.enabledKey, fallback: false) }
+    static var suggestsNames: StoredSetting { StoredSetting(key: NameSuggestions.key, fallback: false) }
+    static var showsMenuBar: StoredSetting { StoredSetting(key: "macShowsMenuBarExtra", fallback: true, store: .standard) }
+    static var hidesMenuBarAmount: StoredSetting { StoredSetting(key: "macHidesMenuBarAmount", fallback: false, store: .standard) }
+}
+
+extension StoredSetting where Value == Int {
+    static var colourScheme: StoredSetting { StoredSetting(key: "colourScheme", fallback: 0) }
+    static var appFont: StoredSetting { StoredSetting(key: AppFont.storageKey, fallback: 0) }
+}
+
+extension StoredSetting where Value == Double {
+    static var textScale: StoredSetting { StoredSetting(key: DMScale.key, fallback: 1.0) }
+}
+
+extension StoredSetting where Value == String {
+    static var currency: StoredSetting { StoredSetting(key: "currency", fallback: Locale.current.currency?.identifier ?? "USD") }
+}
+
+extension AppStorage {
+    init(_ setting: StoredSetting<Bool>) where Value == Bool {
+        self.init(wrappedValue: setting.fallback, setting.key, store: setting.store)
+    }
+
+    init(_ setting: StoredSetting<Int>) where Value == Int {
+        self.init(wrappedValue: setting.fallback, setting.key, store: setting.store)
+    }
+
+    init(_ setting: StoredSetting<Double>) where Value == Double {
+        self.init(wrappedValue: setting.fallback, setting.key, store: setting.store)
+    }
+
+    init(_ setting: StoredSetting<String>) where Value == String {
+        self.init(wrappedValue: setting.fallback, setting.key, store: setting.store)
+    }
 }
