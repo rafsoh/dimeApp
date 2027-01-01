@@ -89,7 +89,7 @@ extension AgentChanges {
     func plan(_ request: AgentRequest) throws -> AgentPlan {
         switch request.action {
         case .add: return try adding(request.changes, made: request.made)
-        case .edit: return try editing(request.changes)
+        case .edit: return try editing(request.changes, made: request.made)
         case .delete: return try deleting(request.changes)
         case .stop: return try stopping(request.changes)
         case .setBudget: return try settingBudget(try only(request.changes))
@@ -112,7 +112,7 @@ extension AgentChanges {
             guard let raw = change.amount else { throw AgentToolError("Each transaction needs an amount.") }
             let amount = try checked(amount: raw)
             let name = try checked(name: change.name ?? "")
-            let date = try change.date.map(checked(date:)) ?? made
+            let date = try change.date.map { try checked(date: $0, now: made) } ?? made
             let account = try change.account.map(self.account(named:)) ?? .main
             let currency = try change.currency.map(checked(currency:)) ?? data.currencyForNewTransaction(in: account)
             let (repeatType, every, ends) = try checkedRepeat(change, from: date)
@@ -194,7 +194,7 @@ extension AgentChanges {
         return (type, every, ends)
     }
 
-    private func editing(_ changes: [AgentChange]) throws -> AgentPlan {
+    private func editing(_ changes: [AgentChange], made: Date) throws -> AgentPlan {
         guard Set(changes.map(\.id)).count == changes.count else { throw AgentToolError("Each transaction can be in a request once.") }
         var rows: [AgentChangeRow] = []
         var moves = Set<String?>()
@@ -205,7 +205,7 @@ extension AgentChanges {
             let name = try change.name.map(checked(name:))
             let amount = try change.amount.map(checked(amount:))
             let currency = try change.currency.map(checked(currency:))
-            let date = try change.date.map(checked(date:))
+            let date = try change.date.map { try checked(date: $0, now: made) }
             let account = try change.account.map(self.account(named:))
             let category = try change.category.map { try self.category(named: $0, income: transaction.income) }
 

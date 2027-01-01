@@ -526,8 +526,9 @@ final class AgentChanges: ObservableObject {
         return code
     }
 
-    func checked(date text: String) throws -> Date {
-        guard let date = AgentTools.moment(text) else { throw AgentToolError("date must be such as 2026-03-31 or 2026-03-31 18:30.") }
+    /// `now` is when the request was made, so the plan is the same when it's worked out again after a yes.
+    func checked(date text: String, now: Date = .now) throws -> Date {
+        guard let date = AgentTools.moment(text, now: now) else { throw AgentToolError("date must be such as 2026-03-31 or 2026-03-31 18:30.") }
         guard let oldest = Calendar.current.date(byAdding: .year, value: -50, to: .now), let latest = Calendar.current.date(byAdding: .year, value: 5, to: .now),
               (oldest ... latest).contains(date) else { throw AgentToolError("date is too far away.") }
         return date
