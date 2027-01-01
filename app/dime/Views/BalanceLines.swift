@@ -365,9 +365,7 @@ struct AccountBalanceTitle: View {
         .padding(.top, LogInsightsView.titleInset)
         .padding(.bottom, 20)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .diagnosedSheet("accountBalanceAdjust", item: $adjusting) { choice in
-            BalanceAdjustmentView(account: choice)
-        }
+        .balanceAdjustmentSheet("accountBalanceAdjust", account: $adjusting)
         .task(id: key) {
             let key = key
             // An import changes the store many times a second; let a burst be read once.
