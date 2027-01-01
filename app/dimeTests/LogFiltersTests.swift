@@ -220,6 +220,55 @@ final class LogFiltersTests: XCTestCase {
         XCTAssertEqual(find("over 50", filters).first?.isCertain, true)
     }
 
+    /// What the Log's search finds, among what's made here.
+    private func searched(_ text: String) throws -> Set<NSManagedObjectID> {
+        try context.save()
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        request.predicate = FilteredSearchView.Query(text).predicate
+        return Set(try context.fetch(request).filter { made.contains($0) }.map(\.objectID))
+    }
+
+    func testSearchingForTransferFindsTransfers() throws {
+        let account = Account(context: context)
+        account.id = UUID()
+        account.name = "zsavings"
+        made.append(account)
+        let day = try XCTUnwrap(calendar.date(from: DateComponents(year: 2024, month: 6, day: 12, hour: 12)))
+        let id = UUID()
+        let out = make("", amount: 500, on: day)
+        let into = make("", amount: 500, income: true, account: account, on: day)
+        out.transferID = id
+        into.transferID = id
+        let noted = make("zrent", amount: 200, on: day)
+        noted.transferID = UUID()
+        let adjustment = make("", amount: 5, on: day)
+        adjustment.transferID = adjustment.id
+        make("zlunch", on: day)
+        let mentioned = make("ztransfer fee", on: day)
+        try context.save()
+
+        let transfers = Set([out, into, noted].map(\.objectID))
+        XCTAssertEqual(try searched("transfer"), transfers.union([mentioned.objectID]))
+        XCTAssertEqual(try searched("Transfers"), transfers)
+        XCTAssertEqual(try searched("transf"), transfers.union([mentioned.objectID]))
+        XCTAssertEqual(try searched(String(localized: "Transfer")).intersection(transfers), transfers)
+        // With a date beside it.
+        XCTAssertEqual(try searched("transfers 2024"), transfers)
+        XCTAssertTrue(try searched("transfers 2023").isEmpty)
+        // Two letters say too little to bring up every transfer.
+        XCTAssertTrue(try searched("tr").isDisjoint(with: transfers))
+    }
+
+    func testTransferWordsInOtherLanguages() {
+        XCTAssertTrue(TransactionTransferSearch.matches("trasferimenti", words: ["Trasferimento", "Trasferimenti"]))
+        XCTAssertTrue(TransactionTransferSearch.matches("prevod", words: ["Převod", "Převody"]))
+        XCTAssertTrue(TransactionTransferSearch.matches("转账", words: ["转账"]))
+        XCTAssertFalse(TransactionTransferSearch.matches("转", words: ["转账"]))
+        XCTAssertFalse(TransactionTransferSearch.matches("ment", words: ["Virement"]))
+        XCTAssertFalse(TransactionTransferSearch.matches("transfer fee", words: ["Transfer"]))
+        XCTAssertFalse(TransactionTransferSearch.matches(" ", words: ["Transfer"]))
+    }
+
     // MARK: What the total says, and the dates it starts from
 
     func testCaptionLeavesOutWhatIsSaidElsewhere() throws {
