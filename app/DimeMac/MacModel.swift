@@ -1333,7 +1333,7 @@ struct ShareCSVButton: View {
 
     private func share() {
         guard let anchor else { return }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName + ".csv")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(ExportCSV.fileName(fileName))
         do {
             try ExportCSV.text(for: transactions()).write(to: url, atomically: true, encoding: .utf8)
         } catch {

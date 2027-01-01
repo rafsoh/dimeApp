@@ -278,4 +278,13 @@ final class CSVImportSessionTests: XCTestCase {
         XCTAssertEqual(existing.account, account)
         XCTAssertEqual(account.balance(using: data.currencyConverter).value, balance, accuracy: 0.001)
     }
+
+    func testAFileNamedAfterADateWithSlashesCanBeWritten() throws {
+        let folder = FileManager.default.temporaryDirectory
+        let url = folder.appendingPathComponent(ExportCSV.fileName("Dime 21/09 – 11/10 \(UUID().uuidString)"))
+        defer { try? FileManager.default.removeItem(at: url) }
+        try "Date,Note".write(to: url, atomically: true, encoding: .utf8)
+        XCTAssertEqual(ExportCSV.fileName("Dime 21/09"), "Dime 21-09.csv")
+        XCTAssertEqual(ExportCSV.fileName("Dime Dec 2026"), "Dime Dec 2026.csv")
+    }
 }
