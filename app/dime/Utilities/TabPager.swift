@@ -155,6 +155,8 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
     /// Called when a tap in the Duo's side bar or a swipe opens a tab.
     var onSelect: (String) -> Void = { _ in }
     var onAdd: () -> Void = {}
+    /// From the camera button in the Duo's side bar, with where that is in the window.
+    var onScan: (CGRect) -> Void = { _ in }
     /// Off while something has the tab bar's place, such as the Log's filters or a page of Settings.
     var canSwipe = true
 
@@ -511,6 +513,11 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
         didSet { if showsSideBar != oldValue { updateSideBar() } }
     }
 
+    /// Whether the side bar has a button that scans a receipt, above the + button.
+    var showsScanButton = false {
+        didSet { if showsScanButton != oldValue { sideBar?.showsScanButton = showsScanButton } }
+    }
+
     private var sideBar: SideBarController?
     private var sideBarInsets = UIEdgeInsets.zero {
         didSet {
@@ -526,6 +533,7 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
             let bar = SideBarController(
                 tabs: pages.map { ($0.title, $0.image, $0.hasAddButton) },
                 onAdd: { [weak self] in self?.onAdd() },
+                onScan: { [weak self] in self?.onScan($0) },
                 onSelect: { [weak self] index in
                     guard let self else { return }
                     self.select(self.pages[index].id)
@@ -537,6 +545,7 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
                     self.sideBarInsets = UIEdgeInsets(top: 0, left: max(0, insets.left - own.left), bottom: 0, right: max(0, insets.right - own.right))
                 }
             )
+            bar.showsScanButton = showsScanButton
             sideBar = bar
             let holder = SideBarHolder(bar: bar)
             holder.frame = view.bounds
@@ -561,29 +570,31 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
 // MARK: - The iPhone Duo's side bar
 
 /// The system's own side bar, with nothing but the bar: its tabs are empty and see-through, over the pages, so the bar
-/// stays still while they're swiped. It stacks each tab's toolbar, which has the + button, above the tabs.
+/// stays still while they're swiped. It stacks each tab's toolbar, which has the camera and + buttons, above the tabs.
 private final class SideBarController: UITabBarController, UITabBarControllerDelegate {
     private let onSelectTab: (Int) -> Void
+    private let onAdd: () -> Void
+    private let onScan: (CGRect) -> Void
+    private var tabsWithButtons: [EmptyTab] = []
+
+    var showsScanButton = false {
+        didSet { if showsScanButton != oldValue { updateButtons() } }
+    }
 
     init(
         tabs: [(title: String, image: UIImage?, hasAddButton: Bool)], onAdd: @escaping () -> Void,
-        onSelect: @escaping (Int) -> Void, onInsets: @escaping (UIEdgeInsets) -> Void
+        onScan: @escaping (CGRect) -> Void, onSelect: @escaping (Int) -> Void, onInsets: @escaping (UIEdgeInsets) -> Void
     ) {
         onSelectTab = onSelect
+        self.onAdd = onAdd
+        self.onScan = onScan
         super.init(nibName: nil, bundle: nil)
         delegate = self
         viewControllers = tabs.map { tab in
             let empty = EmptyTab(onInsets: onInsets)
             var controller: UIViewController = empty
             if tab.hasAddButton {
-                let add = UIBarButtonItem(primaryAction: UIAction(
-                    title: NSLocalizedString("Add New Transaction", comment: ""), image: UIImage(systemName: "plus")
-                ) { _ in
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    onAdd()
-                })
-                if #available(iOS 27.1, *) { add.visibilityPriority = .high }
-                empty.toolbarItems = [.flexibleSpace(), add]
+                tabsWithButtons.append(empty)
                 let navigation = UINavigationController(rootViewController: empty)
                 navigation.setNavigationBarHidden(true, animated: false)
                 navigation.setToolbarHidden(false, animated: false)
@@ -593,11 +604,36 @@ private final class SideBarController: UITabBarController, UITabBarControllerDel
             controller.tabBarItem = UITabBarItem(title: tab.title, image: tab.image, selectedImage: nil)
             return controller
         }
+        updateButtons()
     }
 
     @available(*, unavailable)
     required init?(coder _: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    private func updateButtons() {
+        for tab in tabsWithButtons {
+            let add = button("Add New Transaction", "plus") { [weak self] _ in self?.onAdd() }
+            let scan = button("Scan Receipt", "camera") { [weak self] action in
+                guard let self, let window = self.view.window else { return }
+                var frame: CGRect?
+                if #available(iOS 17.0, *) { frame = (action.sender as? UIBarButtonItem)?.frame(in: window) }
+                // From the middle of the side of the screen, if the system won't say.
+                self.onScan(frame ?? CGRect(x: window.bounds.maxX - 64, y: window.bounds.midY - 22, width: 44, height: 44))
+            }
+            // The + is the one used most, so it's nearest the tabs, and a button of its own.
+            tab.toolbarItems = showsScanButton ? [.flexibleSpace(), scan, .fixedSpace(8), add] : [.flexibleSpace(), add]
+        }
+    }
+
+    private func button(_ title: String, _ symbol: String, action: @escaping (UIAction) -> Void) -> UIBarButtonItem {
+        let item = UIBarButtonItem(primaryAction: UIAction(title: NSLocalizedString(title, comment: ""), image: UIImage(systemName: symbol)) {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            action($0)
+        })
+        if #available(iOS 27.1, *) { item.visibilityPriority = .high }
+        return item
     }
 
     override func viewDidLoad() {
@@ -820,6 +856,8 @@ struct TabPager<Content: View>: UIViewControllerRepresentable {
     let canSwipe: Bool
     let context: TabPageContext
     let onAdd: () -> Void
+    /// Nil when receipts can't be scanned.
+    let onScan: ((CGRect) -> Void)?
     @ViewBuilder let content: (String, TabPageContext) -> Content
 
     @Environment(\.managedObjectContext) private var managedObjectContext
@@ -884,6 +922,8 @@ struct TabPager<Content: View>: UIViewControllerRepresentable {
             selection.wrappedValue = id
         }
         controller.onAdd = onAdd
+        controller.onScan = onScan ?? { _ in }
+        controller.showsScanButton = onScan != nil
         controller.canSwipe = canSwipe
         controller.showsSideBar = context.usesVerticalBar
         controller.select(self.selection)

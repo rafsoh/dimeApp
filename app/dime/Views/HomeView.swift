@@ -111,7 +111,8 @@ struct HomeView: View {
         addTransaction = true
     }
 
-    // Scan Receipts: the receipt camera, which grows out of the + button.
+    // Scan Receipts: the receipt camera, which grows out of the + button, or the side bar's own camera button.
+    @AppStorage(ReceiptScanner.enabledKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var scanReceipts = false
     @State private var addButtonFrame: CGRect = .zero
     @State private var showsReceiptCamera = false
     /// Where the camera grows out of and shrinks back into, and that button's colour, kept while it's open.
@@ -200,7 +201,8 @@ struct HomeView: View {
                 selection: $currentTab,
                 canSwipe: !tabBarManager.isHidden,
                 context: pageContext,
-                onAdd: startNewTransaction
+                onAdd: startNewTransaction,
+                onScan: showsScanButton ? { scanReceipt(from: $0, color: Color.DarkBackground) } : nil
             ) { tab, context in
                 page(tab, context: context)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -224,6 +226,15 @@ struct HomeView: View {
         }
     }
 
+    /// Whether the side bars have a button that scans a receipt: with Scan Receipts on, where it can be used.
+    private var showsScanButton: Bool {
+        #if DEBUG
+        // `-showScanButton` shows it on a simulator, which has no Apple Intelligence.
+        if ProcessInfo.processInfo.arguments.contains("-showScanButton") { return true }
+        #endif
+        return scanReceipts && ReceiptScanner.shared.canScan
+    }
+
     /// From CustomTabBar's + button.
     private func scanReceipt() {
         scanReceipt(from: addButtonFrame, color: Color.DarkBackground)
@@ -231,7 +242,7 @@ struct HomeView: View {
 
     private func scanReceipt(from source: CGRect, color: Color) {
         ReceiptCameraAccess.prepare { granted in
-            guard granted, ReceiptScanner.shared.canScan, !showsReceiptCamera, source != .zero else {
+            guard granted, showsScanButton, !showsReceiptCamera, source != .zero else {
                 return
             }
 
@@ -271,7 +282,10 @@ struct HomeView: View {
         ZStack(alignment: .bottom) {
             HStack(spacing: 0) {
                 if let sidebar = largeScreen.sidebar {
-                    LargeScreenSidebar(style: sidebar, currentTab: $currentTab)
+                    LargeScreenSidebar(
+                        style: sidebar, currentTab: $currentTab,
+                        scanReceipt: showsScanButton ? { scanReceipt(from: $0, color: Color.SettingsBackground) } : nil
+                    )
                         .id(appFont)
                 }
 
