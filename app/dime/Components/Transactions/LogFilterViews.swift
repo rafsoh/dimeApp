@@ -427,7 +427,8 @@ struct LogFilterPanel: View {
                 DispatchQueue.main.async { scroller.scrollTo(Self.amountsID, anchor: .top) }
             }
         }
-        .scrollDismissesKeyboardInteractively()
+        // Below the Log they sit on the keyboard, and move down once it has gone.
+        .scrollDismissesKeyboardInteractively(atOnce: overhang > 0)
         // Chips fade out under the header as they scroll.
         .tabHeader { header }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)

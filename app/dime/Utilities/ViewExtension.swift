@@ -804,9 +804,10 @@ struct GlassPopoverRow: View {
 }
 
 extension View {
-    @ViewBuilder func scrollDismissesKeyboardInteractively() -> some View {
+    /// The keyboard follows the finger down, or with `atOnce` closes as soon as scrolling starts.
+    @ViewBuilder func scrollDismissesKeyboardInteractively(atOnce: Bool = false) -> some View {
         if #available(iOS 16.0, *) {
-            scrollDismissesKeyboard(.interactively)
+            scrollDismissesKeyboard(atOnce ? .immediately : .interactively)
         } else {
             self
         }
