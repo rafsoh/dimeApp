@@ -55,12 +55,26 @@ enum VerticalBar {
         }
     }
 
+    /// Whether this is the iPhone Duo unfolded and held upright, which keeps the iPhone's layout: the app's own bottom
+    /// tab bar, and sheets with their buttons in their own headers, rather than the system's bar down the side.
+    static func isUprightUnfoldedPhone(_ window: UIWindow?) -> Bool {
+        guard let window, UIDevice.current.userInterfaceIdiom == .phone else { return false }
+        let size = window.bounds.size
+        return size.width >= 600 && size.height > size.width
+    }
+
+    /// Whether the app shows the system's bar down the side: where the system places bars vertically, except on the
+    /// unfolded Duo held upright.
+    static func showsSideBar(in traitCollection: UITraitCollection, window: UIWindow?) -> Bool {
+        isActive(in: traitCollection) && !isUprightUnfoldedPhone(window)
+    }
+
     static var isActiveInKeyWindow: Bool {
         let keyWindow = UIApplication.shared.connectedScenes
             .compactMap { ($0 as? UIWindowScene)?.keyWindow }
             .first
         guard let keyWindow else { return false }
-        return isActive(in: keyWindow.traitCollection)
+        return showsSideBar(in: keyWindow.traitCollection, window: keyWindow)
     }
 }
 
@@ -182,6 +196,8 @@ private struct VerticalBarReader: UIViewRepresentable {
 
     func updateUIView(_ uiView: VerticalBarProbeView, context: Context) {
         uiView.onChange = { usesVerticalBar = $0 }
+        // The window may have turned between upright and on its side.
+        uiView.update()
     }
 }
 
@@ -220,13 +236,19 @@ private final class VerticalBarProbeView: UIView {
         return nil
     }
 
-    private func update() {
+    private var reported: Bool?
+
+    func update() {
         guard #available(iOS 27.1, *), window != nil else { return }
 
-        let usesVerticalBar = VerticalBar.isActive(in: traitCollection)
+        let usesVerticalBar = VerticalBar.showsSideBar(in: traitCollection, window: window)
         // HomeView hides every UITabBar through the appearance proxy, so the system bar has to be revealed explicitly.
-        tabBarController?.tabBar.isHidden = !usesVerticalBar
+        if let tabBar = tabBarController?.tabBar, tabBar.isHidden == usesVerticalBar {
+            tabBar.isHidden = !usesVerticalBar
+        }
 
+        guard reported != usesVerticalBar else { return }
+        reported = usesVerticalBar
         DispatchQueue.main.async { [weak self] in
             self?.onChange?(usesVerticalBar)
         }
