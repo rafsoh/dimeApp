@@ -51,6 +51,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Run code checks
+        # Every tools/check_*.py. Each one's error says what to write instead.
+        run: |
+          status=0
+          for check in tools/check_*.py; do
+            [ "$check" = tools/check_localizations.py ] && continue
+            python3 "$check" || status=1
+          done
+          exit "$status"
+
       - name: Check localizations
         run: python3 tools/check_localizations.py
 

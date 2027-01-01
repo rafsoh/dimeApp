@@ -36,7 +36,7 @@ enum NoteTags {
     /// neither is the end of a link. ＃ is what Japanese and Chinese keyboards type.
     private static let word = "\\p{L}[\\p{L}\\p{M}\\p{N}_]*(?:-[\\p{L}\\p{M}\\p{N}_]+)*"
     private static let before = "(?<![\\p{L}\\p{M}\\p{N}_#＃&/])"
-    private static let expression = try! NSRegularExpression(pattern: before + "[#＃](" + word + ")")
+    private static let expression = try? NSRegularExpression(pattern: before + "[#＃](" + word + ")")
 
     /// Cheap, for log rows, which ask on every redraw: most notes have no tag.
     static func mayHaveTags(_ note: String) -> Bool {
@@ -44,7 +44,7 @@ enum NoteTags {
     }
 
     private static func matches(in note: String) -> [NSTextCheckingResult] {
-        guard mayHaveTags(note) else { return [] }
+        guard mayHaveTags(note), let expression else { return [] }
         return expression.matches(in: note, range: NSRange(note.startIndex..., in: note))
     }
 
