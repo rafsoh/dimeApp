@@ -998,6 +998,10 @@ struct FilteredSearchView: View {
         if String(localized: "Balance adjustment").range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil {
             parts.append(BalanceAdjustmentPredicate.only)
         }
+        // Nor is "Transfer", which a transfer shows in place of a category. Both legs match, and the list shows one.
+        if TransactionTransferSearch.matches(query) {
+            parts.append(LogFilters.predicate(for: .transfer))
+        }
         if let amount = TransactionAmountSearch.value(in: query) {
             // Stored amounts are binary doubles, so match to the cent rather than exactly.
             parts.append(NSPredicate(format: "amount >= %@ AND amount < %@", NSNumber(value: amount - 0.005), NSNumber(value: amount + 0.005)))
