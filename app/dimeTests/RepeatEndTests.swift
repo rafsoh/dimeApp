@@ -77,6 +77,33 @@ final class RepeatEndTests: XCTestCase {
         XCTAssertEqual(summary.last, try day(2025, 12, 5))
     }
 
+    // MARK: - Becoming a transfer
+
+    func testAnUpcomingPaymentBecomesATransferAndTheLoggedOneStays() throws {
+        let savings = data.addAccount(named: note)
+        defer {
+            context.delete(savings)
+            try? context.save()
+        }
+        let loan = try makeLoan(on: daysFromToday(-2), type: 2)
+
+        let next = try XCTUnwrap(data.upcomingPaymentToChange(after: loan, repeats: true))
+        let legs = data.saveTransfer(editing: next, from: .main, to: .account(savings), amount: 100, currencyCode: "USD", date: try daysFromToday(5), note: note, repeatType: 2)
+
+        XCTAssertFalse(loan.isTransfer)
+        XCTAssertEqual(loan.wrappedDate, try daysFromToday(-2))
+        XCTAssertEqual(loan.recurringType, 0)
+        XCTAssertEqual(legs.outgoing, next)
+        XCTAssertEqual(legs.outgoing.wrappedDate, try daysFromToday(5))
+        XCTAssertEqual(try rows().count, 3)
+    }
+
+    func testTurningOffAnUpcomingRepeatOnlyStopsIt() throws {
+        let loan = try makeLoan(on: daysFromToday(-2), type: 2)
+        XCTAssertNil(data.upcomingPaymentToChange(after: loan, repeats: false))
+        try assertDays([daysFromToday(-2)], repeating: nil)
+    }
+
     // MARK: - Logging
 
     func testNothingIsLoggedPastTheEnd() throws {

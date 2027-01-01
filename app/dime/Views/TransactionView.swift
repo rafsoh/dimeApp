@@ -1480,6 +1480,7 @@ struct TransactionView: View {
             generator.notificationOccurred(.success)
 
             let edited = toEdit
+            let changesUpcoming = editsUpcoming
             let from = account
             let amount = price
             let transferDate = date
@@ -1496,7 +1497,12 @@ struct TransactionView: View {
                 }
 
                 withAnimation(.easeInOut(duration: 0.5)) {
-                    _ = dataController.saveTransfer(editing: edited, from: from, to: destination, amount: amount, currencyCode: chosenCurrency, date: transferDate, note: transferNote, repeatType: transferRepeatType, repeatCoefficient: transferRepeatCoefficient, repeatEnd: transferRepeatEnd)
+                    var leg = edited
+                    if changesUpcoming, let edited {
+                        leg = dataController.upcomingPaymentToChange(after: edited, repeats: transferRepeatType > 0)
+                        guard leg != nil else { return }
+                    }
+                    _ = dataController.saveTransfer(editing: leg, from: from, to: destination, amount: amount, currencyCode: chosenCurrency, date: transferDate, note: transferNote, repeatType: transferRepeatType, repeatCoefficient: transferRepeatCoefficient, repeatEnd: transferRepeatEnd)
                 }
             }
 
