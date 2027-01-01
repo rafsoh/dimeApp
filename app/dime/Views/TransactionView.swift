@@ -414,11 +414,8 @@ struct TransactionView: View {
         hideKeyboard()
     }
 
-    var showingNotePicker: Bool {
-        guard textFieldFocused else { return false }
-        let offer = tagOffer
-        // The fetch goes last: body reads this more than once.
-        return offer.showsAdd || !offer.tags.isEmpty || offer.new != nil || !suggestedTransactions.isEmpty
+    private func showsNotePicker(_ offer: NoteTags.Offer, _ suggestions: [Transaction]) -> Bool {
+        textFieldFocused && (offer.showsAdd || !offer.tags.isEmpty || offer.new != nil || !suggestions.isEmpty)
     }
 
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
@@ -546,6 +543,11 @@ struct TransactionView: View {
     }
 
     var body: some View {
+        // Once for the whole body: the suggestions are a search through every note.
+        let offer = textFieldFocused ? tagOffer : NoteTags.Offer()
+        let suggestions = textFieldFocused ? suggestedTransactions : []
+        let showingNotePicker = showsNotePicker(offer, suggestions)
+
         EntrySheetLayout(
             usesVerticalBar: $usesVerticalBar,
             isLocked: hasUnsavedInput,
@@ -707,8 +709,8 @@ struct TransactionView: View {
                 .overlay(alignment: .bottom) {
                     if showingNotePicker {
                         NoteSuggestions(
-                            offer: tagOffer,
-                            transactions: suggestedTransactions,
+                            offer: offer,
+                            transactions: suggestions,
                             showsHint: note.isEmpty && knownTags.isEmpty,
                             searchesPast: !isEditing,
                             mainCurrency: currency,
