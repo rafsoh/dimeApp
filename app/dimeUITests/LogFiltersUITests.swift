@@ -115,9 +115,20 @@ final class LogFiltersUITests: XCTestCase {
             button(name).tap()
             still("toggled-\(name)")
         }
-        // Every expense comes to a digit more than food alone, so the total has to change size, and back.
-        button("Expense").tap()
-        button("Groceries").tap()
+    }
+
+    /// Between totals with a different number of digits, in large text, so the total has to change size and back.
+    func testTotalChangesSizeOnce() {
+        app.terminate()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
+        app.launch()
+        XCTAssertTrue(button("Filter").waitForExistence(timeout: 15))
+        button("Filter").tap()
+        XCTAssertTrue(button("Coffee").waitForExistence(timeout: 5))
+        button("Time frame").tap()
+        XCTAssertTrue(button("All Time").waitForExistence(timeout: 3))
+        button("All Time").tap()
+        button("Coffee").tap()
         still("short")
         for name in ["long", "short-again", "long-again"] {
             button("Food").tap()
