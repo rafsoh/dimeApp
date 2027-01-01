@@ -316,10 +316,11 @@ struct InsightsView: View {
             TabHeader("Insights") {
                 if !transactions.isEmpty {
                     HStack(spacing: 8) {
-                        GlassIconButton(systemName: "calendar.day.timeline.left", accessibilityLabel: "Calendar") {
+                        GlassIconButton(systemName: "calendar.day.timeline.left", accessibilityLabel: "Activity") {
                             InsightsFilter.current = filterModel.filters.insightsNarrowing
                             route = .activityCalendar
                         }
+                        .accessibilityHint(Text("View Transactions"))
                         filterButton
                     }
                 }
@@ -4700,7 +4701,7 @@ struct InsightsDetailSheet: View {
         case .cashFlow:
             return Text("Cash flow")
         case .activityCalendar:
-            return Text("Calendar")
+            return Text("Activity")
         case .recurring, .recurringMonth, .recurringDay:
             return Text("Recurring")
         case let .recurringYear(date):
@@ -5073,14 +5074,19 @@ private struct ActivityCalendarDetail: View {
                         Button {
                             self.selected = nil
                         } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .font(.app(.body, weight: .semibold))
-                                .foregroundColor(Color.SubtitleText)
-                                .frame(minWidth: 44, minHeight: 44)
-                                .contentShape(Rectangle())
+                            HStack(spacing: 4) {
+                                Text("Month")
+                                    .font(.app(.footnote, weight: .medium))
+                                Image(systemName: "xmark.circle.fill")
+                                    .font(.app(.body, weight: .semibold))
+                            }
+                            .foregroundColor(Color.SubtitleText)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(Text("Show whole month"))
+                        .accessibilityLabel(Text("Month"))
+                        .accessibilityHint(Text("View Transactions"))
                     }
                     .padding(.horizontal, 20)
 
