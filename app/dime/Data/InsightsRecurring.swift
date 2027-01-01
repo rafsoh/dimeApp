@@ -128,6 +128,8 @@ struct InsightsRecurringCharge: Identifiable {
         let now = Date.now
         var seen = Set<UUID>()
 
+        // Read once: each charge's amount is asked for several times while sorting and adding up.
+        let converter = everyAccount ? CurrencyConverter.current() : InsightsAccountFilter.converter()
         let request = dataController.fetchRequestForRecurringTransactions()
 
         if !everyAccount, let accounts = InsightsAccountFilter.predicate(in: dataController) {
@@ -141,7 +143,7 @@ struct InsightsRecurringCharge: Identifiable {
                 guard let id = transaction.id else { return true }
                 return seen.insert(id).inserted
             }
-            .map { InsightsRecurringCharge(transaction: $0, next: $0.wrappedDate > now ? $0.wrappedDate : $0.nextTransactionDate) }
+            .map { InsightsRecurringCharge(transaction: $0, next: $0.wrappedDate > now ? $0.wrappedDate : $0.nextTransactionDate, converter: converter) }
             .sorted { $0.next == $1.next ? ($0.amount ?? 0) > ($1.amount ?? 0) : $0.next < $1.next }
     }
 }

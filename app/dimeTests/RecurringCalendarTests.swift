@@ -276,5 +276,13 @@ final class RecurringCalendarTests: XCTestCase {
         let all = RecurringCalendar.make(data, kind: .custom, interval: interval, everyAccount: true) { $0.wrappedNote == note }
         XCTAssertEqual(all.payments.map(\.isPaid), [true, false])
         XCTAssertEqual(all.upcoming.map(\.date), [try shifted(4)])
+
+        // Narrowed to an account in another currency, one no rate is known for, a year still adds up in the main one.
+        account.currencyCode = "XTS"
+        try context.save()
+        defaults.set(account.key, forKey: InsightsAccountFilter.key)
+        let abroad = RecurringCalendar.make(data, kind: .custom, interval: interval, everyAccount: true) { $0.wrappedNote == note }
+        XCTAssertEqual(abroad.yearly, 5 * 30.4375 / 7 * 12, accuracy: 0.001)
+        XCTAssertEqual(abroad.upcoming.first?.amount, 5)
     }
 }

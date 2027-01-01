@@ -61,7 +61,9 @@ enum AmountInput {
         let characters = Array(text)
         var number = characters.indices
         if characters.contains(where: \.isLetter), let first = characters.firstIndex(where: \.isNumber), let last = characters.lastIndex(where: \.isNumber) {
-            let start = first > 0 && ".,\u{066B}".contains(characters[first - 1]) ? first - 1 : first
+            // "Rs.500": a point right after a letter is the symbol's too.
+            let startsWithPoint = first > 0 && ".,\u{066B}".contains(characters[first - 1]) && !(first > 1 && characters[first - 2].isLetter)
+            let start = startsWithPoint ? first - 1 : first
             let end = last + 1 < characters.count && ".,\u{066B}".contains(characters[last + 1]) ? last + 2 : last + 1
             number = start ..< end
         }

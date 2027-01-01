@@ -1138,7 +1138,7 @@ struct AccountsView: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
-        .accessibilityHint(Text(isMain ? "Renames the account" : "Edits the account"))
+        .accessibilityHint(choice.adjustsBalance ? Text(isMain ? "Renames the account" : "Edits the account") : Text(verbatim: ""))
     }
 }
 

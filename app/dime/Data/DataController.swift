@@ -2573,12 +2573,20 @@ class DataController: ObservableObject {
             return
         }
 
-        removeRepeatedOccurrences()
+        var repeating = results(for: fetchRequestForRecurringTransactions(includingTransfers: true))
+
+        // Something is due, about once a day. Two copies of a payment would each log it, so they're sorted out first.
+        // The rest of the time `checkForRepeatedOccurrences` looks, off the main thread.
+        // A transfer can stay due, such as one waiting for a rate, and never has copies to remove.
+        if repeating.contains(where: { !$0.isTransfer && $0.nextTransactionDate < startOfTomorrow }), removeRepeatedOccurrences() {
+            repeating = results(for: fetchRequestForRecurringTransactions(includingTransfers: true))
+        }
+
         repairRecurrences()
 
         var loggedIDs = Set<UUID>()
 
-        for transaction in results(for: fetchRequestForRecurringTransactions(includingTransfers: true)) {
+        for transaction in repeating {
             // Sync could duplicate a recurring transaction under the same id. Once one copy has logged an
             // occurrence, retire the other copies instead of letting each of them log it again.
             if let id = transaction.id, loggedIDs.contains(id) {
@@ -2595,21 +2603,38 @@ class DataController: ObservableObject {
         }
 
         save()
+    }
 
-        if !loggedIDs.isEmpty {
-            removeRepeatedOccurrences()
+    private var isCheckingForRepeatedOccurrences = false
+    private var checksForRepeatedOccurrencesAgain = false
+
+    /// Runs `removeRepeatedOccurrences` with its search of every logged payment in the background: this follows each
+    /// iCloud import and each time Dime opens, and almost never finds anything. Main thread.
+    func checkForRepeatedOccurrences() {
+        guard !isCheckingForRepeatedOccurrences else {
+            checksForRepeatedOccurrencesAgain = true
+            return
+        }
+        isCheckingForRepeatedOccurrences = true
+
+        let context = container.newBackgroundContext()
+        context.perform {
+            let copies = Self.loggedOccurrences(in: context)
+
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.removeRepeatedOccurrences(among: copies)
+                self.isCheckingForRepeatedOccurrences = false
+                if self.checksForRepeatedOccurrencesAgain {
+                    self.checksForRepeatedOccurrencesAgain = false
+                    self.checkForRepeatedOccurrences()
+                }
+            }
         }
     }
 
-    /// Two devices can each log the same payment of a repeat before either hears from the other. Of the copies
-    /// `OccurrenceID` marks as one payment, the one every device would pick stays and the others are deleted.
-    /// Copies that differ in anything, such as one that was edited before the other arrived, are all left.
-    func removeRepeatedOccurrences() {
-        let context = container.viewContext
-        // An edit may be halfway through.
-        guard context.insertedObjects.isEmpty, context.deletedObjects.isEmpty,
-              !context.updatedObjects.contains(where: \.hasPersistentChangedValues) else { return }
-
+    /// The ids of the payments repeats logged, by the payment each is a copy of.
+    private static func loggedOccurrences(in context: NSManagedObjectContext) -> [OccurrenceID.Key: [OccurrenceID]] {
         let request = NSFetchRequest<NSDictionary>(entityName: "Transaction")
         request.resultType = .dictionaryResultType
         request.propertiesToFetch = ["id"]
@@ -2620,9 +2645,23 @@ class DataController: ObservableObject {
             guard let id = (row["id"] as? UUID).flatMap(OccurrenceID.init) else { continue }
             copies[id.key, default: []].append(id)
         }
+        return copies
+    }
 
+    /// Two devices can each log the same payment of a repeat before either hears from the other. Of the copies
+    /// `OccurrenceID` marks as one payment, the one every device would pick stays and the others are deleted.
+    /// Copies that differ in anything, such as one that was edited before the other arrived, are all left.
+    /// `found` is what `loggedOccurrences` read, when that's been done. Returns whether any were deleted.
+    @discardableResult
+    func removeRepeatedOccurrences(among found: [OccurrenceID.Key: [OccurrenceID]]? = nil) -> Bool {
+        let context = container.viewContext
+        // An edit may be halfway through.
+        guard context.insertedObjects.isEmpty, context.deletedObjects.isEmpty,
+              !context.updatedObjects.contains(where: \.hasPersistentChangedValues) else { return false }
+
+        let copies = found ?? Self.loggedOccurrences(in: context)
         let repeated = copies.values.filter { $0.count > 1 }.flatMap { $0.map(\.id) }
-        guard !repeated.isEmpty else { return }
+        guard !repeated.isEmpty else { return false }
 
         var rows: [OccurrenceID.Key: [(id: OccurrenceID, row: Transaction)]] = [:]
         for start in stride(from: 0, to: repeated.count, by: 200) {
@@ -2663,9 +2702,10 @@ class DataController: ObservableObject {
             }
         }
 
-        guard removed > 0 else { return }
+        guard removed > 0 else { return false }
         DataIntegrityLog.breadcrumb("removed recurring payments logged twice", numbers: ["removed": removed])
         save()
+        return true
     }
 
     private static func isSamePayment(_ a: Transaction, as b: Transaction) -> Bool {
@@ -2710,6 +2750,7 @@ class DataController: ObservableObject {
         }
 
         updateRecurringTransactions()
+        checkForRepeatedOccurrences()
         NotificationCenter.default.post(name: Self.dataIsCurrentNotification, object: self)
     }
 

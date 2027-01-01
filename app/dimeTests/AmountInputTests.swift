@@ -172,6 +172,8 @@ final class AmountInputTests: XCTestCase {
         XCTAssertEqual(AmountInput.sanitized("Rs. 1,250.50"), "1,250.50")
         XCTAssertEqual(AmountInput.sanitized("-Rs. 12.50", allowsNegative: true), "-12.50")
         XCTAssertEqual(AmountInput.sanitized("B/. 12.50"), "12.50")
+        XCTAssertEqual(AmountInput.sanitized("Rs.500"), "500")
+        XCTAssertEqual(AmountInput.sanitized("kr.12,50"), "12,50")
         // The number's own stay.
         XCTAssertEqual(AmountInput.sanitized("USD .75"), ".75")
         XCTAssertEqual(AmountInput.sanitized("12. USD"), "12.")

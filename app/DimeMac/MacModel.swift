@@ -798,8 +798,10 @@ final class MacModel: ObservableObject {
         let resolved = CategoryGroups.resolve(in: context)
         let grouped = Set(resolved.groups.filter { $0.wrappedName.localizedCaseInsensitiveContains(query) }
             .flatMap { resolved.members(of: $0) }.map(\.objectID))
+        let findsTransfers = TransactionTransferSearch.matches(query)
         return { [self] in
-            ($0.category.map { grouped.contains($0.objectID) } ?? false)
+            if findsTransfers, $0.isTransferBetweenAccounts { return true }
+            return ($0.category.map { grouped.contains($0.objectID) } ?? false)
                 || title($0).localizedCaseInsensitiveContains(query)
                 // Its tags too, which the title leaves out.
                 || $0.wrappedNote.localizedCaseInsensitiveContains(query)

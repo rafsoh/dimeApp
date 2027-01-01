@@ -246,6 +246,26 @@ final class RepeatEndTests: XCTestCase {
         return logged
     }
 
+    /// What opening Dime or an import does, with the check for copies that follows it run at once.
+    private func settle() {
+        data.updateRecurringTransactions()
+        data.removeRepeatedOccurrences()
+    }
+
+    func testTheCheckInTheBackgroundRemovesACopy() throws {
+        let loan = try makeLoan(on: daysFromToday(-7), type: 2)
+        let arrive = try logOnAnotherDevice(from: loan, catchUp)
+        data.updateRecurringTransactions()
+        _ = try arrive()
+
+        // Asked twice, as imports come in bursts.
+        data.checkForRepeatedOccurrences()
+        data.checkForRepeatedOccurrences()
+        let removed = XCTNSPredicateExpectation(predicate: NSPredicate { [self] _, _ in (try? rows().count) == 2 }, object: nil)
+        wait(for: [removed], timeout: 10)
+        try assertDays([daysFromToday(-7), daysFromToday(0)], repeating: daysFromToday(0))
+    }
+
     func testAPaymentLoggedOnTwoDevicesIsKeptOnce() throws {
         let loan = try makeLoan(on: daysFromToday(-7), type: 2)
         let arrive = try logOnAnotherDevice(from: loan, catchUp)
@@ -253,7 +273,7 @@ final class RepeatEndTests: XCTestCase {
         _ = try arrive()
         XCTAssertEqual(try rows().count, 3)
 
-        data.updateRecurringTransactions()
+        settle()
         try assertDays([daysFromToday(-7), daysFromToday(0)], repeating: daysFromToday(0))
     }
 
@@ -273,7 +293,7 @@ final class RepeatEndTests: XCTestCase {
             XCTAssertNotEqual(ids[0].id, ids[1].id)
             let lowest = try XCTUnwrap(ids.min { $0.order < $1.order })
 
-            data.updateRecurringTransactions()
+            settle()
             XCTAssertEqual(try rows().last?.id, lowest.id)
         }
     }
@@ -293,7 +313,7 @@ final class RepeatEndTests: XCTestCase {
             if behindIsLower != keepsTheOneBehind { (behind.id, ahead.id) = (ahead.id, behind.id) }
             try context.save()
 
-            data.updateRecurringTransactions()
+            settle()
             try assertDays([daysFromToday(-3), daysFromToday(-2), daysFromToday(-1), daysFromToday(0)], repeating: daysFromToday(0))
             XCTAssertEqual(try rows().last?.recurrenceEnd, Recurrence.end(on: try daysFromToday(5)))
         }
@@ -306,7 +326,7 @@ final class RepeatEndTests: XCTestCase {
         loan.setRecurrence(type: 1, every: 1, end: nil)
         try context.save()
 
-        data.updateRecurringTransactions()
+        settle()
         try assertDays([daysFromToday(-2), daysFromToday(-1), daysFromToday(0)], repeating: daysFromToday(0))
     }
 
@@ -318,7 +338,7 @@ final class RepeatEndTests: XCTestCase {
         try context.save()
         _ = try arrive()
 
-        data.updateRecurringTransactions()
+        settle()
         XCTAssertEqual(Set(try rows().filter { $0 != loan }.map(\.wrappedNote)), [note, note + " 7/12"])
     }
 
@@ -330,14 +350,14 @@ final class RepeatEndTests: XCTestCase {
         data.stopRecurring(mine)
         _ = try arrive()
 
-        data.updateRecurringTransactions()
+        settle()
         XCTAssertEqual(try rows().count, 3)
     }
 
     func testLookalikePaymentsAreNeverRemoved() throws {
         let first = try makeLoan(on: daysFromToday(-1))
         let second = try makeLoan(on: daysFromToday(-1))
-        data.updateRecurringTransactions()
+        settle()
         XCTAssertEqual(try rows().count, 4)
 
         // Logged by an earlier version, with ids of their own or the same id twice.
@@ -348,7 +368,7 @@ final class RepeatEndTests: XCTestCase {
             old.id = id
         }
         try context.save()
-        data.updateRecurringTransactions()
+        settle()
         XCTAssertEqual(try rows().count, 8)
         XCTAssertFalse(first.isGone || second.isGone)
         XCTAssertNil(OccurrenceID(UUID()))
