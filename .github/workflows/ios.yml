@@ -16,6 +16,10 @@ on:
         description: "Also check the Mac app's connector for AI agents, signed with the sandbox. Skips the iPhone tests."
         type: boolean
         default: false
+      mac_store:
+        description: "Also take the Mac App Store pictures, saved to the ci-screenshots branch under run-<run id>-store. Skips the iPhone tests."
+        type: boolean
+        default: false
       skip_tests:
         description: "Only build the iPhone app and take the screenshots listed above. Skips the tests and the Mac app."
         type: boolean
@@ -26,13 +30,13 @@ on:
         default: false
 
 concurrency:
-  group: ios-${{ github.ref }}-${{ inputs.mac_tour }}-${{ inputs.mac_agents }}-${{ inputs.app_size }}-${{ inputs.skip_tests }}
+  group: ios-${{ github.ref }}-${{ inputs.mac_tour }}-${{ inputs.mac_agents }}-${{ inputs.mac_store }}-${{ inputs.app_size }}-${{ inputs.skip_tests }}
   cancel-in-progress: true
 
 jobs:
   build-and-test:
     name: Build, test & screenshot
-    if: ${{ !inputs.mac_tour && !inputs.mac_agents && !inputs.app_size }}
+    if: ${{ !inputs.mac_tour && !inputs.mac_agents && !inputs.mac_store && !inputs.app_size }}
     # macOS runners are free for public repositories.
     # Xcode 27 image (macOS 27): the app uses SDK APIs newer than Xcode 26.
     runs-on: xcode-27
@@ -423,6 +427,15 @@ jobs:
           RUN: ${{ github.run_id }}
           REPO: ${{ github.repository }}
         run: .github/scripts/mac_tour.sh
+
+      - name: Take the App Store pictures
+        if: inputs.mac_store
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: .github/scripts/mac_store.sh
 
       - name: Upload the build log
         if: failure()
