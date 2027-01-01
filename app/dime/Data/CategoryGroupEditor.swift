@@ -12,6 +12,8 @@ import Foundation
 
 struct CategoryGroupEditor {
     let context: NSManagedObjectContext
+    /// When the change is made, for settling a group budget's rollover. Nil is now.
+    var now: Date?
 
     enum EditError: Error, Equatable {
         /// A group needs at least one category.

@@ -15,13 +15,30 @@ public extension GroupBudget {
     }
 
     var endDate: Date {
+        end(ofPeriodFrom: wrappedDate)
+    }
+}
+
+extension GroupBudget {
+    fileprivate func end(ofPeriodFrom start: Date) -> Date {
         switch type {
-        case 1: return Calendar.current.date(byAdding: .day, value: 1, to: wrappedDate)!
-        case 2: return Calendar.current.date(byAdding: .day, value: 7, to: wrappedDate)!
-        case 3: return monthlyBudgetStart(after: wrappedDate)
-        case 4: return Calendar.current.date(byAdding: .year, value: 1, to: wrappedDate)!
-        default: return wrappedDate
+        case 1: return Calendar.current.date(byAdding: .day, value: 1, to: start)!
+        case 2: return Calendar.current.date(byAdding: .day, value: 7, to: start)!
+        case 3: return monthlyBudgetStart(after: start)
+        case 4: return Calendar.current.date(byAdding: .year, value: 1, to: start)!
+        default: return start
         }
+    }
+
+    /// The start of the period holding `now`. The stored start only moves on when Budgets is opened.
+    func currentStart(now: Date) -> Date {
+        var start = wrappedDate
+        var end = self.end(ofPeriodFrom: start)
+        while end <= now, end > start {
+            start = end
+            end = self.end(ofPeriodFrom: start)
+        }
+        return start
     }
 }
 
@@ -72,8 +89,7 @@ extension CategoryGroupEditor {
     func lockRollover(of group: CategoryGroup, converter: CurrencyConverter = DataController.shared.currencyConverter) {
         guard let budget = group.budget, !budget.isGone, budget.rolloverEnabled,
               let rollover = BudgetRollover(budget) else { return }
-        // Budget dates are moved on to the current period when the app opens, so this is the current period's start.
-        let start = budget.wrappedDate
+        let start = budget.currentStart(now: now ?? .now)
         let members = group.members(in: context)
         let request = NSFetchRequest<Transaction>(entityName: "Transaction")
         request.predicate = BudgetRollover.spendingPredicate(rollover, before: start, scope: .members(members), accounts: budget.accountPredicate)
