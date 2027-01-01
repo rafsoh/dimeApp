@@ -1823,3 +1823,8 @@
 "Help & About" = "Ayuda e información";
 "Automatic Decimal" = "Coma automática";
 "Manual Decimal" = "Coma manual";
+
+
+/* Activity calendar */
+"Calendar" = "Calendario";
+"Show whole month" = "Mostrar todo el mes";

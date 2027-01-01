@@ -315,7 +315,13 @@ struct InsightsView: View {
         .tabHeader {
             TabHeader("Insights") {
                 if !transactions.isEmpty {
-                    filterButton
+                    HStack(spacing: 8) {
+                        GlassIconButton(systemName: "calendar.day.timeline.left", accessibilityLabel: "Calendar") {
+                            InsightsFilter.current = filterModel.filters.insightsNarrowing
+                            route = .activityCalendar
+                        }
+                        filterButton
+                    }
                 }
             }
         }
@@ -377,7 +383,7 @@ struct InsightsView: View {
             }
         }
         .onAppear {
-            // `-insightsSheet category|categories|accounts|account|cashFlow|recurring|largest` opens that sheet, for screenshots and UI tests.
+            // `-insightsSheet category|categories|accounts|account|cashFlow|calendar|recurring|largest` opens that sheet, for screenshots and UI tests.
             let arguments = ProcessInfo.processInfo.arguments
 
             // `-insightsSide spent|income|transfers` picks the top row's card (`-insightsIncome` is income),
@@ -422,6 +428,9 @@ struct InsightsView: View {
                 route = .allCategories(income: income)
             } else if value == "cashFlow" {
                 route = .cashFlow
+            } else if value == "calendar" {
+                InsightsFilter.current = filterModel.filters.insightsNarrowing
+                route = .activityCalendar
             } else if value == "recurring" {
                 route = .recurring
             } else if value == "largest" {
@@ -442,7 +451,7 @@ struct InsightsView: View {
         }
         #endif
         .diagnosedSheet("insightsDetail", item: $route) { selection in
-            InsightsDetailSheet(route: selection, period: period, firstDay: firstDay, formatter: formatter)
+            InsightsDetailSheet(route: selection, period: period, firstDay: firstDay, formatter: formatter, calendarScope: filterCaption)
                 .environmentObject(dataController)
         }
     }
@@ -4537,6 +4546,7 @@ enum InsightsRoute: Identifiable, Hashable {
     case allAccounts
     case largest(income: Bool)
     case cashFlow
+    case activityCalendar
     case recurring
     case recurringMonth(Date)
     case recurringDay(Date)
@@ -4560,6 +4570,8 @@ enum InsightsRoute: Identifiable, Hashable {
             return "largest-\(income)"
         case .cashFlow:
             return "cashFlow"
+        case .activityCalendar:
+            return "activityCalendar"
         case .recurring:
             return "recurring"
         case let .recurringMonth(date):
@@ -4577,7 +4589,11 @@ struct InsightsDetailSheet: View {
     let firstDay: Date?
     let formatter: InsightsFormatter
 
+    let calendarScope: String
+
     @State private var path: [InsightsRoute]
+    @State private var activityMonth: Date?
+    @State private var activityDay: Date?
     /// The month the recurring calendar was stepped to. Kept here, since a save draws the content again.
     @State private var recurringMonth: Date?
     /// The day selected in it, the one tapped on the card to begin with.
@@ -4608,7 +4624,7 @@ struct InsightsDetailSheet: View {
 
     private var opensFull: Bool {
         switch path.first {
-        case .recurring, .recurringMonth, .recurringDay, .recurringYear: return true
+        case .activityCalendar, .recurring, .recurringMonth, .recurringDay, .recurringYear: return true
         default: return false
         }
     }
@@ -4639,6 +4655,9 @@ struct InsightsDetailSheet: View {
         .environmentObject(sheetManager)
         .onReceive(didSave) { _ in
             refreshID = UUID()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: ExchangeRateStore.didChangeNotification)) { _ in
+            if case .activityCalendar = route { refreshID = UUID() }
         }
         .sideBarSheet {
             SideBarCloseItem(isBack: path.count > 1) { goBack() }
@@ -4680,6 +4699,8 @@ struct InsightsDetailSheet: View {
             return Text(income ? "Largest Income" : "Largest Expenses")
         case .cashFlow:
             return Text("Cash flow")
+        case .activityCalendar:
+            return Text("Calendar")
         case .recurring, .recurringMonth, .recurringDay:
             return Text("Recurring")
         case let .recurringYear(date):
@@ -4706,6 +4727,10 @@ struct InsightsDetailSheet: View {
             largestContent(income: income)
         case .cashFlow:
             InsightsCashFlowDetail(cashFlow: InsightsCashFlow.make(dataController, period: period, count: 12, firstDay: firstDay), formatter: formatter)
+        case .activityCalendar:
+            ActivityCalendarDetail(month: Binding {
+                activityMonth ?? (period.isCurrent ? getStartOfMonth(startDay: monthStartDaySetting()) : RecurringCalendar.monthStart(holding: min(period.start, .now)))
+            } set: { activityMonth = $0 }, selected: $activityDay, firstDay: firstDay, formatter: formatter, scope: calendarScope)
         case .recurring:
             recurringContent(getStartOfMonth(startDay: monthStartDaySetting()))
         case let .recurringMonth(date):
@@ -4935,12 +4960,257 @@ struct InsightsDetailSheet: View {
         }
     }
 
-    init(route: InsightsRoute, period: InsightsPeriod, firstDay: Date?, formatter: InsightsFormatter) {
+    init(route: InsightsRoute, period: InsightsPeriod, firstDay: Date?, formatter: InsightsFormatter, calendarScope: String = "") {
         _path = State(initialValue: [route])
         if case let .recurringDay(date) = route { _recurringDay = State(initialValue: date) }
         self.period = period
         self.firstDay = firstDay
         self.formatter = formatter
+        self.calendarScope = calendarScope
+    }
+}
+
+// MARK: - Activity calendar
+
+/// The log's actual expenses and income, grouped by local day in a half-open month.
+struct ActivityCalendarEntries<Entry> {
+    struct Day {
+        var expenses: [Entry] = []
+        var income: [Entry] = []
+
+        var isEmpty: Bool { expenses.isEmpty && income.isEmpty }
+    }
+
+    let month: Day
+    private let days: [Date: Day]
+    private let calendar: Calendar
+
+    init(expenses: [Entry], income: [Entry], interval: DateInterval, calendar: Calendar, date: (Entry) -> Date) {
+        self.calendar = calendar
+        var grouped: [Date: Day] = [:]
+        var month = Day()
+        for entry in expenses where interval.start <= date(entry) && date(entry) < interval.end {
+            month.expenses.append(entry)
+            grouped[calendar.startOfDay(for: date(entry)), default: Day()].expenses.append(entry)
+        }
+        for entry in income where interval.start <= date(entry) && date(entry) < interval.end {
+            month.income.append(entry)
+            grouped[calendar.startOfDay(for: date(entry)), default: Day()].income.append(entry)
+        }
+        self.month = month
+        self.days = grouped
+    }
+
+    func day(_ date: Date) -> Day {
+        days[calendar.startOfDay(for: date)] ?? Day()
+    }
+}
+
+/// Actual payments, not the separate recurring schedule. Reuses its month layout and the Insights fetch.
+private struct ActivityCalendarDetail: View {
+    @Binding var month: Date
+    @Binding var selected: Date?
+    let firstDay: Date?
+    let formatter: InsightsFormatter
+    let scope: String
+
+    @AppStorage("incomeTracking", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var incomeTracking = true
+
+    private typealias Entries = ActivityCalendarEntries<Transaction>
+
+    private var current: Date { getStartOfMonth(startDay: monthStartDaySetting()) }
+
+    var body: some View {
+        let calendar = RecurringCalendar.displayCalendar
+        let now = Date.now
+        let end = monthPeriodStart(after: month, months: 1)
+        let interval = DateInterval(start: month, end: end)
+        let layout = RecurringCalendar(kind: .month, interval: interval, payments: [], monthStartDay: monthStartDaySetting(),
+                                       now: now, calendar: calendar)
+        let queryEnd = min(end, now)
+        let expenses = insightsTransactions(.shared, from: month, to: queryEnd, income: false)
+        let income = incomeTracking ? insightsTransactions(.shared, from: month, to: queryEnd, income: true) : []
+        let entries = Entries(expenses: expenses, income: income, interval: interval, calendar: calendar, date: \.wrappedDate)
+        let converter = InsightsAccountFilter.converter()
+
+        VStack(spacing: 20) {
+            VStack(spacing: 16) {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        InsightsCardTitle(verbatim: InsightsPeriod(type: 2, start: month).title)
+                        Group {
+                            if scope.isEmpty {
+                                Text("All Accounts")
+                            } else {
+                                Text(verbatim: scope)
+                            }
+                        }
+                        .font(.app(.footnote, weight: .medium))
+                        .foregroundColor(Color.SubtitleText)
+                    }
+                    Spacer(minLength: 0)
+                    step("chevron.left", "Previous Month", by: -1, enabled: firstDay.map { $0 < month } ?? false)
+                    step("chevron.right", "Next Month", by: 1, enabled: month < current)
+                }
+
+                totals(entries.month, converter: converter)
+                RecurringWeekdays()
+                if let section = layout.sections.first {
+                    RecurringGrid(section: section) { day in
+                        tile(day, entries: entries.day(day.date), converter: converter, today: calendar.startOfDay(for: now))
+                    }
+                }
+            }
+            .frame(maxWidth: 460)
+            .padding(.horizontal, 20)
+
+            let shown = selected.map { entries.day($0) } ?? entries.month
+            VStack(alignment: .leading, spacing: 12) {
+                if let selected {
+                    HStack {
+                        InsightsCardTitle(verbatim: CachedFormatter.date(template: "EEEEdMMM").string(from: selected))
+                        Spacer()
+                        Button {
+                            self.selected = nil
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.app(.body, weight: .semibold))
+                                .foregroundColor(Color.SubtitleText)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Show whole month"))
+                    }
+                    .padding(.horizontal, 20)
+
+                    totals(shown, converter: converter)
+                        .padding(.horizontal, 20)
+                }
+
+                if shown.isEmpty {
+                    EmptyStateView(systemImage: "tray", title: "No transactions")
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach((shown.expenses + shown.income).sorted { $0.wrappedDate > $1.wrappedDate }, id: \.objectID) { transaction in
+                            InsightsLogRow(transaction: transaction, dateFormat: selected == nil ? "dMMM" : "jm")
+                        }
+                    }
+                    .padding(.horizontal, 10)
+                }
+            }
+        }
+    }
+
+    private func totals(_ entries: Entries.Day, converter: CurrencyConverter) -> some View {
+        let spent = entries.expenses.total(using: converter)
+        let income = entries.income.total(using: converter)
+        var report = spent.report
+        report.merge(income.report)
+
+        return VStack(spacing: 8) {
+            HStack(spacing: 12) {
+                total("Spent", amount: spent.report.marking(formatter.string(spent.value)), colour: .PrimaryText)
+                if incomeTracking {
+                    total("Income", amount: income.report.marking(formatter.string(income.value)), colour: .IncomeGreen)
+                }
+            }
+            ConversionNote(report: report)
+        }
+    }
+
+    private func total(_ label: LocalizedStringKey, amount: String, colour: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label)
+                .font(.app(.footnote, weight: .medium))
+                .foregroundColor(Color.SubtitleText)
+            Text(verbatim: amount)
+                .font(.app(.title3, weight: .semibold))
+                .foregroundColor(colour)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(Color.PrimaryText.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func tile(_ day: RecurringCalendar.Day, entries: Entries.Day, converter: CurrencyConverter, today: Date) -> some View {
+        let spent = entries.expenses.total(using: converter)
+        let income = entries.income.total(using: converter)
+        let isSelected = selected == day.date
+
+        return Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            selected = isSelected ? nil : day.date
+        } label: {
+            Color.clear
+                .aspectRatio(1, contentMode: .fit)
+                .frame(maxWidth: .infinity)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(Color.PrimaryText.opacity(isSelected ? 0.13 : 0.045))
+                        .overlay {
+                            VStack(spacing: 2) {
+                                Text(verbatim: day.number)
+                                    .font(.app(size: 12, weight: .semibold))
+                                    .foregroundColor(Color.PrimaryText)
+                                if !entries.expenses.isEmpty {
+                                    Text(verbatim: spent.report.marking(dayAmount(-spent.value)))
+                                        .foregroundColor(Color.PrimaryText)
+                                }
+                                if !entries.income.isEmpty {
+                                    Text(verbatim: income.report.marking(dayAmount(income.value)))
+                                        .foregroundColor(Color.IncomeGreen)
+                                }
+                            }
+                            .font(.app(size: 10, weight: .medium))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                            .padding(2)
+                        }
+                        .overlay {
+                            if isSelected || day.isToday {
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .strokeBorder(Color.PrimaryText, lineWidth: isSelected ? 2 : 1)
+                            }
+                        }
+                }
+                .opacity(day.date > today ? 0.35 : 1)
+        }
+        .buttonStyle(.plain)
+        .disabled(day.date > today)
+        .accessibilityLabel(Text(verbatim: CachedFormatter.date(template: "EEEEdMMMy").string(from: day.date)))
+        .accessibilityValue(Text("Spent") + Text(verbatim: ": \(spent.report.marking(formatter.string(spent.value)))")
+            + (incomeTracking ? Text(", ") + Text("Income") + Text(verbatim: ": \(income.report.marking(formatter.string(income.value)))") : Text("")))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func dayAmount(_ amount: Double) -> String {
+        if abs(amount) >= 1000 {
+            return (amount > 0 ? "+" : "") + formatter.compact(amount)
+        }
+        let sign = amount < 0 ? "-" : (amount > 0 ? "+" : "")
+        return formatter.layout.string(formatter.number(abs(amount)), sign: sign)
+    }
+
+    private func step(_ symbol: String, _ label: LocalizedStringKey, by months: Int, enabled: Bool) -> some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            selected = nil
+            month = monthPeriodStart(after: month, months: months)
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundColor(Color.PrimaryText.opacity(enabled ? 1 : 0.25))
+                .frame(width: 36, height: 36)
+                .background(Color.PrimaryText.opacity(0.06), in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .accessibilityLabel(Text(label))
     }
 }
 

@@ -1825,3 +1825,8 @@
 "Help & About" = "Help & About";
 "Automatic Decimal" = "Automatic Decimal";
 "Manual Decimal" = "Manual Decimal";
+
+
+/* Activity calendar */
+"Calendar" = "Calendar";
+"Show whole month" = "Show whole month";
