@@ -13,16 +13,33 @@ trap 'kill "$retina" 2> /dev/null' EXIT
 for _ in $(seq 20); do grep -q RETINA "$TOOLS/retina.txt" && break; sleep 1; done
 cat "$TOOLS/retina.txt"
 
+# The Dock would make the window shorter.
+defaults write com.apple.dock autohide -bool true; killall Dock; sleep 3
+
 scripts/mac-appstore/capture.sh "$APP" "$OUT"
+# A real click: one sent through Accessibility doesn't open Quick Add.
+cat > "$TOOLS/click.swift" <<'SWIFT'
+import CoreGraphics
+import Foundation
+let point = CGPoint(x: Double(CommandLine.arguments[1])!, y: Double(CommandLine.arguments[2])!)
+for type in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+    CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left)?.post(tap: .cghidEventTap)
+    usleep(150_000)
+}
+SWIFT
+swiftc -o "$TOOLS/click" "$TOOLS/click.swift"
 # Quick Add, from Dime's menu bar item.
 for look in 1 2; do
   name=$([ "$look" = 1 ] && echo 10-quick-add-light || echo 11-quick-add-dark)
   open -n "$APP" --args -demoData empty -macDemo -storeShots -ApplePersistenceIgnoreState YES -demoColourScheme "$look"
   sleep 8
-  osascript -e 'tell application "System Events" to tell process "Dime" to click menu bar item 1 of menu bar 2'
+  place=$(osascript -e 'tell application "System Events" to tell process "Dime" to get position of menu bar item 1 of menu bar 2' | tr -d ,)
+  echo "Menu bar item at $place"
+  set -- $place
+  "$TOOLS/click" $(($1 + 12)) $(($2 + 10))
   sleep 2
   WINDOW=popover scripts/mac-appstore/capture.sh "$APP" "$OUT" "$name"
-  screencapture -x "$TOOLS/screen.png" && cp "$TOOLS/screen.png" "$OUT/screen-$look.png"
+  screencapture -x "$OUT/screen-$look.png"
   osascript -e 'quit app "Dime"' > /dev/null 2>&1; sleep 2
 done
 for picture in "$OUT"/*.png; do echo "$(basename "$picture") $(sips -g pixelWidth -g pixelHeight "$picture" | awk '/pixel/ {print $2}' | xargs)"; done
