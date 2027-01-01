@@ -6024,6 +6024,13 @@ extension DataController {
                 }
             }
 
+            // `-accountsConvert` adds a Savings account with money in it, for the UI test that makes it a debt
+            // (AccountConversionUITests).
+            if ProcessInfo.processInfo.arguments.contains("-accountsConvert") {
+                let savings = addAccount(named: DemoLocale.text("Savings"), symbol: "building.columns")
+                saveTransfer(from: .main, to: .account(savings), amount: 500, currencyCode: mainCurrency, date: now.addingTimeInterval(-3600), note: "")
+            }
+
         case .varied:
             let food = category("Food", "🍜", "#EC7A58")
             let groceries = category("Groceries", "🛒", "#5FAF9F")

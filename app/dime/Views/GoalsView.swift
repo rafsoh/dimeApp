@@ -674,26 +674,7 @@ struct SavingsDetailSheet: View {
     }
 
     var deleteMessage: LocalizedStringKey {
-        // Payments into it can repeat, and stop with it.
-        let repeats = (account.transactions as? Set<Transaction> ?? []).contains { !$0.isGone && $0.isTransfer && $0.recurringType > 0 }
-        return LocalizedStringKey(repeats ? deleteMessageText + " " + RepeatNote.repeatsStop : deleteMessageText)
-    }
-
-    private var deleteMessageText: String {
-        // What was in it before Dime has no transaction to move, so it leaves the net worth with the account.
-        let start = account.startingBalance
-        let amount = formatter.money(abs(start))
-
-        if account.isGoal {
-            if start >= 0.005 {
-                return String(localized: "Money you put in goes back to where it came from, and spending from it moves to \(MainAccount.name). The \(amount) that was already in it is no longer counted.")
-            }
-            return String(localized: "Money you put in goes back to where it came from, and spending from it moves to \(MainAccount.name).")
-        }
-        if start <= -0.005 {
-            return String(localized: "Both sides of all transfers and their linked interest are deleted. Other charges move to \(MainAccount.name). The \(amount) already owed on it is no longer counted.")
-        }
-        return String(localized: "Both sides of all transfers and their linked interest are deleted. Other charges move to \(MainAccount.name).")
+        LocalizedStringKey(SavingsDeletion.message(for: account))
     }
 
     func deleteIfConfirmed() {
@@ -1823,6 +1804,33 @@ struct SavingsEditorView: View {
         }
 
         dismiss()
+    }
+}
+
+/// What deleting a goal or debt does, wherever it's deleted from.
+enum SavingsDeletion {
+    static func message(for account: Account) -> String {
+        // Payments into it can repeat, and stop with it.
+        let repeats = (account.transactions as? Set<Transaction> ?? []).contains { !$0.isGone && $0.isTransfer && $0.recurringType > 0 }
+        let text = fate(of: account)
+        return repeats ? text + " " + RepeatNote.repeatsStop : text
+    }
+
+    private static func fate(of account: Account) -> String {
+        // What was in it before Dime has no transaction to move, so it leaves the net worth with the account.
+        let start = account.startingBalance
+        let amount = BudgetFormatter.current.inCurrency(of: account).money(abs(start))
+
+        if account.isGoal {
+            if start >= 0.005 {
+                return String(localized: "Money you put in goes back to where it came from, and spending from it moves to \(MainAccount.name). The \(amount) that was already in it is no longer counted.")
+            }
+            return String(localized: "Money you put in goes back to where it came from, and spending from it moves to \(MainAccount.name).")
+        }
+        if start <= -0.005 {
+            return String(localized: "Both sides of all transfers and their linked interest are deleted. Other charges move to \(MainAccount.name). The \(amount) already owed on it is no longer counted.")
+        }
+        return String(localized: "Both sides of all transfers and their linked interest are deleted. Other charges move to \(MainAccount.name).")
     }
 }
 
