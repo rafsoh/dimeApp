@@ -189,6 +189,145 @@ final class RepeatEndTests: XCTestCase {
         XCTAssertNil(RepeatNote.editing(.none, repeats: false, asksOnSave: false))
     }
 
+    // MARK: - The same payment logged on two devices
+
+    /// Logs what's due from `source` as another device would, before this device's own payments reach it. The rows
+    /// it logged are held back until the returned closure runs, as an iCloud import brings them in.
+    private func logOnAnotherDevice(from source: Transaction, _ log: (Transaction) -> [Transaction]) throws -> () throws -> [Transaction] {
+        let names = Array(source.entity.attributesByName.keys)
+        let before = source.dictionaryWithValues(forKeys: names)
+        let logged = log(source)
+        let values = logged.map { $0.dictionaryWithValues(forKeys: names) }
+        logged.forEach(context.delete)
+        source.setValuesForKeys(before)
+        try context.save()
+
+        return { [context] in
+            let rows = values.map { values -> Transaction in
+                let row = Transaction(context: context)
+                row.setValuesForKeys(values)
+                return row
+            }
+            try context.save()
+            return rows
+        }
+    }
+
+    private func catchUp(_ source: Transaction) -> [Transaction] {
+        var logged: [Transaction] = []
+        data.updateRecurringTransaction(transaction: source) { logged.append($0) }
+        return logged
+    }
+
+    func testAPaymentLoggedOnTwoDevicesIsKeptOnce() throws {
+        let loan = try makeLoan(on: daysFromToday(-7), type: 2)
+        let arrive = try logOnAnotherDevice(from: loan, catchUp)
+        data.updateRecurringTransactions()
+        _ = try arrive()
+        XCTAssertEqual(try rows().count, 3)
+
+        data.updateRecurringTransactions()
+        try assertDays([daysFromToday(-7), daysFromToday(0)], repeating: daysFromToday(0))
+    }
+
+    /// Whichever device's copy has the lower id, that one stays, so two devices never delete one each.
+    func testEveryDeviceKeepsTheSameCopy() throws {
+        for swaps in [false, true] {
+            for row in try rows() { context.delete(row) }
+            let loan = try makeLoan(on: daysFromToday(-1))
+            let arrive = try logOnAnotherDevice(from: loan, catchUp)
+            let mine = try XCTUnwrap(catchUp(loan).first)
+            let theirs = try XCTUnwrap(try arrive().first)
+            if swaps { (mine.id, theirs.id) = (theirs.id, mine.id) }
+            try context.save()
+
+            let ids = try [mine, theirs].map { try XCTUnwrap($0.id.flatMap(OccurrenceID.init)) }
+            XCTAssertEqual(ids[0].key, ids[1].key)
+            XCTAssertNotEqual(ids[0].id, ids[1].id)
+            let lowest = try XCTUnwrap(ids.min { $0.order < $1.order })
+
+            data.updateRecurringTransactions()
+            XCTAssertEqual(try rows().last?.id, lowest.id)
+        }
+    }
+
+    /// One device logged a single payment, the other caught up on three a few days later.
+    func testDevicesThatCaughtUpOnDifferentDaysAgree() throws {
+        for keepsTheOneBehind in [false, true] {
+            for row in try rows() { context.delete(row) }
+            let loan = try makeLoan(on: daysFromToday(-3), end: daysFromToday(5))
+            let arrive = try logOnAnotherDevice(from: loan) { source in
+                [data.splitRecurrence(of: source)].compactMap { $0 }
+            }
+            let mine = catchUp(loan)
+            let behind = try XCTUnwrap(try arrive().first)
+            let ahead = try XCTUnwrap(mine.first)
+            let behindIsLower = try XCTUnwrap(behind.id.flatMap(OccurrenceID.init)).order < XCTUnwrap(ahead.id.flatMap(OccurrenceID.init)).order
+            if behindIsLower != keepsTheOneBehind { (behind.id, ahead.id) = (ahead.id, behind.id) }
+            try context.save()
+
+            data.updateRecurringTransactions()
+            try assertDays([daysFromToday(-3), daysFromToday(-2), daysFromToday(-1), daysFromToday(0)], repeating: daysFromToday(0))
+            XCTAssertEqual(try rows().last?.recurrenceEnd, Recurrence.end(on: try daysFromToday(5)))
+        }
+    }
+
+    /// The other device's payment arrived before the news that the one before it stopped repeating.
+    func testAPaymentAlreadyHereIsNotLoggedAgain() throws {
+        let loan = try makeLoan(on: daysFromToday(-2))
+        _ = catchUp(loan)
+        loan.setRecurrence(type: 1, every: 1, end: nil)
+        try context.save()
+
+        data.updateRecurringTransactions()
+        try assertDays([daysFromToday(-2), daysFromToday(-1), daysFromToday(0)], repeating: daysFromToday(0))
+    }
+
+    func testAnEditedCopyIsLeftWithTheOther() throws {
+        let loan = try makeLoan(on: daysFromToday(-7), type: 2)
+        let arrive = try logOnAnotherDevice(from: loan, catchUp)
+        let mine = try XCTUnwrap(catchUp(loan).first)
+        mine.note = note + " 7/12"
+        try context.save()
+        _ = try arrive()
+
+        data.updateRecurringTransactions()
+        XCTAssertEqual(Set(try rows().filter { $0 != loan }.map(\.wrappedNote)), [note, note + " 7/12"])
+    }
+
+    /// Without a later payment, a copy that stopped may have been stopped by hand or be waiting for the next one.
+    func testCopiesThatDisagreeAboutTheRepeatWait() throws {
+        let loan = try makeLoan(on: daysFromToday(0), type: 2)
+        let arrive = try logOnAnotherDevice(from: loan) { [data.splitRecurrence(of: $0)].compactMap { $0 } }
+        let mine = try XCTUnwrap(data.splitRecurrence(of: loan))
+        data.stopRecurring(mine)
+        _ = try arrive()
+
+        data.updateRecurringTransactions()
+        XCTAssertEqual(try rows().count, 3)
+    }
+
+    func testLookalikePaymentsAreNeverRemoved() throws {
+        let first = try makeLoan(on: daysFromToday(-1))
+        let second = try makeLoan(on: daysFromToday(-1))
+        data.updateRecurringTransactions()
+        XCTAssertEqual(try rows().count, 4)
+
+        // Logged by an earlier version, with ids of their own or the same id twice.
+        let shared = UUID()
+        for id in [UUID(), UUID(), shared, shared] {
+            let old = data.insertTransaction(note: note, category: nil, income: false, amount: 100, currencyCode: "USD", date: try daysFromToday(0))
+            old.onceRecurring = true
+            old.id = id
+        }
+        try context.save()
+        data.updateRecurringTransactions()
+        XCTAssertEqual(try rows().count, 8)
+        XCTAssertFalse(first.isGone || second.isGone)
+        XCTAssertNil(OccurrenceID(UUID()))
+        XCTAssertNil(OccurrenceID(DataController.occurrenceTransferID(of: UUID(), on: .now)))
+    }
+
     // MARK: - Backups
 
     /// A version that doesn't know about ends would go on forever, so it has to refuse the file.
