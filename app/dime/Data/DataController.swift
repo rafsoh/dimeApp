@@ -3305,7 +3305,7 @@ class DataController: ObservableObject {
             return itemRequest
         case .month:
             // The user's month, which may start on another day than the 1st.
-            let thisMonth = getStartOfMonth(startDay: monthStartDaySetting())
+            let thisMonth = getStartOfMonth()
             let nextMonth = monthPeriodStart(after: thisMonth)
 
             let startPredicate = NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), thisMonth as CVarArg)
@@ -3664,9 +3664,7 @@ class DataController: ObservableObject {
                 let thisWeek = calendar.date(from: dateComponents)!
                 startPredicate = NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), thisWeek as CVarArg)
             } else if type == 3 {
-                let startOfMonth = UserDefaults(suiteName: "group.com.rafaelsoh.dime")!.integer(forKey: "firstDayOfMonth")
-
-                let thisMonth = getStartOfMonth(startDay: startOfMonth)
+                let thisMonth = getStartOfMonth()
                 startPredicate = NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), thisMonth as CVarArg)
             } else {
                 let dateComponents = calendar.dateComponents([.year], from: Date.now)
@@ -4403,9 +4401,7 @@ class DataController: ObservableObject {
 
             startPredicate = NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), startDate as CVarArg)
         case .month:
-            let startOfMonth = UserDefaults(suiteName: "group.com.rafaelsoh.dime")!.integer(forKey: "firstDayOfMonth")
-
-            startDate = getStartOfMonth(startDay: startOfMonth)
+            startDate = getStartOfMonth()
 
             startPredicate = NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), startDate as CVarArg)
         case .year:
@@ -4483,7 +4479,7 @@ class DataController: ObservableObject {
             return itemRequest
         case .month:
             // The user's month, which may start on another day than the 1st.
-            let thisMonth = getStartOfMonth(startDay: monthStartDaySetting())
+            let thisMonth = getStartOfMonth()
 
             let startPredicate = NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), thisMonth as CVarArg)
             let endPredicate = NSPredicate(format: "%K < %@", #keyPath(Transaction.date), Date.now as CVarArg)
@@ -4937,7 +4933,8 @@ func monthPeriodStart(after start: Date, months: Int = 1, startDay: Int = monthS
     return monthPeriodStart(inMonthOf: month, startDay: anchor, calendar: calendar)
 }
 
-func getStartOfMonth(startDay: Int) -> Date {
+/// The start of the month period holding today, under the start of month setting unless `startDay` says otherwise.
+func getStartOfMonth(startDay: Int = monthStartDaySetting()) -> Date {
     guard (1 ... lastDayOfMonthStartDay).contains(startDay) else {
         let calendar = Calendar.current
         return calendar.date(from: calendar.dateComponents([.month, .year], from: Date.now)) ?? Date.now
