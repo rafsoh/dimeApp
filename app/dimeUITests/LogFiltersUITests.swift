@@ -115,6 +115,14 @@ final class LogFiltersUITests: XCTestCase {
             button(name).tap()
             still("toggled-\(name)")
         }
+        // Every expense comes to a digit more than food alone, so the total has to change size, and back.
+        button("Expense").tap()
+        button("Groceries").tap()
+        still("short")
+        for name in ["long", "short-again", "long-again"] {
+            button("Food").tap()
+            still(name)
+        }
     }
 
     /// From the Log's filters to the same ones in Insights, then another picked there.
