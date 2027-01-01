@@ -167,7 +167,8 @@ struct RecurringCalendar: Equatable {
                 let isOutside = date < shown.start || date >= shown.end
                 days.append(Day(date: date, payments: isOutside ? [] : byDay[date] ?? [], isToday: date == today, isPast: date < today, isOutside: isOutside))
                 guard let next = calendar.date(byAdding: .day, value: 1, to: date), next > date else { break }
-                date = next
+                // Midnight can be skipped where clocks change, so it's asked for again.
+                date = calendar.startOfDay(for: next)
             }
             let weekday = calendar.component(.weekday, from: grid.start)
             return Section(id: id, name: name, interval: shown, leading: (weekday - calendar.firstWeekday + 7) % 7, days: days,

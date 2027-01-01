@@ -193,6 +193,22 @@ final class RecurringCalendarTests: XCTestCase {
         XCTAssertEqual(dates(from: day(2026, 12, 4), before: day(2027, 1, 1), type: 0), [day(2026, 12, 4)])
     }
 
+    func testDaysKeepTheirPaymentsAfterASkippedMidnight() throws {
+        var santiago = Calendar(identifier: .gregorian)
+        santiago.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Santiago"))
+        func noon(_ day: Int) throws -> Date { try XCTUnwrap(santiago.date(from: DateComponents(year: 2026, month: 9, day: day, hour: 12))) }
+        // Clocks went from midnight to 1 am on 6 September 2026.
+        let interval = try XCTUnwrap(santiago.dateInterval(of: .month, for: noon(1)))
+        let result = RecurringCalendar(kind: .month, interval: interval, payments: [payment("Rent", try noon(10), 100)], now: try noon(20), calendar: santiago)
+
+        let days = try XCTUnwrap(result.sections.first).days
+        XCTAssertEqual(days.count, 30)
+        XCTAssertEqual(days.map(\.date), days.map { santiago.startOfDay(for: $0.date) })
+        XCTAssertEqual(result.day(santiago.startOfDay(for: try noon(10)))?.total, 100)
+        XCTAssertEqual(days.first(where: \.isToday)?.date, santiago.startOfDay(for: try noon(20)))
+        XCTAssertEqual(result.sections.first?.total, 100)
+    }
+
     // MARK: From the records
 
     func testLoggedPaymentsAndTheScheduleMeetWithoutOverlapping() throws {
