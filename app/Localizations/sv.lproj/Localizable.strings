@@ -1472,8 +1472,10 @@
 "Selection" = "Markering";
 "Duplicate" = "Duplicera";
 "Delete %lld Transactions" = "Radera %lld transaktioner";
+"Day" = "Dag";
 "Week" = "Vecka";
 "Month" = "Månad";
+"Quarter" = "Kvartal";
 "Year" = "År";
 "This week" = "Den här veckan";
 "Last week" = "Förra veckan";

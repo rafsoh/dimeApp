@@ -1470,8 +1470,10 @@
 "Selection" = "Auswahl";
 "Duplicate" = "Duplizieren";
 "Delete %lld Transactions" = "%lld Buchungen löschen";
+"Day" = "Tag";
 "Week" = "Woche";
 "Month" = "Monat";
+"Quarter" = "Quartal";
 "Year" = "Jahr";
 "This week" = "Diese Woche";
 "Last week" = "Letzte Woche";

@@ -1469,8 +1469,10 @@
 "Selection" = "પસંદગી";
 "Duplicate" = "નકલ બનાવો";
 "Delete %lld Transactions" = "%lld વ્યવહારો કાઢી નાખો";
+"Day" = "દિવસ";
 "Week" = "અઠવાડિયું";
 "Month" = "મહિનો";
+"Quarter" = "ત્રિમાસિક";
 "Year" = "વર્ષ";
 "This week" = "આ અઠવાડિયે";
 "Last week" = "ગયા અઠવાડિયે";

@@ -1470,8 +1470,10 @@
 "Selection" = "Seçim";
 "Duplicate" = "Çoğalt";
 "Delete %lld Transactions" = "%lld İşlemi Sil";
+"Day" = "Gün";
 "Week" = "Hafta";
 "Month" = "Ay";
+"Quarter" = "Çeyrek";
 "Year" = "Yıl";
 "This week" = "Bu hafta";
 "Last week" = "Geçen hafta";

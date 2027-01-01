@@ -1471,8 +1471,10 @@
 "Selection" = "Kijelölés";
 "Duplicate" = "Duplikálás";
 "Delete %lld Transactions" = "%lld tranzakció törlése";
+"Day" = "Nap";
 "Week" = "Hét";
 "Month" = "Hónap";
+"Quarter" = "Negyedév";
 "Year" = "Év";
 "This week" = "Ez a hét";
 "Last week" = "Múlt hét";

@@ -990,6 +990,16 @@ private struct LogFilterTotal: View {
     let headline: LogFilters.Headline
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.seeInInsights) private var seeInInsights
+    @AppStorage("showCents", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var showCents = true
+    @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var currency: String = Locale.current.currencyCode ?? "USD"
+    @State private var width: CGFloat = 0
+
+    /// Worked out from where the number is going, so its size and height change once, in one movement.
+    private func scale(_ value: Double, hasCents: Bool) -> CGFloat {
+        let layout = CurrencyLayout.of(currency)
+        let number = value.formatted(.number.precision(.fractionLength(showCents && hasCents ? 2 : 0)))
+        return NumberView.scale(toFit: layout.prefix + number + layout.suffix, in: width, fontSize: NumberView.fontSize(dynamicTypeSize))
+    }
 
     private var showsIncome: Bool {
         guard let result else { return false }
@@ -999,11 +1009,20 @@ private struct LogFilterTotal: View {
     var body: some View {
         if let result, result.filters.kinds != [.transfer] {
             let total = showsIncome ? result.income : result.spent
+            let hasCents = Int((total.value * 100).rounded()) % 100 != 0
             VStack(spacing: 4) {
                 LogFilterHeadline(headline: headline, word: showsIncome ? "Earned" : "Spent")
 
                 EmptyView()
-                    .modifier(NumberView(number: total.value, dynamicTypeSize: dynamicTypeSize, netTotal: false, positive: true, hasCents: Int((total.value * 100).rounded()) % 100 != 0))
+                    .modifier(NumberView(number: total.value, dynamicTypeSize: dynamicTypeSize, netTotal: false, positive: true, hasCents: hasCents, scale: scale(total.value, hasCents: hasCents)))
+                    .frame(maxWidth: .infinity)
+                    .background {
+                        GeometryReader { proxy in
+                            Color.clear
+                                .onAppear { width = proxy.size.width }
+                                .onChange(of: proxy.size.width) { width = $0 }
+                        }
+                    }
                     .animation(.easeOut(duration: 0.35), value: total.value)
 
                 ConversionNote(report: total.report)

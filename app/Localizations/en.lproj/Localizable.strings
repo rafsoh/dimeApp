@@ -423,7 +423,7 @@
 "A three-letter code such as EUR. Leave it empty to use the currency Dime picks for new transactions." = "A three-letter code such as EUR. Leave it empty to use the currency Dime picks for new transactions.";
 "Which currency? Use a three-letter code such as EUR." = "Which currency? Use a three-letter code such as EUR.";
 "Export" = "Export";
-"All time" = "All time";
+"All time" = "All Time";
 "No transactions to export" = "No transactions to export";
 
 /* Feature tips */
@@ -1472,8 +1472,10 @@
 "Selection" = "Selection";
 "Duplicate" = "Duplicate";
 "Delete %lld Transactions" = "Delete %lld Transactions";
+"Day" = "Day";
 "Week" = "Week";
 "Month" = "Month";
+"Quarter" = "Quarter";
 "Year" = "Year";
 "This week" = "This week";
 "Last week" = "Last week";

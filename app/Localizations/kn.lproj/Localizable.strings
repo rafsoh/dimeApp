@@ -1469,8 +1469,10 @@
 "Selection" = "ಆಯ್ಕೆ";
 "Duplicate" = "ನಕಲು ಮಾಡಿ";
 "Delete %lld Transactions" = "%lld ವಹಿವಾಟುಗಳನ್ನು ಅಳಿಸಿ";
+"Day" = "ದಿನ";
 "Week" = "ವಾರ";
 "Month" = "ತಿಂಗಳು";
+"Quarter" = "ತ್ರೈಮಾಸಿಕ";
 "Year" = "ವರ್ಷ";
 "This week" = "ಈ ವಾರ";
 "Last week" = "ಕಳೆದ ವಾರ";

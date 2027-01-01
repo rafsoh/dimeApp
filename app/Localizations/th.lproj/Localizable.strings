@@ -1472,8 +1472,10 @@
 "Selection" = "ที่เลือก";
 "Duplicate" = "ทำสำเนา";
 "Delete %lld Transactions" = "ลบ %lld รายการ";
+"Day" = "วัน";
 "Week" = "สัปดาห์";
 "Month" = "เดือน";
+"Quarter" = "ไตรมาส";
 "Year" = "ปี";
 "This week" = "สัปดาห์นี้";
 "Last week" = "สัปดาห์ที่แล้ว";

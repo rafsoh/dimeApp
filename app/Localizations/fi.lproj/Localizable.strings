@@ -1470,8 +1470,10 @@
 "Selection" = "Valinta";
 "Duplicate" = "Monista";
 "Delete %lld Transactions" = "Poista %lld tapahtumaa";
+"Day" = "Päivä";
 "Week" = "Viikko";
 "Month" = "Kuukausi";
+"Quarter" = "Neljännes";
 "Year" = "Vuosi";
 "This week" = "Tämä viikko";
 "Last week" = "Viime viikko";

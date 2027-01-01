@@ -5,10 +5,22 @@
 //  Created by Rafael Soh on 3/6/22.
 //
 
-import Foundation
+import SwiftUI
 
 enum ChartTimeFrame: String, CaseIterable {
     case day, week, month, quarter, year, custom
+
+    /// As the time frame menus show it.
+    var title: LocalizedStringKey {
+        switch self {
+        case .day: return "Day"
+        case .week: return "Week"
+        case .month: return "Month"
+        case .quarter: return "Quarter"
+        case .year: return "Year"
+        case .custom: return "Custom"
+        }
+    }
 
     /// The `InsightsPeriod` type, or nil for a custom range, which has no fixed length.
     var periodType: Int? {

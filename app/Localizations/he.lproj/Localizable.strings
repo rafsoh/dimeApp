@@ -1471,8 +1471,10 @@
 "Selection" = "בחירה";
 "Duplicate" = "שכפול";
 "Delete %lld Transactions" = "מחיקת עסקאות (%lld)";
+"Day" = "יום";
 "Week" = "שבוע";
 "Month" = "חודש";
+"Quarter" = "רבעון";
 "Year" = "שנה";
 "This week" = "השבוע";
 "Last week" = "שבוע שעבר";
