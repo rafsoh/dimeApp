@@ -3307,6 +3307,11 @@ class DataController: ObservableObject {
                     deleteInterestCharges(forTransfer: transferID)
                 }
                 logsInterest = hadInterest || previousPayment?.account != incoming.account
+                // A second payment in a month has none of its own. Moved to another month, it pays that one's.
+                if !logsInterest, let debt = incoming.account, debt.isDebt, let before = previousPayment?.date,
+                   !Calendar.current.isDate(before, equalTo: incoming.wrappedDate, toGranularity: .month) {
+                    logsInterest = hasInterestCharge(in: debt, sameMonthAs: before, excludingTransfer: transferID)
+                }
             }
         }
 

@@ -510,6 +510,35 @@ final class GoalsTests: XCTestCase {
         XCTAssertTrue(pay(150, on: later.addingTimeInterval(12 * 86_400)).isEmpty)
     }
 
+    func testASecondPaymentMovedToAnotherMonthPaysThatMonthsInterest() throws {
+        let loan = debt(owed: 6_900, rate: 6.9, payment: 310)
+        let calendar = Calendar.current
+        let thisMonth = try XCTUnwrap(calendar.dateInterval(of: .month, for: .now)).start
+        let later = try XCTUnwrap(calendar.date(byAdding: .month, value: -1, to: thisMonth)).addingTimeInterval(3 * 86_400)
+        let earlier = try XCTUnwrap(calendar.date(byAdding: .month, value: -1, to: later))
+
+        func pay(editing leg: Transaction? = nil, on date: Date) throws -> (leg: Transaction, charges: [Transaction]) {
+            let legs = dataController.saveTransfer(editing: leg, from: .main, to: .account(loan), amount: 150, currencyCode: mainCurrency, date: date, note: "")
+            let charges = dataController.interestCharges(forTransfer: try XCTUnwrap(legs.incoming.transferID))
+            inserted += [legs.outgoing, legs.incoming] + charges
+            return (legs.incoming, charges)
+        }
+
+        XCTAssertEqual(try pay(on: later).charges.count, 1)
+        let second = try pay(on: later.addingTimeInterval(86_400))
+        XCTAssertTrue(second.charges.isEmpty)
+
+        let moved = try pay(editing: second.leg, on: earlier)
+        XCTAssertEqual(moved.charges.map(\.wrappedDate), [earlier])
+        XCTAssertEqual(moved.charges.first?.amount ?? 0, 39.68, accuracy: 0.0001)
+
+        // Interest the person deleted stays deleted.
+        moved.charges.forEach(context.delete)
+        try context.save()
+        let again = try pay(editing: moved.leg, on: XCTUnwrap(calendar.date(byAdding: .month, value: -1, to: earlier)))
+        XCTAssertTrue(again.charges.isEmpty)
+    }
+
     func testMovingAPaymentToAnotherDebtMovesItsInterest() throws {
         let car = debt(owed: 6_900, rate: 6.9, payment: 310)
         let card = debt(owed: 1_200, rate: 24, payment: 100)
