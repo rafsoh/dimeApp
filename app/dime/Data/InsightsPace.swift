@@ -240,7 +240,7 @@ struct InsightsPace {
         let calendar = Calendar.current
 
         if let leg = transactions.last(where: { $0.income && $0.isTransfer && (1 ... 3).contains($0.recurringType) }) {
-            let charge = InsightsRecurringCharge(transaction: leg, next: leg.wrappedDate > now ? leg.wrappedDate : leg.nextTransactionDate)
+            let charge = InsightsRecurringCharge(transaction: leg, next: leg.wrappedDate > now ? leg.wrappedDate : leg.nextTransactionDate, converter: converter)
             if let amount = charge.amount, amount > 0.005, charge.monthly > 0.005 {
                 return Schedule(first: charge.next, amount: amount, monthly: charge.monthly) { leg.recurrenceDate(after: $0) }
             }
