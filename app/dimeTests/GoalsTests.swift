@@ -454,6 +454,19 @@ final class GoalsTests: XCTestCase {
         XCTAssertTrue(trip.balance(using: converter).report.isComplete)
     }
 
+    func testAGoalsPaceCountsItsRepeatingTransferInItsOwnCurrency() throws {
+        let trip = goal(target: 500, alreadySaved: 100)
+        trip.currencyCode = "ZZZ"
+        let legs = dataController.saveTransfer(from: .main, to: .account(trip), amount: 70, currencyCode: "ZZZ", date: Date.now.addingTimeInterval(-60), note: "")
+        inserted += [legs.outgoing, legs.incoming]
+        legs.incoming.setRecurrence(type: 3, every: 2, end: nil)
+        try context.save()
+
+        let pace = try XCTUnwrap(InsightsPace.make(account: trip, converter: converter))
+        guard case let .adding(_, perMonth) = pace.state else { return XCTFail("Expected a pace, got \(pace.state)") }
+        XCTAssertEqual(perMonth, 35, accuracy: 0.0001)
+    }
+
     /// Without a rate between the two currencies there's nothing to convert with, so asking to convert keeps the
     /// numbers, as relabelling does.
     func testChangingAGoalsCurrencyWithoutARateKeepsItsAmounts() {

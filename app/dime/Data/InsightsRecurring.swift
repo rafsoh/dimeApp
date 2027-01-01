@@ -46,12 +46,14 @@ enum InsightsAccountFilter {
 struct InsightsRecurringCharge: Identifiable {
     let transaction: Transaction
     let next: Date
+    /// What it's counted in, when that isn't what Insights shows.
+    var converter: CurrencyConverter?
 
     var id: NSManagedObjectID { transaction.objectID }
 
     // In the main currency at the latest rate known for the next charge, or nil without one.
     var amount: Double? {
-        InsightsAccountFilter.converter().convert(transaction.amount, from: transaction.currencyCode, on: next)
+        (converter ?? InsightsAccountFilter.converter()).convert(transaction.amount, from: transaction.currencyCode, on: next)
     }
 
     // A month averages 365.25 / 12 days.
