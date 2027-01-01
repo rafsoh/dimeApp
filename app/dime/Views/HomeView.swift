@@ -135,6 +135,7 @@ struct HomeView: View {
 
     private func iPadTab<Content: View>(_ name: String, title: String? = nil, @ViewBuilder content: () -> Content) -> some View {
         tabContent(content)
+            .readsVerticalBar($usesVerticalBar) // temporary, for -systemTabs
             .tabItem {
                 Label(LocalizedStringKey(title ?? name), image: name)
             }
@@ -206,9 +207,9 @@ struct HomeView: View {
             ) { tab, context in
                 page(tab, context: context)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .readsVerticalBar($usesVerticalBar)
             }
             .ignoresSafeArea()
+            .readsVerticalBar($usesVerticalBar)
         } else {
             let context = pageContext
             TabView(selection: $currentTab) {

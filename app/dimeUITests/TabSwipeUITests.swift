@@ -167,4 +167,22 @@ final class TabSwipeUITests: XCTestCase {
             print("UITEST launch \(arguments.isEmpty ? "swiping tabs" : "old tabs"): \(times)")
         }
     }
+
+    /// Temporary: how a pull deletes with the tabs as they were and as they are.
+    func testPullsComparedWithTheOldTabs() throws {
+        for tabs in ["-systemTabs", "-newTabs"] {
+            for speed in [180, 400, 1000] as [CGFloat] {
+                launch(tabs)
+                let row = try row()
+                let same = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", row.label))
+                let before = same.count
+                let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -row.frame.width * 0.65, dy: 0)), withVelocity: XCUIGestureVelocity(speed), thenHoldForDuration: 0.3)
+                Thread.sleep(forTimeInterval: 1.5)
+                print("UITEST pull \(tabs) \(speed): \(row.label) \(row.frame), \(before) before, \(same.count) after, Log selected \(tab("Log").isSelected), \(app.buttons.allElementsBoundByIndex.map(\.label))")
+                still("pull\(tabs)-\(Int(speed))")
+                app.terminate()
+            }
+        }
+    }
 }

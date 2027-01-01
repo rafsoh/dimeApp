@@ -4,9 +4,9 @@
 //
 //  The iPhone's tabs, switched by tapping them or by swiping sideways anywhere on the page.
 //
-//  Every page is kept side by side on one long track, and a swipe moves only the track's layer. No page is opened, laid
-//  out or put away while the finger is down, so there's nothing to drop a frame over, and the glide once it lets go
-//  runs in the render server, where a busy main thread can't make it stutter.
+//  Every page is kept ready, and a swipe lines them up on one long track and moves only the track's layer. No page is
+//  opened, laid out or put away while the finger is down, so there's nothing to drop a frame over, and the glide once
+//  it lets go runs in the render server, where a busy main thread can't make it stutter.
 //
 
 import CoreData
@@ -167,8 +167,10 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
     /// Where the track is: 0 is the first tab, and 1.5 halfway between the second and the third.
     private(set) var offset: CGFloat
 
-    /// Holds the pages. UIKit has every one of them filling the screen, and only the layers put them side by side:
-    /// a page UIKit saw moving would get a new safe area, and be laid out again, at every frame.
+    /// Holds the pages. UIKit has every one of them filling the screen, and only the layers put them side by side, for
+    /// as long as a swipe lasts: a page UIKit saw moving would get a new safe area, and be laid out again, at every
+    /// frame. At rest nothing is moved and all but the open page are hidden, so touches, VoiceOver and the places
+    /// SwiftUI works out for its views are all right.
     private let track = UIView()
     private var slots: [UIView] = []
     private var mounted: Set<Int> = []
@@ -209,11 +211,12 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
         for _ in pages {
             let slot = UIView(frame: track.bounds)
             slot.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            slot.isHidden = true
             track.addSubview(slot)
             slots.append(slot)
         }
         mount(selectedIndex)
-        updateSlots()
+        arrange()
         updateSideBar()
         view.addGestureRecognizer(pan)
     }
@@ -230,9 +233,6 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
         laidOutSize = view.bounds.size
         dropTheFinger()
         rest()
-        for (index, slot) in slots.enumerated() {
-            slot.layer.sublayerTransform = CATransform3DMakeTranslation(x(of: CGFloat(index)), 0, 0)
-        }
     }
 
     // MARK: Pages
@@ -240,12 +240,22 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
     private func mount(_ index: Int) {
         guard pages.indices.contains(index), mounted.insert(index).inserted else { return }
         let content = pages[index].content
+        // Laid out where UIKit has it, even in the middle of a swipe: SwiftUI only works out once where its views are.
+        let moved = track.layer.sublayerTransform
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        track.layer.sublayerTransform = CATransform3DIdentity
+        slots[index].layer.sublayerTransform = CATransform3DIdentity
         addChild(content)
         content.additionalSafeAreaInsets = sideBarInsets
         content.view.frame = slots[index].bounds
         content.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         slots[index].addSubview(content.view)
         content.didMove(toParent: self)
+        if view.window != nil { slots[index].layoutIfNeeded() }
+        track.layer.sublayerTransform = moved
+        CATransaction.commit()
+        arrange()
         #if DEBUG
         TabFrameMeter.mounted(pages[index].id)
         #endif
@@ -261,24 +271,37 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
             if self.drag == nil, self.spring == nil, RunLoop.main.currentMode != .tracking,
                let next = self.pages.indices.filter({ !self.mounted.contains($0) }).min(by: { abs($0 - self.selectedIndex) < abs($1 - self.selectedIndex) }) {
                 self.mount(next)
+                self.drawOffScreen(next)
             }
             self.mountNextWhenIdle()
         }
     }
 
-    /// Only the tab that's open can be touched or read out.
-    private func updateSlots() {
-        for (index, slot) in slots.enumerated() {
-            slot.isUserInteractionEnabled = index == selectedIndex
-            slot.accessibilityElementsHidden = index != selectedIndex
+    /// A hidden page isn't drawn until it's shown, which would be at a first swipe's first frame. So it's shown off
+    /// screen for a moment.
+    private func drawOffScreen(_ index: Int) {
+        slots[index].layer.sublayerTransform = CATransform3DMakeTranslation(x(of: CGFloat(index - selectedIndex)), 0, 0)
+        slots[index].isHidden = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+            guard let self, !self.isMoving else { return }
+            self.arrange()
         }
     }
 
-    private func open(_ index: Int) {
-        guard index != selectedIndex else { return }
-        selectedIndex = index
-        updateSlots()
-        sideBar?.selectedIndex = index
+    /// Lines the pages up around the open one while they're moving, and otherwise shows only that one. Only the open
+    /// page can be touched or read out.
+    private func arrange() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for (index, slot) in slots.enumerated() {
+            let isOpen = index == selectedIndex
+            slot.isUserInteractionEnabled = isOpen
+            slot.accessibilityElementsHidden = !isOpen
+            slot.isHidden = !isOpen && !(isMoving && mounted.contains(index))
+            slot.layer.sublayerTransform = isOpen || slot.isHidden
+                ? CATransform3DIdentity : CATransform3DMakeTranslation(x(of: CGFloat(index - selectedIndex)), 0, 0)
+        }
+        CATransaction.commit()
     }
 
     // MARK: Moving the track
@@ -292,11 +315,16 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
         page * view.bounds.width * (isRightToLeft ? -1 : 1)
     }
 
+    /// The open page is where the track starts from.
+    private func trackX(at offset: CGFloat) -> CGFloat {
+        -x(of: offset - CGFloat(selectedIndex))
+    }
+
     private func place(_ offset: CGFloat) {
         self.offset = offset
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        track.layer.sublayerTransform = CATransform3DMakeTranslation(-x(of: offset), 0, 0)
+        track.layer.sublayerTransform = CATransform3DMakeTranslation(trackX(at: offset), 0, 0)
         CATransaction.commit()
     }
 
@@ -315,6 +343,7 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
         spring = nil
         track.layer.removeAnimation(forKey: Self.glideKey)
         place(CGFloat(selectedIndex))
+        arrange()
     }
 
     private func glide(velocity: CGFloat) {
@@ -327,8 +356,8 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
 
         let spring = PagerSpring(start: offset, target: target, velocity: velocity, startTime: CACurrentMediaTime())
         let animation = CASpringAnimation(keyPath: Self.glidePath)
-        animation.fromValue = -x(of: offset)
-        animation.toValue = -x(of: target)
+        animation.fromValue = trackX(at: offset)
+        animation.toValue = 0
         animation.mass = 1
         animation.stiffness = PagerSpring.omega * PagerSpring.omega
         animation.damping = 2 * PagerSpring.omega
@@ -345,11 +374,13 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
             // Not when a finger caught it on the way.
             guard let self, self.glides == glide, self.spring != nil else { return }
             self.spring = nil
+            self.arrange()
         }
+        self.spring = spring
         place(target)
+        arrange()
         track.layer.add(animation, forKey: Self.glideKey)
         CATransaction.commit()
-        self.spring = spring
     }
 
     // MARK: Tapping
@@ -360,8 +391,10 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
         loadViewIfNeeded()
         dropTheFinger()
         mount(index)
-        open(index)
+        spring = nil
+        selectedIndex = index
         rest()
+        sideBar?.selectedIndex = index
         told(index)
     }
 
@@ -393,6 +426,7 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
             view.endEditing(true)
             catchTrack()
             drag = (selectedIndex, offset)
+            arrange()
             pull(to: offset + forward * translation / width)
 
         case .changed:
@@ -409,11 +443,11 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
             )
             let changes = landing != selectedIndex
             mount(landing)
+            catchTrack()
             selectedIndex = landing
             glide(velocity: speed)
             // On its way to the render server before the app hears of it, so what the app then does can't hold it up.
             CATransaction.flush()
-            updateSlots()
             if changes {
                 sideBar?.selectedIndex = landing
                 onSelect(selectedPage)

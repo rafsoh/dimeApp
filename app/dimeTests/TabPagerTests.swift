@@ -65,7 +65,8 @@ final class TabPagerTests: XCTestCase {
                 XCTAssertNotEqual(other, index, "The open tab isn't there", line: line)
                 continue
             }
-            XCTAssertEqual(view.convert(view.bounds, to: window).minX, CGFloat(other - index) * width, accuracy: 0.5, "Page \(other)", line: line)
+            XCTAssertEqual(view.superview?.isHidden, other != index, "Page \(other)", line: line)
+            XCTAssertEqual(view.convert(view.bounds, to: window).minX, 0, accuracy: 0.5, "Page \(other)", line: line)
         }
         let middle = CGPoint(x: width / 2, y: 400)
         XCTAssertTrue(window.hitTest(middle, with: nil)?.isDescendant(of: contents[index].view) == true, "Another tab gets the touches", line: line)
@@ -140,7 +141,11 @@ final class TabPagerTests: XCTestCase {
         window.layoutIfNeeded()
         XCTAssertFalse(pager.isMoving)
         XCTAssertEqual(pager.offset, 0)
-        XCTAssertEqual(contents[1].view.convert(CGPoint.zero, to: window).x, 800, accuracy: 0.5)
+        assertShows("Log", 0)
+        XCTAssertEqual(contents[0].view.bounds.width, 800)
+        pager.handlePan(state: .began, translation: 0, velocity: 0)
+        pager.handlePan(state: .changed, translation: -200, velocity: 0)
+        XCTAssertEqual(contents[1].view.convert(CGPoint.zero, to: window).x, 600, accuracy: 0.5)
     }
 
     func testACancelledTouchGoesBack() async throws {
