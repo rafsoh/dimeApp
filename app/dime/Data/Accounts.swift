@@ -284,15 +284,32 @@ enum AccountChoice: Hashable, Identifiable {
     }
 }
 
-/// The accounts someone hid from the Log's balances, by `AccountChoice.key`. Only their lines go: they keep their
+/// The accounts whose balances don't show in the Log, by `AccountChoice.key`. Only their lines go: they keep their
 /// logs, and still count in the net worth.
 struct HiddenBalances: Equatable {
-    static let storageKey = "hiddenBalanceAccounts"
+    /// Nothing is saved here until someone picks.
+    static let storageKey = "hiddenBalances"
 
     private var keys: Set<String>
 
-    init(stored: String) {
-        keys = Set(stored.split(separator: ",").map(String.init))
+    /// What's `stored`, or before anything was picked, every one of `choices` but Main and the newest account.
+    init(stored: String?, of choices: [AccountChoice]) {
+        if let stored {
+            keys = Set(stored.split(separator: ",").map(String.init))
+        } else {
+            let newest = Self.newest(of: choices)
+            keys = Set(choices.filter { !$0.isMain && $0 != newest }.map(\.key))
+        }
+    }
+
+    /// The everyday account created last, or the goal or debt, for someone with no others.
+    private static func newest(of choices: [AccountChoice]) -> AccountChoice? {
+        let accounts = choices.compactMap(\.account)
+        let everyday = accounts.filter { $0.accountKind == .everyday }
+        // Accounts created together, as an import does, go by their order.
+        return (everyday.isEmpty ? accounts : everyday)
+            .max { ($0.dateCreated ?? .distantPast, $0.order) < ($1.dateCreated ?? .distantPast, $1.order) }
+            .map(AccountChoice.account)
     }
 
     /// How they're saved.

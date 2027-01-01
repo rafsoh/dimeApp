@@ -33,8 +33,7 @@ private struct BalanceAmount {
     }
 }
 
-/// The accounts under the Log's net worth, a line of text for each. Tapping one shows its logs, and holding any of
-/// them picks which show.
+/// The accounts under the Log's net worth, a line of text for each. Tapping anywhere on them picks which show.
 struct BalanceLines: View {
     let choices: [AccountChoice]
     let balances: AccountBalancesSummary
@@ -43,37 +42,34 @@ struct BalanceLines: View {
     /// Opens `ShownBalancesSheet`.
     let chooseShown: () -> Void
 
-    @AppStorage(HiddenBalances.storageKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var stored = ""
-    @Environment(\.filterLogToAccount) private var filterLogToAccount
+    @AppStorage(HiddenBalances.storageKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var stored: String?
     @ScaledMetric(relativeTo: .title3) private var lineHeight: CGFloat = 40
-    @State private var pressed: String?
 
     var body: some View {
-        let hidden = HiddenBalances(stored: stored)
+        let hidden = HiddenBalances(stored: stored, of: choices)
         let hiddenCount = hidden.count(of: choices)
 
-        VStack(spacing: 0) {
-            ForEach(hidden.shown(of: choices)) { choice in
-                line(for: choice)
-            }
+        Button(action: chooseShown) {
+            VStack(spacing: 0) {
+                ForEach(hidden.shown(of: choices)) { choice in
+                    line(for: choice)
+                }
 
-            // Says why the lines don't add up to the net worth, and is the way back once every account is hidden.
-            if hiddenCount > 0 {
-                Button(action: chooseShown) {
+                // Says why the lines don't add up to the net worth, and is what's left to tap once every account is hidden.
+                if hiddenCount > 0 {
                     Text("\(hiddenCount) hidden")
                         .font(.app(.subheadline, weight: .medium))
                         .foregroundColor(Color.SubtitleText)
                         .frame(maxWidth: .infinity, minHeight: lineHeight)
-                        .contentShape(Rectangle())
                 }
-                .buttonStyle(BouncyButton(duration: 0.15, scale: 0.98))
             }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(BouncyButton(duration: 0.15, scale: 0.98))
         // In line with the Log's rows, which sit 10 further in than the header.
         .padding(.horizontal, 10)
     }
 
-    /// Not a button, which would also act when a hold ends.
     private func line(for choice: AccountChoice) -> some View {
         let amount = BalanceAmount(of: choice, in: balances, currencyCode: currencyCode, showCents: showCents)
 
@@ -89,25 +85,6 @@ struct BalanceLines: View {
         .font(.app(.title3, weight: .medium))
         .lineLimit(1)
         .frame(minHeight: lineHeight)
-        .contentShape(Rectangle())
-        .scaleEffect(pressed == choice.key ? 0.98 : 1)
-        .animation(.easeOut(duration: 0.15), value: pressed)
-        .onTapGesture {
-            filterLogToAccount?(choice)
-        }
-        .onLongPressGesture(minimumDuration: 0.4) {
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-            chooseShown()
-        } onPressingChanged: { isPressing in
-            pressed = isPressing ? choice.key : nil
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(choice.name), \(amount.spoken)"))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction {
-            filterLogToAccount?(choice)
-        }
-        .accessibilityAction(named: Text("Accounts"), chooseShown)
     }
 }
 
@@ -120,7 +97,7 @@ struct ShownBalancesSheet: View {
     let showCents: Bool
 
     @Environment(\.dismiss) private var dismiss
-    @AppStorage(HiddenBalances.storageKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var stored = ""
+    @AppStorage(HiddenBalances.storageKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var stored: String?
 
     private var everyday: [AccountChoice] {
         choices.filter { ($0.account?.accountKind ?? .everyday) == .everyday }
@@ -135,7 +112,7 @@ struct ShownBalancesSheet: View {
     }
 
     private var hidden: HiddenBalances {
-        HiddenBalances(stored: stored)
+        HiddenBalances(stored: stored, of: choices)
     }
 
     private var showsAll: Bool {
@@ -308,7 +285,7 @@ struct ShownBalancesSheet: View {
     }
 }
 
-/// One account's balance over its logs, after tapping its line. Its name goes back to all of them.
+/// One account's balance over its logs, when Balances is filtered to it. Its name goes back to all of them.
 struct AccountBalanceTitle: View {
     let account: AccountChoice
     /// Bumped by the log on every change to the view context.

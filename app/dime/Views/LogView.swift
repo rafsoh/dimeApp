@@ -124,7 +124,6 @@ struct LogView: View {
                     LogListContent(filters: shownFilters, reader: filterModel.reader, showCents: showCents, dataVersion: dataVersion)
                         .equatable()
                         .environment(\.showsAccountNames, !accounts.isEmpty)
-                        .environment(\.filterLogToAccount, filterLog(to:))
                         .environment(\.clearLogFilters, clearFilters)
                         // Not while they're still being picked.
                         .environment(\.seeInInsights, filterModel.isOpen ? nil : seeInInsights)
@@ -285,14 +284,6 @@ struct LogView: View {
         guard !filters.base.isEmpty else { return }
         let kept = filters.withoutMissing(in: moc, accounts: Array(accounts))
         if kept != filters { filterModel.apply(kept) }
-    }
-
-    /// Shows only `account`'s logs, as picking it in the account filter does.
-    func filterLog(to account: AccountChoice) {
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-            filterModel.clear()
-            filterModel.filters.base.accounts = [account.key]
-        }
     }
 
     private func clearFilters() {
@@ -774,12 +765,6 @@ struct LogInsightsView: View {
                 Divider()
 
                 menuOption("Balances", type: Self.balancesType)
-
-                if showsAccountLines {
-                    Button("Accounts") {
-                        choosesShownBalances = true
-                    }
-                }
             }
 
             if showsAccountLines {
@@ -2147,10 +2132,6 @@ private struct ShowsAccountNamesKey: EnvironmentKey {
     static let defaultValue = false
 }
 
-private struct FilterLogToAccountKey: EnvironmentKey {
-    static let defaultValue: ((AccountChoice) -> Void)? = nil
-}
-
 private struct ClearLogFiltersKey: EnvironmentKey {
     static let defaultValue: (() -> Void)? = nil
 }
@@ -2166,12 +2147,6 @@ extension EnvironmentValues {
     var showsAccountNames: Bool {
         get { self[ShowsAccountNamesKey.self] }
         set { self[ShowsAccountNamesKey.self] = newValue }
-    }
-
-    /// Filters the log to one account, from its balance. Nil outside the log.
-    var filterLogToAccount: ((AccountChoice) -> Void)? {
-        get { self[FilterLogToAccountKey.self] }
-        set { self[FilterLogToAccountKey.self] = newValue }
     }
 
     /// Goes back to the whole log. Nil outside it.

@@ -5961,7 +5961,7 @@ extension DataController {
         let demoArguments = ProcessInfo.processInfo.arguments
         let scheme = demoArguments.firstIndex(of: "-demoColourScheme").flatMap { $0 + 1 < demoArguments.count ? Int(demoArguments[$0 + 1]) : nil } ?? 0
         UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(scheme, forKey: "colourScheme")
-        // `-demoBalances` opens the log header in Balances mode (4), with a line for each account, none hidden. Without it, Net Total (1).
+        // `-demoBalances` opens the log header in Balances mode (4), with Main and the newest account showing. Without it, Net Total (1).
         UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.set(demoArguments.contains("-demoBalances") ? 4 : 1, forKey: "logInsightsType")
         UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.removeObject(forKey: HiddenBalances.storageKey)
 
