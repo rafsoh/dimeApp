@@ -74,14 +74,36 @@ final class TabSwipeUITests: XCTestCase {
         assertOn("Log", "Scrolling changed the tab")
     }
 
-    func testSwipingATransactionDoesNotChangeTheTab() {
+    private func row() throws -> XCUIElement {
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Transaction made at'")).allElementsBoundByIndex
+        return try XCTUnwrap(rows.first { $0.isHittable && $0.frame.midY < app.frame.height * 0.75 }, "No transaction in view")
+    }
+
+    /// A slow pull on a transaction opens its delete button, and past that asks or deletes, as it always has.
+    func testPullingATransactionDeletesIt() throws {
         launch()
-        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Transaction made at'")).allElementsBoundByIndex.first { $0.isHittable && $0.frame.midY < app.frame.height * 0.8 }
-        guard let row else { return XCTFail("No transaction in view") }
-        let middle = row.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5))
-        middle.press(forDuration: 0.03, thenDragTo: middle.withOffset(CGVector(dx: -60, dy: 0)))
-        Thread.sleep(forTimeInterval: 1)
-        assertOn("Log", "Swiping a transaction changed the tab")
+        let row = try row()
+        let name = row.label
+        let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -row.frame.width * 0.65, dy: 0)), withVelocity: 180, thenHoldForDuration: 0.3)
+        Thread.sleep(forTimeInterval: 1.5)
+        assertOn("Log", "Pulling a transaction changed the tab")
+        let asks = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Delete'")).firstMatch.exists
+        let gone = !app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch.exists
+        XCTAssertTrue(asks || gone, "Pulling a transaction no longer deletes it")
+        still("pulled")
+    }
+
+    func testFlickingATransactionOpensTheNextTab() throws {
+        launch()
+        let row = try row()
+        let name = row.label
+        let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+        start.press(forDuration: 0.01, thenDragTo: start.withOffset(CGVector(dx: -row.frame.width * 0.6, dy: 0)), withVelocity: 1600, thenHoldForDuration: 0)
+        assertOn("Insights", "Flicking a transaction didn't open Insights")
+        tab("Log").tap()
+        assertOn("Log", "The tab bar stopped working")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch.waitForExistence(timeout: 3), "The flick deleted the transaction")
     }
 
     func testSwipingTheChartDoesNotChangeTheTab() {

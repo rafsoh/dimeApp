@@ -69,6 +69,33 @@ enum PagerLanding {
     }
 }
 
+/// Whether a swipe that began on a transaction is meant for the transaction, to delete it, or for the tabs.
+///
+/// A delete is pulled: slowly, from where there's room to pull. A tab is flicked, or dragged in from the screen's edge.
+/// A swipe is judged twice, as it begins and again when the finger lets go, because a flick can start slowly. Changing
+/// the tab by mistake costs nothing and deleting by mistake does, so a flick never deletes.
+enum RowSwipeIntent {
+    /// From this close to the edge the finger comes from, it's the tabs'.
+    static let edge: CGFloat = 20
+    /// Points a second. Dragging a row open starts at 50 to 300, and a flick at 600 or more.
+    static let flick: CGFloat = 500
+    /// Enough where a pull has no room left to reveal the delete button: the far third of the screen.
+    static let flickWithoutRoom: CGFloat = 200
+    /// A flick that started slowly: over this quickly, and still this fast at the end.
+    static let quick: CFTimeInterval = 0.22
+    static let release: CGFloat = 800
+
+    /// `room` is how far the finger could go before it ran off the screen.
+    static func isForTabs(speed: CGFloat, room: CGFloat, width: CGFloat) -> Bool {
+        if width - room <= edge { return true }
+        return speed >= (room < width / 3 ? flickWithoutRoom : flick)
+    }
+
+    static func wasForTabs(speed: CGFloat, lasted: CFTimeInterval) -> Bool {
+        lasted <= quick && speed >= release
+    }
+}
+
 // MARK: - The gesture
 
 /// A pan that only begins sideways, judged by the finger's first few points, so a page scrolls up and down as ever.
@@ -543,6 +570,40 @@ final class TabPagerController: UITabBarController, UITabBarControllerDelegate, 
         if selectedIndex != index { selectedIndex = index }
     }
 
+    // MARK: Swipes that begin on a transaction
+
+    /// Nil on iPad, and in a sheet, where a transaction's swipes are all its own.
+    static func around(_ view: UIView?) -> TabPagerController? {
+        var responder: UIResponder? = view
+        while let current = responder {
+            if let pager = current as? TabPagerController { return pager }
+            responder = current.next
+        }
+        return nil
+    }
+
+    /// Whether there's a tab to swipe to the left for.
+    private var opensLeftward: Bool {
+        canSwipe && pages.indices.contains(selectedIndex + (isRightToLeft ? -1 : 1))
+    }
+
+    /// Whether a leftward swipe just beginning on a transaction is meant for the tabs instead.
+    func takesRowSwipe(_ pan: UIPanGestureRecognizer) -> Bool {
+        guard opensLeftward else { return false }
+        if isSwiping { return true }
+        let room = pan.location(in: view).x - pan.translation(in: view).x
+        return RowSwipeIntent.isForTabs(speed: abs(pan.velocity(in: view).x), room: room, width: view.bounds.width)
+    }
+
+    /// Opens the next tab if a swipe a transaction took turned out to be a flick. Returns whether it did.
+    func takesFinishedRowSwipe(_ pan: UIPanGestureRecognizer, lasted: CFTimeInterval) -> Bool {
+        let velocity = pan.velocity(in: view).x
+        guard opensLeftward, !isSwiping, velocity < 0, RowSwipeIntent.wasForTabs(speed: abs(velocity), lasted: lasted) else { return false }
+        handlePan(state: .began, translation: 0, velocity: velocity)
+        handlePan(state: .ended, translation: 0, velocity: velocity)
+        return true
+    }
+
     // MARK: Whose touch it is
 
     func gestureRecognizer(_: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
@@ -568,8 +629,9 @@ final class TabPagerController: UITabBarController, UITabBarControllerDelegate, 
         if isSwiping { return true }
         let velocity = pan.velocity(in: view).x, translation = pan.translation(in: view).x
         let leftward = (translation == 0 ? velocity : translation) < 0
-        // Before iOS 18 a transaction's swipe to delete is SwiftUI's own gesture, which this can't wait for.
-        if #unavailable(iOS 18.0), leftward, selectedPage == "Log" { return false }
+        // Before iOS 18 a transaction's swipe to delete is SwiftUI's own gesture, which this can't wait for, so there
+        // every leftward swipe on the Log is judged as if it began on one.
+        if #unavailable(iOS 18.0), leftward, selectedPage == "Log", !takesRowSwipe(pan) { return false }
         return pages.indices.contains(selectedIndex + (leftward == isRightToLeft ? -1 : 1))
     }
 

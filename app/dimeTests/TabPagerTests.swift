@@ -165,4 +165,24 @@ final class TabPagerTests: XCTestCase {
         XCTAssertEqual(PagerLanding.page(home: 1, from: 1, to: 1.4, velocity: 3, isFlick: true, count: 4), 2)
         XCTAssertEqual(PagerLanding.page(home: 3, from: 3, to: 3, velocity: 3, isFlick: true, count: 4), 3)
     }
+
+    func testAPullOnATransactionIsItsOwn() {
+        for speed: CGFloat in [40, 150, 350] {
+            XCTAssertFalse(RowSwipeIntent.isForTabs(speed: speed, room: 300, width: 400))
+        }
+    }
+
+    func testAFlickOrAnEdgeSwipeOnATransactionIsForTheTabs() {
+        XCTAssertTrue(RowSwipeIntent.isForTabs(speed: 700, room: 300, width: 400))
+        // In from the edge, however slowly.
+        XCTAssertTrue(RowSwipeIntent.isForTabs(speed: 100, room: 392, width: 400))
+        // With no room left to pull the row.
+        XCTAssertTrue(RowSwipeIntent.isForTabs(speed: 250, room: 100, width: 400))
+    }
+
+    func testAFlickThatStartedSlowlyStillIsForTheTabs() {
+        XCTAssertTrue(RowSwipeIntent.wasForTabs(speed: 1200, lasted: 0.12))
+        XCTAssertFalse(RowSwipeIntent.wasForTabs(speed: 1200, lasted: 0.6), "A long pull that ends quickly is a delete")
+        XCTAssertFalse(RowSwipeIntent.wasForTabs(speed: 200, lasted: 0.12))
+    }
 }
