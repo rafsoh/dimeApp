@@ -215,6 +215,16 @@ final class LogFiltersTests: XCTestCase {
         XCTAssertFalse(LogFilterSuggestions.matches("Transport", "port"))
     }
 
+    func testShortNamesInOtherScriptsAreSuggested() {
+        XCTAssertTrue(LogFilterSuggestions.names("Transfer", "tra"))
+        XCTAssertFalse(LogFilterSuggestions.names("Transfer", "tr"))
+        XCTAssertTrue(LogFilterSuggestions.names("支出", "支出"))
+        XCTAssertTrue(LogFilterSuggestions.names("이체", "이체"))
+        XCTAssertTrue(LogFilterSuggestions.names("今後の予定", "今後"))
+        XCTAssertFalse(LogFilterSuggestions.names("今後の予定", "今"))
+        XCTAssertFalse(LogFilterSuggestions.names("Расход", "ра"))
+    }
+
     func testSuggestionsAddToWhatIsOn() throws {
         let food = category("zfood")
         try context.save()
