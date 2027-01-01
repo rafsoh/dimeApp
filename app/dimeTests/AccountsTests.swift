@@ -959,6 +959,127 @@ final class AccountsTests: XCTestCase {
         XCTAssertEqual(held.report, usual.report)
     }
 
+    /// Puts rates in the shared store, which Insights reads, with one unit of the main currency worth a quarter of
+    /// `code` on each of `dates`. Returns what puts the store back as it was.
+    private func cacheRates(of code: String, on dates: [Date]) throws -> () -> Void {
+        let store = ExchangeRateStore.shared
+        let original = store.snapshot
+        let interval = store.changeCheckInterval
+
+        func load(_ cache: ExchangeRateCache) throws {
+            store.removeAll()
+            guard cache != ExchangeRateCache() else { return }
+            try FileManager.default.createDirectory(at: store.fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(cache).write(to: store.fileURL, options: .atomic)
+            store.changeCheckInterval = 0
+            store.reloadIfChanged()
+            store.changeCheckInterval = interval
+        }
+
+        var cache = original
+        for date in dates {
+            let day = RateDay(date: date, calendar: store.calendar).string
+            var rates = cache.days[day] ?? DayRates(source: .currencyAPI, unitsPerDollar: [:])
+            let main = mainCurrency.uppercased() == CurrencyConverter.pivotCurrency ? 1 : rates.unitsPerDollar[mainCurrency.uppercased()] ?? 1
+            rates.unitsPerDollar[mainCurrency.uppercased()] = main
+            rates.unitsPerDollar[code] = main / 4
+            cache.days[day] = rates
+        }
+        try load(cache)
+        return { try? load(original) }
+    }
+
+    /// Insights for one account is in that account's currency throughout, as its balance is: the income and spending
+    /// totals, their bars, the categories and the totals in the sheets it opens.
+    @MainActor
+    func testInsightsOfAnAccountFollowItsCurrency() throws {
+        let code = "ZZX"
+        let calendar = Calendar(identifier: .gregorian)
+        let day = try XCTUnwrap(calendar.date(from: DateComponents(year: 2025, month: 6, day: 11, hour: 12)))
+        func period(_ type: Int) -> InsightsPeriod {
+            InsightsPeriod(type: type, start: InsightsPeriod.start(containing: day, type: type, firstDayOfMonth: monthStartDaySetting()))
+        }
+        let periods = [1, 2, 3, InsightsPeriod.quarterType].map(period)
+        let earlier = periods.map { $0.shifted(by: -1).start.addingTimeInterval(12 * 3600) }
+        let restoreRates = try cacheRates(of: code, on: [day] + earlier)
+        defer { restoreRates() }
+
+        let defaults = UserDefaults(suiteName: CurrencyConverter.appGroup)
+        let selected = defaults?.string(forKey: InsightsAccountFilter.key)
+        defer {
+            defaults?.set(selected, forKey: InsightsAccountFilter.key)
+            InsightsFilter.current = LogFilters()
+        }
+
+        let formatter = InsightsFormatter(layout: CurrencyLayout.of(code), showCents: true)
+
+        for (period, before) in zip(periods, earlier) {
+            let name = "period type \(period.type)"
+            let savings = makeAccount("Insights savings \(period.type)")
+            @discardableResult
+            func log(_ amount: Double, income: Bool = true, in currency: String? = nil, on date: Date = day) -> Transaction {
+                let transaction = dataController.insertTransaction(note: "Test", category: nil, income: income, amount: amount, currencyCode: currency ?? mainCurrency, account: savings, date: date)
+                inserted.append(transaction)
+                return transaction
+            }
+            // In the main currency 400 + 400 came in and 200 went out; in the account's, 100 + 100 and 50.
+            let earned = log(400)
+            let earnedAbroad = log(100, in: code)
+            log(200, income: false)
+            // Half as much in the period before.
+            log(400, on: before)
+            log(100, income: false, on: before)
+            try context.save()
+
+            defaults?.set(savings.key, forKey: InsightsAccountFilter.key)
+            func dashboard() -> InsightsDashboardData {
+                InsightsDashboardData(period: period, dataController: dataController, incomeTracking: true, firstDay: before, selection: .account(savings))
+            }
+
+            XCTAssertEqual(dashboard().income, 800, accuracy: 0.001, name)
+
+            savings.currencyCode = code
+            try context.save()
+
+            let data = dashboard()
+            let income = try XCTUnwrap(data.incomeSide)
+            XCTAssertEqual(data.income, 200, accuracy: 0.001, name)
+            XCTAssertEqual(data.spent, 50, accuracy: 0.001, name)
+            XCTAssertEqual(income.buckets.reduce(0) { $0 + $1.value }, 200, accuracy: 0.001, name)
+            XCTAssertEqual(income.categories.reduce(0) { $0 + $1.amount }, 200, accuracy: 0.001, name)
+            XCTAssertEqual(data.spentSide.categories.reduce(0) { $0 + $1.amount }, 50, accuracy: 0.001, name)
+            XCTAssertEqual(income.previous, 100, accuracy: 0.001, name)
+            XCTAssertEqual(try XCTUnwrap(income.change), 1, accuracy: 0.001, name)
+            XCTAssertEqual(try XCTUnwrap(data.spentSide.change), 1, accuracy: 0.001, name)
+            XCTAssertEqual(income.amountReport.convertedCount, 1, name)
+            // The balance moved by what came in less what went out, in the same currency.
+            XCTAssertEqual(data.overview.endBalance - data.overview.startBalance, 150, accuracy: 0.001, name)
+            XCTAssertEqual(data.net, 150, accuracy: 0.001, name)
+
+            XCTAssertEqual(insightsCategoryChange(dataController, period: period, slice: .uncategorised(income: true), amount: 200), 100, name)
+            XCTAssertEqual(insightsAccountChange(dataController, period: period, account: .account(savings), amount: 50), 100, name)
+            XCTAssertEqual(InsightsTallyList(title: "", items: [earnedAbroad], formatter: formatter).totalText, formatter.string(100), name)
+
+            // Filtered to a category, which adds up on its own.
+            InsightsFilter.current.base.categories = [.uncategorised]
+            let narrowed = dashboard()
+            InsightsFilter.current = LogFilters()
+            XCTAssertTrue(narrowed.isNarrowed, name)
+            XCTAssertEqual(narrowed.income, 200, accuracy: 0.001, name)
+            XCTAssertEqual(narrowed.incomeSide?.categories.reduce(0) { $0 + $1.amount } ?? 0, 200, accuracy: 0.001, name)
+
+            // Nothing stored changed.
+            XCTAssertEqual(earned.amount, 400)
+            XCTAssertEqual(earned.currencyCode, mainCurrency)
+        }
+
+        // Across every account Insights stays in the main currency.
+        defaults?.set("", forKey: InsightsAccountFilter.key)
+        let everywhere = InsightsSeries.make(dataController, period: periods[0], income: true, accounts: nil)
+        XCTAssertEqual(everywhere.amount, dataController.getInsights(type: 1, date: periods[0].start, income: true).amount)
+        XCTAssertGreaterThanOrEqual(everywhere.amount, 3_200)
+    }
+
     // MARK: - Balance adjustments
 
     @discardableResult

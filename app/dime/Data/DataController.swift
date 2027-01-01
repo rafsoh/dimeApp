@@ -4067,10 +4067,11 @@ class DataController: ObservableObject {
         return itemRequest
     }
 
-    func getInsights(type: Int, date: Date, income: Bool, accounts: NSPredicate? = nil) -> (amount: Double, maximum: Double, average: Double, numberOfDays: Int, dates: [Date], dateDictionary: [Date: Double], report: ConversionReport) {
+    /// In the main currency, or in the one `converter` converts into, such as a single account's.
+    func getInsights(type: Int, date: Date, income: Bool, accounts: NSPredicate? = nil, using converter: CurrencyConverter? = nil) -> (amount: Double, maximum: Double, average: Double, numberOfDays: Int, dates: [Date], dateDictionary: [Date: Double], report: ConversionReport) {
         let currentItemRequest: NSFetchRequest<Transaction> = fetchRequestForInsights(type: type, date: date, income: income, accounts: accounts)
         let currentTransactions = results(for: currentItemRequest)
-        let converter = currencyConverter
+        let converter = converter ?? currencyConverter
         var report = ConversionReport()
 
         var iterativeDate = date
