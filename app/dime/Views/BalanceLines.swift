@@ -256,8 +256,7 @@ struct ShownBalancesSheet: View {
                     .font(.app(.body, weight: .semibold))
                     .foregroundColor(Color.PrimaryText)
                     .lineLimit(1)
-
-                Spacer(minLength: 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
                 Text(verbatim: amount.spoken)
                     .font(.app(.subheadline, weight: .semibold))
@@ -271,7 +270,7 @@ struct ShownBalancesSheet: View {
                     .font(.app(.title3))
                     .foregroundColor(isShown ? Color.PrimaryText : Color.SubtitleText)
             }
-            .opacity(isShown ? 1 : 0.45)
+            .opacity(isShown ? 1 : 0.6)
             .padding(.horizontal, 18)
             .frame(minHeight: 52)
             .contentShape(shape)
