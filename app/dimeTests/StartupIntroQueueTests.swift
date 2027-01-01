@@ -164,11 +164,12 @@ final class RestoreOfferAlertTests: XCTestCase {
     // iOS drops an alert asked for over a sheet, such as a startup intro.
     func testTheRestoreOfferWaitsForASheetToClose() async throws {
         let root = try await freeRoot()
+        // Offered first, as at launch from a widget's link.
+        offerRestore()
         root.present(UIViewController(), animated: false)
         await wait { root.presentedViewController != nil }
 
-        offerRestore()
-        try await Task.sleep(nanoseconds: 1_500_000_000)
+        try await Task.sleep(nanoseconds: 2_500_000_000)
         XCTAssertNil(shownAlert)
         XCTAssertNotNil(BackupManager.shared.suggestedRestore)
 

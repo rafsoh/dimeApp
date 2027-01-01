@@ -498,9 +498,12 @@ struct ContentView: View {
         shownRestoreOffer = nil
         guard let id else { return }
 
-        while RestoreOfferGate.isCovered {
+        // Free for a whole moment: a sheet asked for at the same time, as by a widget's link at launch, isn't up yet.
+        var wasCovered = true
+        while wasCovered || RestoreOfferGate.isCovered {
+            wasCovered = RestoreOfferGate.isCovered
             do {
-                try await Task.sleep(nanoseconds: 500_000_000)
+                try await Task.sleep(nanoseconds: 1_000_000_000)
             } catch {
                 return
             }
@@ -542,7 +545,7 @@ struct ContentView: View {
 
 /// iOS drops an alert asked for while a sheet is up, and SwiftUI doesn't ask again. The restore offer often comes
 /// then: iCloud finishes its first import after a startup intro, or the add sheet a widget opened, is on screen
-/// (DIME-IOS-76, DIME-IOS-6A). The offer waits until the screen is free.
+/// (DIME-IOS-76, DIME-IOS-6A). The offer waits until the screen has been free for a second.
 enum RestoreOfferGate {
     @MainActor
     static var isCovered: Bool {
