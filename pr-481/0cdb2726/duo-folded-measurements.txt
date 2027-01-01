@@ -1,0 +1,200 @@
+Request 256 Duo measurement
+Commit: 0cdb27266602c7e6d53e18b8e21ef6acca3797fc
+Device: iPhone Duo folded, cover 1398x2034 px, 3 px per point.
+Recording: duo-total.mov, decode frame index is 0-based ffmpeg frame number.
+Same method as request 254:
+- Total digit height: first to last row of dark digit ink (luma < 60) in the total band, in points.
+- First day heading top y: first row of the TODAY heading ink below the total, in points.
+- A reversal is a move opposite the direction already taken. Pixel edge jitter of 1 px is 0.33 pt.
+- Only the final three changes are measured: short to long, long to short-again, short-again to long-again.
+
+Rest totals:
+short: US$1,324.90 (6 digits)
+long: US$5,849.81 (6 digits)
+short-again: US$1,324.90 (6 digits)
+long-again: US$5,849.81 (6 digits)
+long does not have more digits than short.
+
+Change 1: short to long: Food US$1,324.90 to Spent US$5,849.81
+frame  heading_top_y_pt  digit_height_pt  heading_top_y_px  digit_top_px  digit_bottom_px  digit_height_px
+  668            233.33            36.00               700           455              562              108
+  669            233.33            36.00               700           455              562              108
+  670            233.33            36.00               700           455              562              108
+  671            233.33            36.00               700           455              562              108
+  672            233.33            36.00               700           455              562              108
+  673            233.33            36.00               700           455              562              108
+  674            233.33            36.00               700           455              562              108
+  675            233.33            36.00               700           455              562              108
+  676            233.33            36.00               700           455              562              108
+  677            233.33            36.00               700           455              562              108
+  678            233.33            36.00               700           455              562              108
+  679            233.33            36.00               700           455              562              108
+  680            233.33            36.00               700           455              562              108
+  681            233.33            36.00               700           455              562              108
+  682            233.33            36.00               700           455              562              108
+  683            233.33            36.00               700           455              562              108
+  684            233.33            36.00               700           455              562              108
+  685            233.33            36.00               700           455              562              108
+  686            233.33            36.00               700           455              562              108
+  687            233.33            36.00               700           455              562              108
+  688            233.33            36.00               700           455              562              108
+  689            233.33            36.00               700           455              562              108
+  690            233.33            36.00               700           455              562              108
+  691            233.33            36.00               700           455              562              108
+  692            233.33            36.00               700           455              562              108
+  693            233.33            36.00               700           455              562              108
+  694            233.33            36.00               700           455              562              108
+  695            233.33            36.00               700           455              562              108
+  696            233.33            36.00               700           455              562              108
+  697            233.33            35.67               700           456              562              107
+  698            233.33            36.00               700           455              562              108
+  699            233.33            35.67               700           456              562              107
+  700            233.33            36.00               700           455              562              108
+  701            233.33            36.00               700           455              562              108
+  702            233.33            35.67               700           456              562              107
+  703            233.33            36.00               700           455              562              108
+  704            233.33            35.67               700           456              562              107
+  705            233.33            35.67               700           456              562              107
+  706            233.33            36.00               700           455              562              108
+  707            233.33            36.00               700           455              562              108
+  708            233.33            36.00               700           455              562              108
+  709            233.33            36.00               700           455              562              108
+  710            233.33            36.00               700           455              562              108
+  711            233.33            36.00               700           455              562              108
+  712            233.33            36.00               700           455              562              108
+  713            233.33            36.00               700           455              562              108
+  714            233.33            36.00               700           455              562              108
+  715            233.33            36.00               700           455              562              108
+  716            233.33            36.00               700           455              562              108
+  717            233.33            36.00               700           455              562              108
+  718            233.33            36.00               700           455              562              108
+  719            233.33            36.00               700           455              562              108
+  720            233.33            36.00               700           455              562              108
+  721            233.33            36.00               700           455              562              108
+  722            233.33            36.00               700           455              562              108
+  723            233.33            36.00               700           455              562              108
+  724            233.33            36.00               700           455              562              108
+Reversals:
+  digit_height went back at frame 698 from 35.67 pt (frame 697) to 36.00 pt, by 0.33 pt
+  digit_height went back at frame 699 from 36.00 pt (frame 698) to 35.67 pt, by 0.33 pt
+  digit_height went back at frame 700 from 35.67 pt (frame 699) to 36.00 pt, by 0.33 pt
+  digit_height went back at frame 702 from 36.00 pt (frame 700) to 35.67 pt, by 0.33 pt
+  digit_height went back at frame 703 from 35.67 pt (frame 702) to 36.00 pt, by 0.33 pt
+  digit_height went back at frame 704 from 36.00 pt (frame 703) to 35.67 pt, by 0.33 pt
+  digit_height went back at frame 706 from 35.67 pt (frame 704) to 36.00 pt, by 0.33 pt
+
+Change 2: long to short-again: Spent US$5,849.81 to Food US$1,324.90
+frame  heading_top_y_pt  digit_height_pt  heading_top_y_px  digit_top_px  digit_bottom_px  digit_height_px
+  724            233.33            36.00               700           455              562              108
+  725            233.33            36.00               700           455              562              108
+  726            233.33            35.67               700           456              562              107
+  727            233.33            36.00               700           455              562              108
+  728            233.33            35.67               700           456              562              107
+  729            233.33            36.00               700           455              562              108
+  730            233.33            36.00               700           455              562              108
+  731            233.33            36.00               700           455              562              108
+  732            233.33            36.00               700           455              562              108
+  733            233.33            36.00               700           455              562              108
+  734            233.33            36.00               700           455              562              108
+  735            233.33            36.00               700           455              562              108
+  736            233.33            36.00               700           455              562              108
+  737            233.33            36.00               700           455              562              108
+  738            233.33            36.00               700           455              562              108
+  739            233.33            36.00               700           455              562              108
+  740            233.33            35.67               700           456              562              107
+  741            233.33            35.67               700           456              562              107
+  742            233.33            35.67               700           456              562              107
+  743            233.33            36.00               700           455              562              108
+  744            233.33            36.00               700           455              562              108
+  745            233.33            36.00               700           455              562              108
+  746            233.33            36.00               700           455              562              108
+  747            233.33            36.00               700           455              562              108
+  748            233.33            36.00               700           455              562              108
+  749            233.33            36.00               700           455              562              108
+  750            233.33            36.00               700           455              562              108
+  751            233.33            36.00               700           455              562              108
+  752            233.33            36.00               700           455              562              108
+  753            233.33            36.00               700           455              562              108
+  754            233.33            36.00               700           455              562              108
+  755            233.33            36.00               700           455              562              108
+  756            233.33            36.00               700           455              562              108
+  757            233.33            36.00               700           455              562              108
+  758            233.33            36.00               700           455              562              108
+  759            233.33            36.00               700           455              562              108
+  760            233.33            36.00               700           455              562              108
+  761            233.33            36.00               700           455              562              108
+  762            233.33            36.00               700           455              562              108
+Reversals:
+  digit_height went back at frame 727 from 35.67 pt (frame 726) to 36.00 pt, by 0.33 pt
+  digit_height went back at frame 728 from 36.00 pt (frame 727) to 35.67 pt, by 0.33 pt
+  digit_height went back at frame 729 from 35.67 pt (frame 728) to 36.00 pt, by 0.33 pt
+  digit_height went back at frame 740 from 36.00 pt (frame 729) to 35.67 pt, by 0.33 pt
+  digit_height went back at frame 743 from 35.67 pt (frame 740) to 36.00 pt, by 0.33 pt
+
+Change 3: short-again to long-again: Food US$1,324.90 to Spent US$5,849.81
+frame  heading_top_y_pt  digit_height_pt  heading_top_y_px  digit_top_px  digit_bottom_px  digit_height_px
+  762            233.33            36.00               700           455              562              108
+  763            233.33            36.00               700           455              562              108
+  764            233.33            36.00               700           455              562              108
+  765            233.33            36.00               700           455              562              108
+  766            233.33            36.00               700           455              562              108
+  767            233.33            36.00               700           455              562              108
+  768            233.33            36.00               700           455              562              108
+  769            233.33            36.00               700           455              562              108
+  770            233.33            36.00               700           455              562              108
+  771            233.33            36.00               700           455              562              108
+  772            233.33            36.00               700           455              562              108
+  773            233.33            36.00               700           455              562              108
+  774            233.33            35.67               700           456              562              107
+  775            233.33            36.00               700           455              562              108
+  776            233.33            35.67               700           456              562              107
+  777            233.33            36.00               700           455              562              108
+  778            233.33            36.00               700           455              562              108
+  779            233.33            35.67               700           456              562              107
+  780            233.33            36.00               700           455              562              108
+  781            233.33            35.67               700           456              562              107
+  782            233.33            36.00               700           455              562              108
+  783            233.33            36.00               700           455              562              108
+  784            233.33            36.00               700           455              562              108
+  785            233.33            36.00               700           455              562              108
+  786            233.33            36.00               700           455              562              108
+  787            233.33            36.00               700           455              562              108
+  788            233.33            36.00               700           455              562              108
+  789            233.33            36.00               700           455              562              108
+  790            233.33            36.00               700           455              562              108
+  791            233.33            36.00               700           455              562              108
+  792            233.33            36.00               700           455              562              108
+  793            233.33            36.00               700           455              562              108
+  794            233.33            36.00               700           455              562              108
+  795            233.33            36.00               700           455              562              108
+  796            233.33            36.00               700           455              562              108
+  797            233.33            36.00               700           455              562              108
+Reversals:
+  digit_height went back at frame 775 from 35.67 pt (frame 774) to 36.00 pt, by 0.33 pt
+  digit_height went back at frame 776 from 36.00 pt (frame 775) to 35.67 pt, by 0.33 pt
+  digit_height went back at frame 777 from 35.67 pt (frame 776) to 36.00 pt, by 0.33 pt
+  digit_height went back at frame 779 from 36.00 pt (frame 777) to 35.67 pt, by 0.33 pt
+  digit_height went back at frame 780 from 35.67 pt (frame 779) to 36.00 pt, by 0.33 pt
+  digit_height went back at frame 781 from 36.00 pt (frame 780) to 35.67 pt, by 0.33 pt
+  digit_height went back at frame 782 from 35.67 pt (frame 781) to 36.00 pt, by 0.33 pt
+
+Summary of reversals:
+Change 1: digit_height frame 698 by 0.33 pt
+Change 1: digit_height frame 699 by 0.33 pt
+Change 1: digit_height frame 700 by 0.33 pt
+Change 1: digit_height frame 702 by 0.33 pt
+Change 1: digit_height frame 703 by 0.33 pt
+Change 1: digit_height frame 704 by 0.33 pt
+Change 1: digit_height frame 706 by 0.33 pt
+Change 2: digit_height frame 727 by 0.33 pt
+Change 2: digit_height frame 728 by 0.33 pt
+Change 2: digit_height frame 729 by 0.33 pt
+Change 2: digit_height frame 740 by 0.33 pt
+Change 2: digit_height frame 743 by 0.33 pt
+Change 3: digit_height frame 775 by 0.33 pt
+Change 3: digit_height frame 776 by 0.33 pt
+Change 3: digit_height frame 777 by 0.33 pt
+Change 3: digit_height frame 779 by 0.33 pt
+Change 3: digit_height frame 780 by 0.33 pt
+Change 3: digit_height frame 781 by 0.33 pt
+Change 3: digit_height frame 782 by 0.33 pt
