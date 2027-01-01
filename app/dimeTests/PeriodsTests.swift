@@ -87,4 +87,23 @@ final class PeriodsTests: XCTestCase {
         XCTAssertEqual(figures.columns.last?.interval.end, interval.end)
         XCTAssertFalse(figures.isInProgress)
     }
+
+    /// In Chile clocks went from midnight to 1 am on 6 September 2026.
+    func testDaysStayWholeAfterASkippedMidnight() throws {
+        var santiago = Calendar(identifier: .gregorian)
+        santiago.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Santiago"))
+        func start(_ day: Int) throws -> Date {
+            santiago.startOfDay(for: try XCTUnwrap(santiago.date(from: DateComponents(year: 2026, month: 9, day: day, hour: 12))))
+        }
+        let range = DayRange(try start(6), try start(12), calendar: santiago)
+        XCTAssertEqual(range.length(santiago), 7)
+        let interval = range.interval(calendar: santiago)
+        XCTAssertEqual(interval.end, try start(13))
+        XCTAssertEqual(range.interval(offset: 1, calendar: santiago).start, try start(13))
+
+        let days = try (6 ... 12).map(start)
+        XCTAssertEqual(ColumnUnit.starts(.day, in: interval, calendar: santiago), days)
+        let figures = InsightsFigures(entries: [], periods: [interval], unit: .day, firstEntry: nil, now: try start(20), calendar: santiago)
+        XCTAssertEqual(figures.columns.map(\.interval.start), days)
+    }
 }

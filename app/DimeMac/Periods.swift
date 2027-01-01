@@ -54,14 +54,15 @@ struct DayRange: Hashable {
     }
 
     func length(_ calendar: Calendar) -> Int {
-        (calendar.dateComponents([.day], from: first, to: last).day ?? 0) + 1
+        // To the nearest day: where clocks skip midnight, a day starts at 1 am and the next is 23 hours on.
+        Int((last.timeIntervalSince(first) / 86_400).rounded()) + 1
     }
 
     /// From the start of the first day to the end of the last, moved by `offset` times its own length.
     func interval(offset: Int = 0, calendar: Calendar) -> DateInterval {
         let days = length(calendar)
-        let start = calendar.date(byAdding: .day, value: days * offset, to: first) ?? first
-        return DateInterval(start: start, end: max(start, calendar.date(byAdding: .day, value: days, to: start) ?? start))
+        let start = calendar.startOfDay(days * offset, after: first)
+        return DateInterval(start: start, end: max(start, calendar.startOfDay(days, after: start)))
     }
 }
 
@@ -116,8 +117,9 @@ enum ColumnUnit: Hashable {
             let next: Date?
             switch unit {
             case .month, .year: next = calendar.dateInterval(of: unit.component, for: date)?.end
-            case .hour, .day: next = calendar.date(byAdding: unit.component, value: 1, to: date)
-            case .week: next = calendar.date(byAdding: .day, value: 7, to: date)
+            case .hour: next = calendar.date(byAdding: .hour, value: 1, to: date)
+            case .day: next = calendar.startOfDay(1, after: date)
+            case .week: next = calendar.startOfDay(7, after: date)
             }
             guard let next, next > date else { break }
             date = next
@@ -127,5 +129,13 @@ enum ColumnUnit: Hashable {
             starts.removeLast()
         }
         return starts
+    }
+}
+
+extension Calendar {
+    /// The start of the day `days` after `date`'s. Adding days to one that began at 1 am, where clocks skip midnight,
+    /// would leave every later day an hour late.
+    func startOfDay(_ days: Int, after date: Date) -> Date {
+        startOfDay(for: self.date(byAdding: .day, value: days, to: date) ?? date)
     }
 }
