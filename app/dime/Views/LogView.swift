@@ -175,6 +175,9 @@ struct LogView: View {
                 dataVersion &+= 1
                 refreshFilters()
             }
+            .onReceive(NotificationCenter.default.publisher(for: .tabOpened)) { opened in
+                if opened.object as? String == "Log" { dataController.updateRecurringTransactionsIfReady() }
+            }
             .onChange(of: launchSearch) { requested in
                 if requested {
                     openRequestedSearch()

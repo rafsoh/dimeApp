@@ -4,11 +4,12 @@
 //
 //  The iPhone's tabs, switched by tapping them or by swiping sideways anywhere on the page.
 //
-//  It's a UITabBarController whose own interactive transition is driven by the finger. So the system still keeps each
-//  page loaded and in its place, tells pages when they come and go, and draws the iPhone Duo's side bar, and only the
-//  two pages that can be seen are ever in the window.
+//  Every page is kept side by side on one long track, and a swipe moves only the track's layer. No page is opened, laid
+//  out or put away while the finger is down, so there's nothing to drop a frame over, and the glide once it lets go
+//  runs in the render server, where a busy main thread can't make it stutter.
 //
 
+import CoreData
 import SwiftUI
 import UIKit
 
@@ -134,179 +135,14 @@ final class SidewaysPanGestureRecognizer: UIPanGestureRecognizer {
     }
 }
 
-// MARK: - The transition
-
-/// One swipe between two neighbouring tabs. The pages sit still where UIKit puts them and only the layer around them
-/// moves, so nothing is laid out again on the way: moving a page itself would change its safe area at every frame
-/// beside the Duo's side bar.
-private final class TabSwipe: NSObject, UIViewControllerAnimatedTransitioning, UIViewControllerInteractiveTransitioning {
-    let from: Int
-    let to: Int
-    /// Which way the next page lies on screen: 1 to the right, -1 to the left.
-    let side: CGFloat
-
-    private var context: UIViewControllerContextTransitioning?
-    private var slot: UIView?
-    /// The page it's gliding to, 0 or 1, once the finger has let go, and where it is on the way there.
-    private(set) var target: CGFloat?
-    private var glide: (CFTimeInterval) -> CGFloat = { _ in 0 }
-    private var settles = 0
-    /// Set when it ended before UIKit had started it.
-    private var endedEarly: Bool?
-    /// How much of the page being opened shows, from 0 to 1.
-    private var progress: CGFloat = 0
-
-    private static let key = "dime.tabSwipe"
-    private static let path = "sublayerTransform.translation.x"
-
-    init(from: Int, to: Int, side: CGFloat) {
-        self.from = from
-        self.to = to
-        self.side = side
-    }
-
-    func transitionDuration(using _: UIViewControllerContextTransitioning?) -> TimeInterval { 0.3 }
-
-    func animateTransition(using context: UIViewControllerContextTransitioning) {
-        startInteractiveTransition(context)
-    }
-
-    func startInteractiveTransition(_ context: UIViewControllerContextTransitioning) {
-        self.context = context
-        let container = context.containerView
-        guard let page = context.view(forKey: .to), let controller = context.viewController(forKey: .to) else { return }
-
-        let slot = UIView(frame: container.bounds)
-        slot.layer.sublayerTransform = CATransform3DMakeTranslation(side * container.bounds.width, 0, 0)
-        container.addSubview(slot)
-        page.frame = context.finalFrame(for: controller)
-        slot.addSubview(page)
-        self.slot = slot
-        place(progress)
-        if let endedEarly { finish(opened: endedEarly) }
-    }
-
-    private func translation(_ progress: CGFloat) -> CGFloat {
-        -side * progress * (context?.containerView.bounds.width ?? 0)
-    }
-
-    func place(_ progress: CGFloat) {
-        self.progress = min(max(progress, 0), 1)
-        guard let context else { return }
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        context.containerView.layer.sublayerTransform = CATransform3DMakeTranslation(translation(self.progress), 0, 0)
-        CATransaction.commit()
-        context.updateInteractiveTransition(self.progress)
-    }
-
-    /// Glides to either page in the render server, where a busy main thread can't make it stutter. `passesThrough` is
-    /// for a page that's only on the way to the one after it, and so keeps its speed.
-    func settle(to target: CGFloat, velocity: CGFloat, passesThrough: Bool, completion: @escaping () -> Void) {
-        guard let layer = context?.containerView.layer, let width = context?.containerView.bounds.width, width > 0,
-              progress != target, !UIAccessibility.isReduceMotionEnabled
-        else {
-            completion()
-            return
-        }
-
-        let start = progress, now = CACurrentMediaTime()
-        let animation: CABasicAnimation
-        if passesThrough {
-            let duration = CFTimeInterval(abs(target - start) / max(abs(velocity), 4))
-            glide = { start + (target - start) * CGFloat(min(max(($0 - now) / duration, 0), 1)) }
-            animation = CABasicAnimation(keyPath: Self.path)
-            animation.duration = duration
-        } else {
-            let spring = PagerSpring(start: start, target: target, velocity: velocity, startTime: now)
-            glide = spring.position(at:)
-            let curve = CASpringAnimation(keyPath: Self.path)
-            curve.mass = 1
-            curve.stiffness = PagerSpring.omega * PagerSpring.omega
-            curve.damping = 2 * PagerSpring.omega
-            curve.initialVelocity = spring.velocity / (target - start)
-            // Until what's left is under half a point, so the page can be used again straight away.
-            curve.duration = spring.duration(within: 0.5 / width)
-            animation = curve
-        }
-        self.target = target
-        settles += 1
-        let settle = settles
-
-        animation.fromValue = translation(start)
-        animation.toValue = translation(target)
-        animation.beginTime = layer.convertTime(now, from: nil)
-        animation.fillMode = .backwards
-        animation.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
-
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        CATransaction.setCompletionBlock { [weak self] in
-            // Not when a finger caught the pages on the way.
-            guard let self, self.settles == settle, self.target != nil else { return }
-            completion()
-        }
-        layer.sublayerTransform = CATransform3DMakeTranslation(translation(target), 0, 0)
-        layer.add(animation, forKey: Self.key)
-        CATransaction.commit()
-    }
-
-    /// Stops a settle with the pages where they are on screen, and says how far along that is.
-    func catchPages() -> CGFloat {
-        guard target != nil else { return progress }
-        let position = glide(CACurrentMediaTime())
-        target = nil
-        context?.containerView.layer.removeAnimation(forKey: Self.key)
-        place(position)
-        return progress
-    }
-
-    /// Hands the page that's showing back to the tab bar controller.
-    func finish(opened: Bool) {
-        target = nil
-        guard let context else {
-            endedEarly = opened
-            return
-        }
-        self.context = nil
-        let container = context.containerView
-
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        container.layer.removeAnimation(forKey: Self.key)
-        container.layer.sublayerTransform = CATransform3DIdentity
-        if let page = context.view(forKey: .to) {
-            if opened {
-                container.addSubview(page)
-                context.view(forKey: .from)?.removeFromSuperview()
-            } else {
-                page.removeFromSuperview()
-            }
-        }
-        slot?.removeFromSuperview()
-        opened ? context.finishInteractiveTransition() : context.cancelInteractiveTransition()
-        context.completeTransition(opened)
-        CATransaction.commit()
-    }
-}
-
-/// A tapped tab shows at once, without the system's scale and fade.
-private final class InstantTabSwitch: NSObject, UIViewControllerAnimatedTransitioning {
-    func transitionDuration(using _: UIViewControllerContextTransitioning?) -> TimeInterval { 0 }
-
-    func animateTransition(using context: UIViewControllerContextTransitioning) {
-        if let page = context.view(forKey: .to), let controller = context.viewController(forKey: .to) {
-            page.frame = context.finalFrame(for: controller)
-            context.containerView.addSubview(page)
-        }
-        context.view(forKey: .from)?.removeFromSuperview()
-        context.completeTransition(!context.transitionWasCancelled)
-    }
-}
-
 // MARK: - The controller
 
-final class TabPagerController: UITabBarController, UITabBarControllerDelegate, UIGestureRecognizerDelegate {
+extension Notification.Name {
+    /// A tab came to rest on screen after another. Its page was there all along, so it isn't told by `onAppear`.
+    static let tabOpened = Notification.Name("dime.tabOpened")
+}
+
+final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
     struct Page {
         let id: String
         let title: String
@@ -322,13 +158,28 @@ final class TabPagerController: UITabBarController, UITabBarControllerDelegate, 
     /// Off while something has the tab bar's place, such as the Log's filters or a page of Settings.
     var canSwipe = true
 
-    private let pages: [Page]
-    /// The tab last asked for or reported, which the page on screen may still be on its way to.
-    private(set) var selectedPage: String
-    private var swipe: TabSwipe?
-    /// The page a finger left, or was on its way to when it caught the pages, and how far along they were.
-    private var drag: (home: Int, start: CGFloat)?
+    fileprivate let pages: [Page]
+    /// The tab on screen, or the one it's on its way to.
+    private(set) var selectedIndex: Int
+    var selectedPage: String { pages[selectedIndex].id }
+    /// Where the track is: 0 is the first tab, and 1.5 halfway between the second and the third.
+    private(set) var offset: CGFloat
+
+    /// Holds the pages. UIKit has every one of them filling the screen, and only the layers put them side by side:
+    /// a page UIKit saw moving would get a new safe area, and be laid out again, at every frame.
+    private let track = UIView()
+    private var slots: [UIView] = []
+    private var mounted: Set<Int> = []
     private var laidOutSize = CGSize.zero
+
+    /// Where a finger took hold of the track, and the tab it left or was on its way to.
+    private var drag: (home: Int, start: CGFloat)?
+    /// The glide to a tab once the finger has let go.
+    private var spring: PagerSpring?
+    private var glides = 0
+
+    private static let glideKey = "dime.tabGlide"
+    private static let glidePath = "sublayerTransform.translation.x"
 
     private(set) lazy var pan: SidewaysPanGestureRecognizer = {
         let pan = SidewaysPanGestureRecognizer(target: self, action: #selector(panned(_:)))
@@ -338,11 +189,9 @@ final class TabPagerController: UITabBarController, UITabBarControllerDelegate, 
 
     init(pages: [Page], selected: String) {
         self.pages = pages
-        selectedPage = selected
+        selectedIndex = pages.firstIndex { $0.id == selected } ?? 0
+        offset = CGFloat(selectedIndex)
         super.init(nibName: nil, bundle: nil)
-        delegate = self
-        viewControllers = pages.map(makeTab)
-        selectedIndex = index(of: selected)
     }
 
     @available(*, unavailable)
@@ -352,103 +201,178 @@ final class TabPagerController: UITabBarController, UITabBarControllerDelegate, 
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        tabBar.tintColor = .label
+        track.frame = view.bounds
+        track.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(track)
+        for _ in pages {
+            let slot = UIView(frame: track.bounds)
+            slot.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            track.addSubview(slot)
+            slots.append(slot)
+        }
+        mount(selectedIndex)
+        updateSlots()
+        updateSideBar()
         view.addGestureRecognizer(pan)
-        updateBars()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        mountNextWhenIdle()
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        // Turned or unfolded mid-swipe: the distances were for the old width.
-        if laidOutSize != view.bounds.size {
-            laidOutSize = view.bounds.size
-            land()
+        // Turned or unfolded, maybe mid-swipe: the distances were for the old width.
+        guard laidOutSize != view.bounds.size else { return }
+        laidOutSize = view.bounds.size
+        dropTheFinger()
+        rest()
+        for (index, slot) in slots.enumerated() {
+            slot.layer.sublayerTransform = CATransform3DMakeTranslation(x(of: CGFloat(index)), 0, 0)
         }
     }
 
-    private func index(of id: String) -> Int {
-        pages.firstIndex { $0.id == id } ?? 0
+    // MARK: Pages
+
+    private func mount(_ index: Int) {
+        guard pages.indices.contains(index), mounted.insert(index).inserted else { return }
+        let content = pages[index].content
+        addChild(content)
+        content.additionalSafeAreaInsets = sideBarInsets
+        content.view.frame = slots[index].bounds
+        content.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        slots[index].addSubview(content.view)
+        content.didMove(toParent: self)
     }
 
-    // MARK: Bars
-
-    /// Whether the tabs are in the iPhone Duo's side bar, rather than the app's own bar at the bottom.
-    var showsSideBar = false {
-        didSet { if showsSideBar != oldValue { updateBars() } }
-    }
-
-    private func updateBars() {
-        guard isViewLoaded else { return }
-        if #available(iOS 18.0, *) { setTabBarHidden(!showsSideBar, animated: false) }
-        tabBar.isHidden = !showsSideBar
-        for (page, controller) in zip(pages, viewControllers ?? []) where page.hasAddButton {
-            (controller as? UINavigationController)?.setToolbarHidden(!showsSideBar, animated: false)
+    /// The other tabs are made ready one at a time once the first has settled, nearest first, so launching costs no
+    /// more than it did and a first swipe finds its page there.
+    private func mountNextWhenIdle() {
+        guard mounted.count < pages.count else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            guard let self, self.viewIfLoaded?.window != nil else { return }
+            // Never in the middle of something the user is doing. In tracking mode a scroll or a swipe is under way.
+            if self.drag == nil, self.spring == nil, RunLoop.main.currentMode != .tracking,
+               let next = self.pages.indices.filter({ !self.mounted.contains($0) }).min(by: { abs($0 - self.selectedIndex) < abs($1 - self.selectedIndex) }) {
+                self.mount(next)
+            }
+            self.mountNextWhenIdle()
         }
     }
 
-    private func makeTab(_ page: Page) -> UIViewController {
-        var controller = page.content
-        // The Duo's side bar stacks a page's bottom toolbar above the tabs, which is where the + goes, but only takes
-        // it from a navigation controller.
-        if #available(iOS 27.1, *), page.hasAddButton {
-            let root = AddButtonPage(content: page.content) { [weak self] in self?.onAdd() }
-            let navigation = UINavigationController(rootViewController: root)
-            navigation.setNavigationBarHidden(true, animated: false)
-            controller = navigation
+    /// Only the tab that's open can be touched or read out.
+    private func updateSlots() {
+        for (index, slot) in slots.enumerated() {
+            slot.isUserInteractionEnabled = index == selectedIndex
+            slot.accessibilityElementsHidden = index != selectedIndex
         }
-        controller.tabBarItem = UITabBarItem(title: page.title, image: page.image, selectedImage: nil)
-        return controller
+    }
+
+    private func open(_ index: Int) {
+        guard index != selectedIndex else { return }
+        selectedIndex = index
+        updateSlots()
+        sideBar?.selectedIndex = index
+    }
+
+    // MARK: Moving the track
+
+    private var isRightToLeft: Bool {
+        view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+    }
+
+    /// How far across the track a page is.
+    private func x(of page: CGFloat) -> CGFloat {
+        page * view.bounds.width * (isRightToLeft ? -1 : 1)
+    }
+
+    private func place(_ offset: CGFloat) {
+        self.offset = offset
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        track.layer.sublayerTransform = CATransform3DMakeTranslation(-x(of: offset), 0, 0)
+        CATransaction.commit()
+    }
+
+    var isMoving: Bool { drag != nil || spring != nil }
+
+    /// Stops a glide with the pages where they are on screen.
+    private func catchTrack() {
+        guard let spring else { return }
+        self.spring = nil
+        track.layer.removeAnimation(forKey: Self.glideKey)
+        place(spring.position(at: CACurrentMediaTime()))
+    }
+
+    /// Puts the open tab on screen at once.
+    private func rest() {
+        spring = nil
+        track.layer.removeAnimation(forKey: Self.glideKey)
+        place(CGFloat(selectedIndex))
+    }
+
+    private func glide(velocity: CGFloat) {
+        catchTrack()
+        let target = CGFloat(selectedIndex)
+        guard offset != target, view.bounds.width > 0, !UIAccessibility.isReduceMotionEnabled else {
+            rest()
+            return
+        }
+
+        let spring = PagerSpring(start: offset, target: target, velocity: velocity, startTime: CACurrentMediaTime())
+        let animation = CASpringAnimation(keyPath: Self.glidePath)
+        animation.fromValue = -x(of: offset)
+        animation.toValue = -x(of: target)
+        animation.mass = 1
+        animation.stiffness = PagerSpring.omega * PagerSpring.omega
+        animation.damping = 2 * PagerSpring.omega
+        animation.initialVelocity = spring.velocity / (target - offset)
+        animation.duration = spring.duration(within: 0.25 / view.bounds.width)
+        animation.beginTime = track.layer.convertTime(spring.startTime, from: nil)
+        animation.fillMode = .backwards
+        animation.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
+
+        glides += 1
+        let glide = glides
+        CATransaction.begin()
+        CATransaction.setCompletionBlock { [weak self] in
+            // Not when a finger caught it on the way.
+            guard let self, self.glides == glide, self.spring != nil else { return }
+            self.spring = nil
+        }
+        place(target)
+        track.layer.add(animation, forKey: Self.glideKey)
+        CATransaction.commit()
+        self.spring = spring
     }
 
     // MARK: Tapping
 
     /// Shows the tab the app asks for, as when its own tab bar is tapped or a link is opened.
     func select(_ id: String) {
-        guard id != selectedPage else { return }
-        selectedPage = id
-        // A finger still down has lost the pages.
-        if pan.state == .began || pan.state == .changed {
-            pan.isEnabled = false
-            pan.isEnabled = true
-        }
-        land()
-        let index = index(of: id)
-        if selectedIndex != index { selectedIndex = index }
+        guard let index = pages.firstIndex(where: { $0.id == id }), index != selectedIndex else { return }
+        loadViewIfNeeded()
+        dropTheFinger()
+        mount(index)
+        open(index)
+        rest()
+        told(index)
     }
 
-    func tabBarController(_: UITabBarController, shouldSelect _: UIViewController) -> Bool {
-        land()
-        return true
+    /// A finger that's still down has lost the pages.
+    private func dropTheFinger() {
+        guard drag != nil else { return }
+        drag = nil
+        pan.isEnabled = false
+        pan.isEnabled = true
     }
 
-    func tabBarController(_: UITabBarController, didSelect _: UIViewController) {
-        report(selectedIndex)
-    }
-
-    private func report(_ index: Int) {
-        guard pages.indices.contains(index), pages[index].id != selectedPage else { return }
-        selectedPage = pages[index].id
-        onSelect(selectedPage)
-    }
-
-    func tabBarController(
-        _: UITabBarController, animationControllerForTransitionFrom _: UIViewController, to _: UIViewController
-    ) -> UIViewControllerAnimatedTransitioning? {
-        swipe ?? InstantTabSwitch()
-    }
-
-    func tabBarController(
-        _: UITabBarController, interactionControllerFor animationController: UIViewControllerAnimatedTransitioning
-    ) -> UIViewControllerInteractiveTransitioning? {
-        animationController as? TabSwipe
+    private func told(_ index: Int) {
+        NotificationCenter.default.post(name: .tabOpened, object: pages[index].id)
     }
 
     // MARK: Swiping
-
-    /// Where the pages are on screen: 0 is the first tab, and 1.5 halfway between the second and the third.
-    private(set) var offset: CGFloat = 0
-
-    var isSwiping: Bool { swipe != nil }
 
     @objc private func panned(_ pan: UIPanGestureRecognizer) {
         handlePan(state: pan.state, translation: pan.translation(in: view).x, velocity: pan.velocity(in: view).x)
@@ -462,18 +386,13 @@ final class TabPagerController: UITabBarController, UITabBarControllerDelegate, 
         switch state {
         case .began:
             view.endEditing(true)
-            if let swipe {
-                let progress = swipe.catchPages()
-                offset = CGFloat(swipe.from) + CGFloat(swipe.to - swipe.from) * progress
-            } else {
-                offset = CGFloat(selectedIndex)
-            }
-            drag = (index(of: selectedPage), offset)
-            move(to: offset + forward * translation / width)
+            catchTrack()
+            drag = (selectedIndex, offset)
+            pull(to: offset + forward * translation / width)
 
         case .changed:
             guard let drag else { return }
-            move(to: drag.start + forward * translation / width)
+            pull(to: drag.start + forward * translation / width)
 
         case .ended, .cancelled, .failed:
             guard let drag else { return }
@@ -483,91 +402,31 @@ final class TabPagerController: UITabBarController, UITabBarControllerDelegate, 
                 home: drag.home, from: drag.start, to: offset, velocity: speed,
                 isFlick: state == .ended && abs(velocity) > 350, count: pages.count
             )
-            settle(to: landing, velocity: speed)
+            let changes = landing != selectedIndex
+            mount(landing)
+            selectedIndex = landing
+            glide(velocity: speed)
+            // On its way to the render server before the app hears of it, so what the app then does can't hold it up.
+            CATransaction.flush()
+            updateSlots()
+            if changes {
+                sideBar?.selectedIndex = landing
+                onSelect(selectedPage)
+                told(landing)
+            }
 
         default:
             break
         }
     }
 
-    private var isRightToLeft: Bool {
-        view.effectiveUserInterfaceLayoutDirection == .rightToLeft
-    }
-
-    private func move(to wanted: CGFloat) {
-        // No further than one page from where the finger left.
+    private func pull(to wanted: CGFloat) {
+        // No further than one tab from the one the finger left, nor past the first or the last.
         let home = CGFloat(drag?.home ?? selectedIndex)
-        offset = min(max(wanted, home - 1, 0), home + 1, CGFloat(pages.count - 1))
-
-        if let swipe {
-            let progress = (offset - CGFloat(swipe.from)) * CGFloat(swipe.to - swipe.from)
-            if (0 ... 1).contains(progress) {
-                swipe.place(progress)
-                return
-            }
-            // On past one of its two pages: that one's open now, and the next is on its other side.
-            complete(opened: progress > 1)
-        }
-
-        let from = selectedIndex
-        let distance = offset - CGFloat(from)
-        guard distance != 0 else { return }
-        begin(from: from, to: from + (distance > 0 ? 1 : -1), progress: abs(distance))
-    }
-
-    private func begin(from: Int, to: Int, progress: CGFloat) {
-        guard pages.indices.contains(to) else { return }
-        let side: CGFloat = (to > from) == isRightToLeft ? -1 : 1
-        let swipe = TabSwipe(from: from, to: to, side: side)
-        self.swipe = swipe
-        swipe.place(progress)
-        selectedIndex = to
-    }
-
-    private func settle(to page: Int, velocity: CGFloat) {
-        guard let swipe else {
-            // The finger let go right on a page.
-            if page != selectedIndex {
-                begin(from: selectedIndex, to: page, progress: 0)
-                settle(to: page, velocity: velocity)
-            } else {
-                report(page)
-            }
-            return
-        }
-        let direction = swipe.to - swipe.from
-        let opens = (page - swipe.from) * direction > 0
-        let end = opens ? swipe.to : swipe.from
-        // Caught on its way to one page and flicked on towards the one beyond.
-        let passesThrough = end != page
-        swipe.settle(to: opens ? 1 : 0, velocity: velocity * CGFloat(direction), passesThrough: passesThrough) { [weak self, weak swipe] in
-            guard let self, self.swipe === swipe else { return }
-            self.complete(opened: opens)
-            if passesThrough { self.settle(to: page, velocity: velocity) }
-        }
-        // On its way to the render server before the app hears of it, so what the app then does can't hold it up.
-        CATransaction.flush()
-        report(page)
-    }
-
-    private func complete(opened: Bool) {
-        guard let swipe else { return }
-        self.swipe = nil
-        swipe.finish(opened: opened)
-        let index = opened ? swipe.to : swipe.from
-        offset = CGFloat(index)
-        if selectedIndex != index {
-            UIView.performWithoutAnimation { selectedIndex = index }
-        }
-    }
-
-    /// Ends a swipe at once, on the page it was going to, or the one it left if the finger is still down.
-    private func land() {
-        drag = nil
-        guard let swipe else { return }
-        complete(opened: swipe.to == index(of: selectedPage))
-        let index = index(of: selectedPage)
-        if selectedIndex != index { selectedIndex = index }
+        let offset = min(max(wanted, home - 1, 0), home + 1, CGFloat(pages.count - 1))
+        mount(Int(offset.rounded(.down)))
+        mount(Int(offset.rounded(.up)))
+        if offset != self.offset { place(offset) }
     }
 
     // MARK: Swipes that begin on a transaction
@@ -590,7 +449,7 @@ final class TabPagerController: UITabBarController, UITabBarControllerDelegate, 
     /// Whether a leftward swipe just beginning on a transaction is meant for the tabs instead.
     func takesRowSwipe(_ pan: UIPanGestureRecognizer) -> Bool {
         guard opensLeftward else { return false }
-        if isSwiping { return true }
+        if isMoving { return true }
         let room = pan.location(in: view).x - pan.translation(in: view).x
         return RowSwipeIntent.isForTabs(speed: abs(pan.velocity(in: view).x), room: room, width: view.bounds.width)
     }
@@ -598,7 +457,7 @@ final class TabPagerController: UITabBarController, UITabBarControllerDelegate, 
     /// Opens the next tab if a swipe a transaction took turned out to be a flick. Returns whether it did.
     func takesFinishedRowSwipe(_ pan: UIPanGestureRecognizer, lasted: CFTimeInterval) -> Bool {
         let velocity = pan.velocity(in: view).x
-        guard opensLeftward, !isSwiping, velocity < 0, RowSwipeIntent.wasForTabs(speed: abs(velocity), lasted: lasted) else { return false }
+        guard opensLeftward, !isMoving, velocity < 0, RowSwipeIntent.wasForTabs(speed: abs(velocity), lasted: lasted) else { return false }
         handlePan(state: .began, translation: 0, velocity: velocity)
         handlePan(state: .ended, translation: 0, velocity: velocity)
         return true
@@ -615,7 +474,7 @@ final class TabPagerController: UITabBarController, UITabBarControllerDelegate, 
             if let scroll = current as? UIScrollView, scroll.isScrollEnabled, scroll.contentSize.width > scroll.bounds.width + 1 {
                 return false
             }
-            if current is UISlider { return false }
+            if current is UISlider || current is UITabBarController { return false }
             // On a page that was pushed, a swipe goes back.
             if let navigation = current as? UINavigationController, navigation.viewControllers.count > 1 {
                 return false
@@ -626,7 +485,7 @@ final class TabPagerController: UITabBarController, UITabBarControllerDelegate, 
     }
 
     func gestureRecognizerShouldBegin(_: UIGestureRecognizer) -> Bool {
-        if isSwiping { return true }
+        if isMoving { return true }
         let velocity = pan.velocity(in: view).x, translation = pan.translation(in: view).x
         let leftward = (translation == 0 ? velocity : translation) < 0
         // Before iOS 18 a transaction's swipe to delete is SwiftUI's own gesture, which this can't wait for, so there
@@ -641,9 +500,186 @@ final class TabPagerController: UITabBarController, UITabBarControllerDelegate, 
         if let scroll = owner as? UIScrollView, scroll.panGestureRecognizer === other { return false }
         return !(owner.next is UINavigationController)
     }
+
+    // MARK: The iPhone Duo's side bar
+
+    /// Whether the tabs are in the iPhone Duo's side bar, rather than the app's own bar at the bottom.
+    var showsSideBar = false {
+        didSet { if showsSideBar != oldValue { updateSideBar() } }
+    }
+
+    private var sideBar: SideBarController?
+    private var sideBarInsets = UIEdgeInsets.zero {
+        didSet {
+            guard sideBarInsets != oldValue else { return }
+            for index in mounted { pages[index].content.additionalSafeAreaInsets = sideBarInsets }
+        }
+    }
+
+    private func updateSideBar() {
+        guard isViewLoaded else { return }
+
+        if showsSideBar, sideBar == nil {
+            let bar = SideBarController(
+                tabs: pages.map { ($0.title, $0.image, $0.hasAddButton) },
+                onAdd: { [weak self] in self?.onAdd() },
+                onSelect: { [weak self] index in
+                    guard let self else { return }
+                    self.select(self.pages[index].id)
+                    self.onSelect(self.selectedPage)
+                },
+                onInsets: { [weak self] insets in
+                    guard let self, self.showsSideBar else { return }
+                    let own = self.view.safeAreaInsets
+                    self.sideBarInsets = UIEdgeInsets(top: 0, left: max(0, insets.left - own.left), bottom: 0, right: max(0, insets.right - own.right))
+                }
+            )
+            sideBar = bar
+            let holder = SideBarHolder(bar: bar)
+            holder.frame = view.bounds
+            holder.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            addChild(bar)
+            bar.view.frame = holder.bounds
+            bar.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            holder.addSubview(bar.view)
+            view.addSubview(holder)
+            bar.didMove(toParent: self)
+            bar.selectedIndex = selectedIndex
+        } else if !showsSideBar, let bar = sideBar {
+            bar.willMove(toParent: nil)
+            bar.view.superview?.removeFromSuperview()
+            bar.removeFromParent()
+            sideBar = nil
+            sideBarInsets = .zero
+        }
+    }
+}
+
+// MARK: - The iPhone Duo's side bar
+
+/// The system's own side bar, with nothing but the bar: its tabs are empty and see-through, over the pages, so the bar
+/// stays still while they're swiped. It stacks each tab's toolbar, which has the + button, above the tabs.
+private final class SideBarController: UITabBarController, UITabBarControllerDelegate {
+    private let onSelectTab: (Int) -> Void
+
+    init(
+        tabs: [(title: String, image: UIImage?, hasAddButton: Bool)], onAdd: @escaping () -> Void,
+        onSelect: @escaping (Int) -> Void, onInsets: @escaping (UIEdgeInsets) -> Void
+    ) {
+        onSelectTab = onSelect
+        super.init(nibName: nil, bundle: nil)
+        delegate = self
+        viewControllers = tabs.map { tab in
+            let empty = EmptyTab(onInsets: onInsets)
+            var controller: UIViewController = empty
+            if tab.hasAddButton {
+                let add = UIBarButtonItem(primaryAction: UIAction(
+                    title: NSLocalizedString("Add New Transaction", comment: ""), image: UIImage(systemName: "plus")
+                ) { _ in
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    onAdd()
+                })
+                if #available(iOS 27.1, *) { add.visibilityPriority = .high }
+                empty.toolbarItems = [.flexibleSpace(), add]
+                let navigation = UINavigationController(rootViewController: empty)
+                navigation.setNavigationBarHidden(true, animated: false)
+                navigation.setToolbarHidden(false, animated: false)
+                navigation.view.backgroundColor = .clear
+                controller = navigation
+            }
+            controller.tabBarItem = UITabBarItem(title: tab.title, image: tab.image, selectedImage: nil)
+            return controller
+        }
+    }
+
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .clear
+        // HomeView hides every UITabBar through the appearance proxy.
+        tabBar.isHidden = false
+        tabBar.tintColor = .label
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        tabBar.isHidden = false
+    }
+
+    func tabBarController(_: UITabBarController, didSelect _: UIViewController) {
+        onSelectTab(selectedIndex)
+    }
+
+    func tabBarController(
+        _: UITabBarController, animationControllerForTransitionFrom _: UIViewController, to _: UIViewController
+    ) -> UIViewControllerAnimatedTransitioning? {
+        InstantTabTransition()
+    }
+
+    final class EmptyTab: UIViewController {
+        private let onInsets: (UIEdgeInsets) -> Void
+
+        init(onInsets: @escaping (UIEdgeInsets) -> Void) {
+            self.onInsets = onInsets
+            super.init(nibName: nil, bundle: nil)
+        }
+
+        @available(*, unavailable)
+        required init?(coder _: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
+        }
+
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            view.backgroundColor = .clear
+        }
+
+        override func viewDidLayoutSubviews() {
+            super.viewDidLayoutSubviews()
+            if view.window != nil { onInsets(view.safeAreaInsets) }
+        }
+
+        override func viewSafeAreaInsetsDidChange() {
+            super.viewSafeAreaInsetsDidChange()
+            if view.window != nil { onInsets(view.safeAreaInsets) }
+        }
+    }
+}
+
+/// Lets every touch but those on the bar through to the pages.
+private final class SideBarHolder: UIView {
+    private weak var bar: SideBarController?
+
+    init(bar: SideBarController) {
+        self.bar = bar
+        super.init(frame: .zero)
+    }
+
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard let hit = super.hitTest(point, with: event), hit !== self else { return nil }
+        // The empty tab, or something it's in.
+        let tab = (bar?.selectedViewController as? UINavigationController)?.topViewController ?? bar?.selectedViewController
+        guard let empty = tab?.viewIfLoaded else { return hit }
+        return empty.isDescendant(of: hit) || hit.isDescendant(of: empty) ? nil : hit
+    }
 }
 
 #if DEBUG
+extension TabPagerController {
+    func unmountOthers() {
+        for (index, page) in pages.enumerated() where index != selectedIndex { page.content.view.removeFromSuperview() }
+    }
+}
+
 /// `-measureTabs` swipes through the tabs and back a few times and measures how smoothly each swipe went: the frames
 /// that came late and the longest wait for one. The results end up in a label for a UI test to read.
 @MainActor
@@ -660,12 +696,15 @@ final class TabFrameMeter: NSObject {
         let meter = TabFrameMeter()
         shared = meter
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
             for round in 1 ... 3 {
                 for (name, direction) in [("Insights", -1.0), ("Plan", -1), ("Settings", -1), ("Plan", 1), ("Insights", 1), ("Log", 1)] {
                     await meter.swipe(pager, CGFloat(direction), "to \(name) \(round)")
                 }
             }
+            await meter.save(pager, "every page kept")
+            pager.unmountOthers()
+            await meter.save(pager, "only the Log kept")
             let label = UILabel()
             label.accessibilityIdentifier = "tabFrames"
             label.text = meter.results.joined(separator: "\n")
@@ -696,6 +735,27 @@ final class TabFrameMeter: NSObject {
         try? await Task.sleep(nanoseconds: 600_000_000)
     }
 
+    /// What saving a transaction costs with the other pages there to be redrawn too, and without them.
+    private func save(_ pager: TabPagerController, _ name: String) async {
+        let context = DataController.shared.container.viewContext
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        request.fetchLimit = 1
+        request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]
+        guard let transaction = try? context.fetch(request).first else { return }
+        for round in 1 ... 4 {
+            (last, frames, late, longest) = (nil, 0, 0, 0)
+            let link = CADisplayLink(target: self, selector: #selector(tick))
+            link.add(to: .main, forMode: .common)
+            try? await Task.sleep(nanoseconds: 100_000_000)
+            let busy = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+            transaction.amount += 1
+            try? context.save()
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            link.invalidate()
+            results.append(String(format: "saving, %@ %d: %d late, longest %.0f ms, main thread busy %.0f ms", name, round, late, longest * 1000, Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - busy) / 1_000_000))
+        }
+    }
+
     @objc private func tick(_ link: CADisplayLink) {
         frames += 1
         if let last {
@@ -707,39 +767,6 @@ final class TabFrameMeter: NSObject {
     }
 }
 #endif
-
-/// A page with the + button in its toolbar, which the iPhone Duo's side bar stacks above the tabs.
-@available(iOS 27.1, *)
-private final class AddButtonPage: UIViewController {
-    private let content: UIViewController
-
-    init(content: UIViewController, onAdd: @escaping () -> Void) {
-        self.content = content
-        super.init(nibName: nil, bundle: nil)
-        let add = UIBarButtonItem(primaryAction: UIAction(
-            title: NSLocalizedString("Add New Transaction", comment: ""), image: UIImage(systemName: "plus")
-        ) { _ in
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            onAdd()
-        })
-        add.visibilityPriority = .high
-        toolbarItems = [add]
-    }
-
-    @available(*, unavailable)
-    required init?(coder _: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        addChild(content)
-        content.view.frame = view.bounds
-        content.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        view.addSubview(content.view)
-        content.didMove(toParent: self)
-    }
-}
 
 // MARK: - SwiftUI
 

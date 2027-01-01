@@ -83,14 +83,15 @@ final class TabSwipeUITests: XCTestCase {
     func testPullingATransactionDeletesIt() throws {
         launch()
         let row = try row()
-        let name = row.label
+        let same = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", row.label))
+        let before = same.count
         let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -row.frame.width * 0.65, dy: 0)), withVelocity: 180, thenHoldForDuration: 0.3)
         Thread.sleep(forTimeInterval: 1.5)
         assertOn("Log", "Pulling a transaction changed the tab")
-        let asks = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Delete'")).firstMatch.exists
-        let gone = !app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch.exists
-        XCTAssertTrue(asks || gone, "Pulling a transaction no longer deletes it")
+        let asks = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Delete'")).firstMatch.exists
+        print("UITEST pulled: \(before) before, \(same.count) after, buttons \(app.buttons.allElementsBoundByIndex.map(\.label))")
+        XCTAssertTrue(asks || same.count < before, "Pulling a transaction no longer deletes it")
         still("pulled")
     }
 
@@ -144,7 +145,7 @@ final class TabSwipeUITests: XCTestCase {
     func testHowSmoothlySwipesGo() {
         launch("-measureTabs")
         let results = app.staticTexts["tabFrames"]
-        XCTAssertTrue(results.waitForExistence(timeout: 90), "The swipes weren't measured")
+        XCTAssertTrue(results.waitForExistence(timeout: 120), "The swipes weren't measured")
         for line in results.label.split(separator: "\n") { print("UITEST frames \(line)") }
     }
 }

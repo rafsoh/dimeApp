@@ -284,7 +284,7 @@ extension View {
 
 /// Replaces the tab bar controller's switch transition, which scales and fades the page on iOS 26, with an instant one.
 /// SwiftUI drives `TabView` through the controller's delegate, so every other delegate call is passed on to it.
-private final class InstantTabTransition: NSObject, UITabBarControllerDelegate, UIViewControllerAnimatedTransitioning {
+final class InstantTabTransition: NSObject, UITabBarControllerDelegate, UIViewControllerAnimatedTransitioning {
     weak var forwarded: UITabBarControllerDelegate?
 
     override func responds(to selector: Selector!) -> Bool {

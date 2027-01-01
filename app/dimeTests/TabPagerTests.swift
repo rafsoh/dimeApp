@@ -13,14 +13,16 @@ import XCTest
 final class TabPagerTests: XCTestCase {
     private var window: UIWindow!
     private var pager: TabPagerController!
+    private var contents: [UIViewController] = []
     private var opened: [String] = []
     private let width: CGFloat = 400
 
     override func setUp() async throws {
         try await super.setUp()
         try XCTSkipIf(UIAccessibility.isReduceMotionEnabled)
-        let pages = ["Log", "Insights", "Budget", "Settings"].map {
-            TabPagerController.Page(id: $0, title: $0, image: nil, hasAddButton: $0 != "Settings", content: UIViewController())
+        contents = (0 ..< 4).map { _ in UIViewController() }
+        let pages = zip(["Log", "Insights", "Budget", "Settings"], contents).map {
+            TabPagerController.Page(id: $0, title: $0, image: nil, hasAddButton: $0 != "Settings", content: $1)
         }
         pager = TabPagerController(pages: pages, selected: "Log")
         opened = []
@@ -50,18 +52,23 @@ final class TabPagerTests: XCTestCase {
     }
 
     private func settle() async throws {
-        for _ in 0 ..< 40 where pager.isSwiping { try await Task.sleep(nanoseconds: 50_000_000) }
-        XCTAssertFalse(pager.isSwiping, "The swipe never ended")
+        for _ in 0 ..< 40 where pager.isMoving { try await Task.sleep(nanoseconds: 50_000_000) }
+        XCTAssertFalse(pager.isMoving, "The swipe never ended")
     }
 
     private func assertShows(_ id: String, _ index: Int, line: UInt = #line) {
         XCTAssertEqual(pager.selectedPage, id, line: line)
         XCTAssertEqual(pager.selectedIndex, index, line: line)
-        for (other, controller) in (pager.viewControllers ?? []).enumerated() {
-            XCTAssertEqual(controller.viewIfLoaded?.window != nil, other == index, "Page \(other)", line: line)
+        XCTAssertEqual(pager.offset, CGFloat(index), line: line)
+        for (other, page) in contents.enumerated() {
+            guard let view = page.viewIfLoaded, view.window != nil else {
+                XCTAssertNotEqual(other, index, "The open tab isn't there", line: line)
+                continue
+            }
+            XCTAssertEqual(view.convert(view.bounds, to: window).minX, CGFloat(other - index) * width, accuracy: 0.5, "Page \(other)", line: line)
         }
-        let page = pager.viewControllers![index].view!
-        XCTAssertEqual(page.convert(page.bounds, to: window).minX, 0, accuracy: 0.5, line: line)
+        let middle = CGPoint(x: width / 2, y: 400)
+        XCTAssertTrue(window.hitTest(middle, with: nil)?.isDescendant(of: contents[index].view) == true, "Another tab gets the touches", line: line)
     }
 
     func testALongSwipeOpensTheNextTab() async throws {
@@ -99,9 +106,9 @@ final class TabPagerTests: XCTestCase {
 
     func testTwoQuickFlicksGoTwoTabsOn() async throws {
         swipe(0.1, speed: 900)
-        XCTAssertTrue(pager.isSwiping)
+        XCTAssertTrue(pager.isMoving)
         swipe(0.1, speed: 900)
-        for _ in 0 ..< 40 where pager.isSwiping { try await Task.sleep(nanoseconds: 50_000_000) }
+        for _ in 0 ..< 40 where pager.isMoving { try await Task.sleep(nanoseconds: 50_000_000) }
         assertShows("Budget", 2)
         XCTAssertEqual(opened, ["Insights", "Budget"])
     }
@@ -129,9 +136,11 @@ final class TabPagerTests: XCTestCase {
 
     func testTurningTheScreenMidSwipeKeepsThePage() async throws {
         swipe(0.5, letsGo: false)
-        window.frame.size = CGSize(width: 800, height: 400)
+        window.frame.size = CGSize(width: 800, height: 500)
         window.layoutIfNeeded()
-        assertShows("Log", 0)
+        XCTAssertFalse(pager.isMoving)
+        XCTAssertEqual(pager.offset, 0)
+        XCTAssertEqual(contents[1].view.convert(CGPoint.zero, to: window).x, 800, accuracy: 0.5)
     }
 
     func testACancelledTouchGoesBack() async throws {
