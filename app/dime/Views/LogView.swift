@@ -238,9 +238,7 @@ struct LogView: View {
             .onChange(of: logInsightsTimeFrame) { _ in
                 if filterModel.isDateSuggested { filterModel.suggestDates() }
             }
-            .diagnosedSheet("logAdjustBalance", item: $adjustingAccount) { account in
-                BalanceAdjustmentView(account: account)
-            }
+            .balanceAdjustmentSheet("logAdjustBalance", account: $adjustingAccount)
         }
     }
 

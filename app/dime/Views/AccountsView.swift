@@ -717,9 +717,7 @@ struct AccountsView: View {
             ) { account in
                 confirmedSavingsDelete = account
             }
-            .diagnosedSheet("accountsAdjustBalance", item: $adjusting) { choice in
-                BalanceAdjustmentView(account: choice)
-            }
+            .balanceAdjustmentSheet("accountsAdjustBalance", account: $adjusting)
             .task {
                 await loadBalances()
             }
@@ -798,11 +796,7 @@ struct AccountsView: View {
                         adjustSwipeButton(.main)
                     }
                     .contextMenu {
-                        Button {
-                            adjusting = .main
-                        } label: {
-                            Label("Adjust Balance", systemImage: BalanceAdjustmentView.symbol)
-                        }
+                        adjustMenuButton(.main)
 
                         Button {
                             editing = .edit(.main)
@@ -835,11 +829,7 @@ struct AccountsView: View {
                             adjustSwipeButton(.account(account))
                         }
                         .contextMenu {
-                            Button {
-                                adjusting = .account(account)
-                            } label: {
-                                Label("Adjust Balance", systemImage: BalanceAdjustmentView.symbol)
-                            }
+                            adjustMenuButton(.account(account))
 
                             Button {
                                 editing = .edit(.account(account))
@@ -1064,6 +1054,14 @@ struct AccountsView: View {
         .foregroundColor(Color.SubtitleText)
         .textCase(.uppercase)
         .listRowInsets(EdgeInsets(top: 0, leading: .settingsRowInset, bottom: 0, trailing: .settingsRowInset))
+    }
+
+    private func adjustMenuButton(_ choice: AccountChoice) -> some View {
+        Button {
+            adjusting = choice
+        } label: {
+            Label("Adjust Balance", systemImage: BalanceAdjustmentView.symbol)
+        }
     }
 
     private func adjustSwipeButton(_ choice: AccountChoice) -> some View {
@@ -1368,9 +1366,7 @@ struct AccountEditorSheet: View {
         .sheet(isPresented: $showingCurrencies) {
             CurrencyPickerSheet(currencyCode: $currencyCode, mainCurrency: CurrencyConverter.currentMainCurrency())
         }
-        .diagnosedSheet("accountEditorAdjustBalance", item: $adjusting) { choice in
-            BalanceAdjustmentView(account: choice)
-        }
+        .balanceAdjustmentSheet("accountEditorAdjustBalance", account: $adjusting)
         .confirmationDialog(Text("Currency"), isPresented: $askingToConvert, titleVisibility: .hidden) {
             Button("Convert to \(currencyCode)") {
                 finishSaving(convertingStoredAmounts: true)
