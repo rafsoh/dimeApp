@@ -1403,6 +1403,7 @@ struct FutureListView: View {
     var limitedMode: Bool
     /// The log's, when it's narrowed to what's upcoming.
     var filters: LogFilters?
+    private let isSearched: Bool
 
     /// Each upcoming transfer once, latest first; only the next two weeks' in limited mode.
     var transactions: [Transaction] {
@@ -1483,15 +1484,23 @@ struct FutureListView: View {
             }
             .padding(.bottom, 18)
         } else if filterMode {
-            EmptyStateView(systemImage: "calendar.badge.clock", title: filters.map { $0.base.isEmpty && $0.kinds.isEmpty } ?? true ? "No upcoming logs" : "Nothing matches these filters")
+            EmptyStateView(systemImage: "calendar.badge.clock", title: !isSearched && (filters.map { $0.base.isEmpty && $0.kinds.isEmpty } ?? true) ? "No upcoming logs" : "Nothing matches these filters")
                 .fillsScrollViewport()
         } else {
             EmptyView()
         }
     }
 
-    init(dataController: DataController, filterMode: Bool, limitedMode: Bool, filters: LogFilters? = nil) {
-        let predicate = filters?.predicate(in: dataController.container.viewContext) ?? LogFilters.upcomingPredicate(after: .now)
+    /// What's upcoming inside `filters`, narrowed to what's searched for.
+    static func predicate(filters: LogFilters?, search: NSPredicate?, in context: NSManagedObjectContext) -> NSPredicate {
+        let predicate = filters?.predicate(in: context) ?? LogFilters.upcomingPredicate(after: .now)
+        guard let search else { return predicate }
+        return NSCompoundPredicate(andPredicateWithSubpredicates: [predicate, search])
+    }
+
+    init(dataController: DataController, filterMode: Bool, limitedMode: Bool, filters: LogFilters? = nil, search: NSPredicate? = nil) {
+        let predicate = Self.predicate(filters: filters, search: search, in: dataController.container.viewContext)
+        isSearched = search != nil
 
         _fetchedResults = FetchRequest<Transaction>(sortDescriptors: [], predicate: predicate)
 

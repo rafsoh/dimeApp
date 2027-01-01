@@ -149,6 +149,19 @@ final class LogFiltersTests: XCTestCase {
         XCTAssertTrue(filters.isEmpty)
     }
 
+    func testSearchNarrowsUpcoming() throws {
+        make("znetflix past")
+        make("znetflix ahead", on: .now.addingTimeInterval(86_400))
+        make("zrent ahead", on: .now.addingTimeInterval(86_400))
+        try context.save()
+        var filters = LogFilters()
+        filters.toggleUpcoming()
+
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        request.predicate = FutureListView.predicate(filters: filters, search: FilteredSearchView.Query("znetflix").predicate, in: context)
+        XCTAssertEqual(try context.fetch(request).map(\.wrappedNote), ["znetflix ahead"])
+    }
+
     func testTheResultAddsUpWhatPasses() throws {
         make("a #zsum", amount: 20)
         make("b #zsum", amount: 5)

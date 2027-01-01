@@ -935,7 +935,7 @@ struct FilteredLogView: View {
 
             Group {
                 if filters.isUpcoming {
-                    FutureListView(dataController: dataController, filterMode: true, limitedMode: false, filters: filters)
+                    FutureListView(dataController: dataController, filterMode: true, limitedMode: false, filters: filters, search: search?.predicate)
                         .padding(.top, 10)
                 } else if let predicate {
                     LogPredicateList(predicate: predicate, countsTransfers: filters.onlyAccount != nil)
