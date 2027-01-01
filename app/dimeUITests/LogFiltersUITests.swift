@@ -88,6 +88,7 @@ final class LogFiltersUITests: XCTestCase {
         field.typeText("50")
         XCTAssertTrue(button("Clear Filters").waitForExistence(timeout: 3))
         still("typed")
+        XCTAssertLessThanOrEqual(field.frame.maxY, keyboard.frame.minY, "The amount slipped under the keyboard")
     }
 
     /// From the Log's filters to the same ones in Insights, then another picked there.

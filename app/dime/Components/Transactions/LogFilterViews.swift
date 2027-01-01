@@ -408,7 +408,8 @@ struct LogFilterPanel: View {
                     amounts { showAmounts(scroller) }
                         .id(Self.amountsID)
                 }
-                .padding(.bottom, 16 + overhang)
+                // Enough for the amounts, which come last, to be scrolled right up to the header while they're typed.
+                .padding(.bottom, 40 + overhang)
             }
         }
         .scrollDismissesKeyboardInteractively()
