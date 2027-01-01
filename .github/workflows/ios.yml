@@ -6,7 +6,7 @@ permissions:
 jobs:
   diag:
     name: Cursor connection diagnosis (temporary)
-    runs-on: xcode-27
+    runs-on: macos-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
