@@ -170,12 +170,70 @@ enum LogFilterMotion {
     static let spring = Animation.spring(response: 0.42, dampingFraction: 0.84)
 }
 
+#if DEBUG
+/// `-measureFilters` opens and shuts the filters a few times and logs how smoothly each went: `UITEST frames` lines with
+/// the frames that came late, the longest wait for one, and how long the main thread was busy.
+@MainActor
+final class FilterFrameMeter: NSObject {
+    private static var shared: FilterFrameMeter?
+
+    private var link: CADisplayLink?
+    private var last: CFTimeInterval?
+    private var frames = 0
+    private var late = 0
+    private var longest: CFTimeInterval = 0
+
+    static func run(_ model: LogFilterModel) {
+        guard shared == nil, ProcessInfo.processInfo.arguments.contains("-measureFilters") else { return }
+        let meter = FilterFrameMeter()
+        shared = meter
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            for round in 1 ... 6 {
+                await meter.measure("\(model.place) open \(round)") { model.open() }
+                await meter.measure("\(model.place) close \(round)") { model.close() }
+            }
+            NSLog("UITEST frames done")
+            shared = nil
+        }
+    }
+
+    private func measure(_ name: String, _ move: () -> Void) async {
+        (last, frames, late, longest) = (nil, 0, 0, 0)
+        let link = CADisplayLink(target: self, selector: #selector(tick))
+        link.add(to: .main, forMode: .common)
+        let start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+        move()
+        try? await Task.sleep(nanoseconds: 700_000_000)
+        let busy = Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start) / 1_000_000
+        link.invalidate()
+        NSLog("UITEST frames %@: %d shown, %d late, longest %.0f ms, main thread busy %.0f ms", name, frames, late, longest * 1000, busy)
+        try? await Task.sleep(nanoseconds: 500_000_000)
+    }
+
+    @objc private func tick(_ link: CADisplayLink) {
+        frames += 1
+        if let last {
+            let wait = link.timestamp - last
+            longest = max(longest, wait)
+            late += max(0, Int((wait / max(link.duration, 0.001)).rounded()) - 1)
+        }
+        last = link.timestamp
+    }
+}
+#endif
+
 // MARK: - Two panels
 
 /// The space between the Log and its filters.
 enum LogFilterGap {
     static let size: CGFloat = 16
     static let radius: CGFloat = 30
+    /// How much of the filters below the Log is kept under the bottom of the screen, to come into view when they're
+    /// pulled past their height.
+    static let overhang: CGFloat = 100
+    /// The filters' height above the keyboard: their header and the amount.
+    static let typingHeight: CGFloat = 136
     /// Black, or a dark grey where the panels are black themselves.
     static let color = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.17, alpha: 1) : .black })
 }
@@ -190,21 +248,25 @@ struct LogPanelShape: Shape {
     var overrun: CGFloat = 0
     /// What the safe area takes off the sides.
     var sides = EdgeInsets()
-    /// Whether it's given each step of a move, rather than where the move ends. Animating from step to step as well
-    /// would leave it off the edge it outlines.
-    var isStepped = false
+    /// How far up from the bottom of the screen its lower edge is, when it's `isRaised`. The page keeps its size as that
+    /// moves: only its outline is drawn again at each step, which is far less work than laying the page out.
+    var raise: CGFloat = 0
+    var isRaised = false
 
-    var animatableData: AnimatablePair<CGFloat, CGFloat> {
-        get { AnimatablePair(radius, overrun) }
+    var animatableData: AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>> {
+        get { AnimatablePair(raise, AnimatablePair(radius, overrun)) }
         set {
-            guard !isStepped else { return }
-            radius = newValue.first
-            overrun = newValue.second
+            raise = newValue.first
+            radius = newValue.second.first
+            overrun = newValue.second.second
         }
     }
 
     func path(in rect: CGRect) -> Path {
-        let far: CGFloat = 200
+        let far: CGFloat = 600
+        let up = max(0, raise)
+        let radius = isRaised ? LogFilterGap.radius * min(1, up / 90) : radius
+        let overrun = isRaised ? sides.bottom - up : overrun
         let isVertical = facing == .top || facing == .bottom
         let facesRight = facing == .trailing
         let top = facing == .top ? overrun : far
@@ -224,6 +286,34 @@ struct LogPanelShape: Shape {
         let shown = isVertical ? frame : CGRect(x: frame.minX, y: rect.minY - sides.top, width: frame.width, height: rect.height + sides.top + sides.bottom)
         let size = max(0, radius)
         return Path(UIBezierPath(roundedRect: shown, byRoundingCorners: corners, cornerRadii: CGSize(width: size, height: size)).cgPath)
+    }
+}
+
+/// Moves the filters with the page's edge, by `raise` alone. `rest` is how far up they are where they're laid out.
+struct LogPanelRise: GeometryEffect {
+    var raise: CGFloat
+    let rest: CGFloat
+
+    var animatableData: CGFloat {
+        get { raise }
+        set { raise = newValue }
+    }
+
+    func effectValue(size _: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: 0, y: rest - max(0, raise)))
+    }
+}
+
+/// The filters below the page, left alone while they only move: dragging the gap would otherwise go through every
+/// filter again at each step.
+struct LogFilterPanelBelow: View, Equatable {
+    let model: LogFilterModel
+    let resize: AnyGesture<DragGesture.Value>
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool { lhs.model === rhs.model }
+
+    var body: some View {
+        LogFilterPanel(model: model, reader: model.reader, resize: resize, overhang: LogFilterGap.overhang)
     }
 }
 
@@ -263,6 +353,8 @@ struct LogFilterPanel: View {
     @ObservedObject var reader: LogFilterReader
     /// Moves the gap from the header too, where there's one to move.
     var resize: AnyGesture<DragGesture.Value>?
+    /// How much of its bottom is out of sight.
+    var overhang: CGFloat = 0
 
     @AppStorage("incomeTracking", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var tracksIncome = true
     @Environment(\.managedObjectContext) private var moc
@@ -276,6 +368,12 @@ struct LogFilterPanel: View {
     @AppStorage("currency", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var currency: String = Locale.current.currencyCode ?? "USD"
     @State private var minimumText = ""
     @State private var maximumText = ""
+    @State private var isKeyboardUp = false
+    @FocusState private var amountField: AmountField?
+
+    /// Below the Log there's only room above the keyboard for the amount being typed. With nothing else there, it
+    /// also can't be scrolled away as the system follows the cursor.
+    private var showsAmountsAlone: Bool { overhang > 0 && isKeyboardUp && amountField != nil }
 
     private let margin: CGFloat = 20
 
@@ -283,42 +381,54 @@ struct LogFilterPanel: View {
         let expenses = rows(income: false)
         let incomes = rows(income: true)
 
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
-                // Insights picks spending or income in its own top row, and shows only what has happened.
-                if model.place == .log {
-                    kinds
-                    divider
-                }
+        ScrollViewReader { scroller in
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    if !showsAmountsAlone {
+                        // Insights picks spending or income in its own top row, and shows only what has happened.
+                        if model.place == .log {
+                            kinds
+                            divider
+                        }
 
-                // Without a type picked, spending comes first and income has a part of its own.
-                if !expenses.isEmpty || incomes.isEmpty {
-                    categoryChips("Expense", rows: expenses, showsUncategorised: true)
-                }
+                        // Without a type picked, spending comes first and income has a part of its own.
+                        if !expenses.isEmpty || incomes.isEmpty {
+                            categoryChips("Expense", rows: expenses, showsUncategorised: true)
+                        }
 
-                if !incomes.isEmpty {
-                    if !expenses.isEmpty { divider }
-                    categoryChips("Income", rows: incomes, showsUncategorised: expenses.isEmpty)
-                }
+                        if !incomes.isEmpty {
+                            if !expenses.isEmpty { divider }
+                            categoryChips("Income", rows: incomes, showsUncategorised: expenses.isEmpty)
+                        }
 
-                if accountChoices.count > 1 {
-                    divider
-                    accountChips
-                }
+                        if accountChoices.count > 1 {
+                            divider
+                            accountChips
+                        }
 
-                if !shownTags.isEmpty {
-                    divider
-                    tagChips
-                }
+                        if !shownTags.isEmpty {
+                            divider
+                            tagChips
+                        }
 
-                divider
-                weekdays
-                divider
-                amounts
+                        divider
+                        weekdays
+                        divider
+                    }
+
+                    amounts
+                        .id(Self.amountsID)
+                }
+                .padding(.bottom, showsAmountsAlone ? 0 : 16 + overhang)
+                .animation(LogFilterMotion.spring, value: showsAmountsAlone)
             }
-            .padding(.bottom, 16)
+            // Back where they were among the rest, too.
+            .onChange(of: showsAmountsAlone) { _ in
+                DispatchQueue.main.async { scroller.scrollTo(Self.amountsID, anchor: .top) }
+            }
         }
-        .scrollDismissesKeyboardInteractively()
+        // Below the Log they sit on the keyboard, and move down once it has gone.
+        .scrollDismissesKeyboardInteractively(atOnce: overhang > 0)
         // Chips fade out under the header as they scroll.
         .tabHeader { header }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -328,6 +438,8 @@ struct LogFilterPanel: View {
             readAmounts()
         }
         .onChange(of: filters.base) { _ in readAmounts() }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in isKeyboardUp = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isKeyboardUp = false }
         .sideBarSheet {
             ToolbarItem(placement: .topBarLeading) {
                 if model.isFiltering {
@@ -560,15 +672,17 @@ struct LogFilterPanel: View {
         }
     }
 
+    private static let amountsID = "amounts"
+
     private var amounts: some View {
         section("Amount") {
             HStack(spacing: 10) {
-                AmountRangeField(text: $minimumText, placeholder: "0", label: "Minimum amount", currency: currency)
+                AmountRangeField(text: $minimumText, placeholder: "0", label: "Minimum amount", currency: currency, field: .minimum, focus: $amountField)
                 Text(verbatim: "–")
                     .font(.app(.body, weight: .medium))
                     .foregroundColor(Color.SubtitleText)
                     .accessibilityHidden(true)
-                AmountRangeField(text: $maximumText, placeholder: String(localized: "Any"), label: "Maximum amount", currency: currency)
+                AmountRangeField(text: $maximumText, placeholder: String(localized: "Any"), label: "Maximum amount", currency: currency, field: .maximum, focus: $amountField)
             }
             .padding(.horizontal, margin)
             .onChange(of: minimumText) { model.filters.base.minimum = AmountInput.parse($0) }
@@ -583,12 +697,15 @@ struct LogFilterPanel: View {
     }
 }
 
+private enum AmountField { case minimum, maximum }
+
 private struct AmountRangeField: View {
     @Binding var text: String
     let placeholder: String
     let label: LocalizedStringKey
     let currency: String
-    @FocusState private var isFocused: Bool
+    let field: AmountField
+    let focus: FocusState<AmountField?>.Binding
 
     var body: some View {
         let layout = CurrencyLayout.of(currency)
@@ -598,7 +715,7 @@ private struct AmountRangeField: View {
                 .font(.app(.body, weight: .semibold))
                 .foregroundColor(Color.PrimaryText)
                 .keyboardType(.decimalPad)
-                .focused($isFocused)
+                .focused(focus, equals: field)
                 .accessibilityLabel(label)
             if !layout.symbolLeads { symbol(layout.symbol) }
         }
@@ -606,7 +723,7 @@ private struct AmountRangeField: View {
         .frame(height: 44)
         .background(Capsule().fill(FilterChipStyle.fill(isOn: false)))
         .contentShape(Capsule())
-        .onTapGesture { isFocused = true }
+        .onTapGesture { focus.wrappedValue = field }
         .onChange(of: text) { typed in
             let clean = AmountInput.sanitized(typed)
             if clean != typed { text = clean }

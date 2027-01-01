@@ -62,6 +62,45 @@ final class LogFiltersUITests: XCTestCase {
         still("dates")
     }
 
+    /// The amount being typed has to stay above the keyboard.
+    func testTypingAnAmount() {
+        XCTAssertTrue(button("Filter").waitForExistence(timeout: 10))
+        button("Filter").tap()
+        XCTAssertTrue(button("Expense").waitForExistence(timeout: 5), "The filters didn't open")
+
+        let field = app.textFields["Minimum amount"]
+        for _ in 0 ..< 12 where !(field.exists && field.isHittable) {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.9))
+            start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.72)))
+        }
+        XCTAssertTrue(field.isHittable, "The amount wasn't reached")
+        field.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 10), "The keyboard didn't open")
+        still("typing")
+        XCTAssertLessThanOrEqual(field.frame.maxY, keyboard.frame.minY, "The keyboard covers the amount")
+        let dates = button("Time frame").frame
+        let title = app.staticTexts["Filter"].firstMatch.frame
+        print("UITEST typing: dates \(dates), title \(title), field \(field.frame), keyboard \(keyboard.frame)")
+        // The date bar is 12 points above the Log's edge, and the filters 16 below it.
+        XCTAssertGreaterThanOrEqual(title.minY - dates.maxY, 28, "The Log's edge cuts off the date bar")
+
+        field.typeText("50")
+        XCTAssertTrue(button("Clear Filters").waitForExistence(timeout: 3))
+        still("typed")
+        XCTAssertLessThanOrEqual(field.frame.maxY, keyboard.frame.minY, "The amount slipped under the keyboard")
+        XCTAssertFalse(button("Food").exists, "Only the amount fits above the keyboard")
+
+        // The rest comes back with the keyboard gone, and the amount stays.
+        let header = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "transactions")).firstMatch
+        let start = header.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 80)))
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "The keyboard didn't close")
+        still("typed-closed")
+        XCTAssertEqual(field.value as? String, "50")
+        XCTAssertTrue(button("Food").exists)
+    }
+
     /// From the Log's filters to the same ones in Insights, then another picked there.
     func testSeeingTheFiltersInInsights() {
         XCTAssertTrue(button("Filter").waitForExistence(timeout: 10))

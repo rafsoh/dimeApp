@@ -121,6 +121,8 @@ struct InsightsView: View {
     }
 
     struct LoadedDashboard {
+        /// A new one each time it's worked out.
+        let id = UUID()
         let key: DashboardKey
         let data: InsightsDashboardData
     }
@@ -243,11 +245,19 @@ struct InsightsView: View {
                     ScrollView(showsIndicators: false) {
                         VStack(spacing: 12) {
                             if let dashboard {
-                                InsightsDashboard(data: dashboard.data, side: InsightsSide.resolved(sideKey, incomeTracking: dashboard.key.incomeTracking, account: dashboard.data.selection != nil), incomeTracking: dashboard.key.incomeTracking, formatter: formatter, onSide: { side in
-                                    sideKey = side.rawValue
-                                }) { selection in
-                                    route = selection
+                                UnchangedInsights(
+                                    id: dashboard.id,
+                                    side: InsightsSide.resolved(sideKey, incomeTracking: dashboard.key.incomeTracking, account: dashboard.data.selection != nil),
+                                    currency: selectedAccount?.currency(mainCurrency: currency) ?? currency,
+                                    showCents: showCents
+                                ) { side in
+                                    InsightsDashboard(data: dashboard.data, side: side, incomeTracking: dashboard.key.incomeTracking, formatter: formatter, onSide: { side in
+                                        sideKey = side.rawValue
+                                    }) { selection in
+                                        route = selection
+                                    }
                                 }
+                                .equatable()
                                 // A new account starts the charts over. New data for the same one updates them where
                                 // they stand: replaying their entrance after a sync or a save looks like a reload.
                                 .id(dashboard.key.account)
@@ -1544,6 +1554,22 @@ func insightsAverageSpan(_ dataController: DataController, period: InsightsPerio
 }
 
 // MARK: - Dashboard
+
+/// Leaves the dashboard alone until something it shows changes. Insights is redrawn as its filters open, which would
+/// otherwise go through every chart and card right as they start to move.
+private struct UnchangedInsights<Content: View>: View, Equatable {
+    let id: UUID
+    let side: InsightsSide
+    let currency: String
+    let showCents: Bool
+    @ViewBuilder let content: (InsightsSide) -> Content
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.id == rhs.id && lhs.side == rhs.side && lhs.currency == rhs.currency && lhs.showCents == rhs.showCents
+    }
+
+    var body: some View { content(side) }
+}
 
 struct InsightsDashboard: View {
     let period: InsightsPeriod

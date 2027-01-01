@@ -264,13 +264,26 @@ struct LogSplitView<Log: View>: View {
     /// Whether the filters below the log are up. They're put in place first, off the screen, and only then rise: making
     /// them takes longer than a frame, which would otherwise come out of the movement.
     @State private var isUp = false
+    /// Whether they're in place below the log, which they stay until they've gone back down.
+    @State private var isInPlace = false
+    /// Whether they're laid out at their tallest while the gap is dragged, so that only moves them.
+    @State private var isLoose = false
+    /// Counts the moves, so only the last one tidies up after itself.
+    @State private var moves = 0
     /// Whether the filters below the log take most of the height, rather than a third.
     @State private var isTall = false
     /// How far the gap has been dragged, upward.
     @State private var drag: CGFloat = 0
     @State private var isTyping = false
+    /// Whether the drag under way closed the keyboard, which is then all it does.
+    @State private var isClosingKeyboard = false
     @State private var height: CGFloat = 0
     @State private var safeArea = EdgeInsets()
+    /// The bottom of the screen, in the window. Everything that moves is placed from it, whether or not the keyboard is up.
+    @State private var screenBottom: CGFloat = 0
+    /// The top of the keyboard in the window, while it's up.
+    @State private var keyboardTop: CGFloat?
+    @Environment(\.windowSafeAreaBottom) private var windowSafeAreaBottom
 
     /// Whether there's a transaction at all, without fetching them all.
     @FetchRequest private var anyTransaction: FetchedResults<Transaction>
@@ -296,12 +309,25 @@ struct LogSplitView<Log: View>: View {
     /// Whether there's something beside the log: its details, or the filters.
     private var showsPane: Bool { hasRoomBeside && (showsDetails || filters.isOpen) }
 
-    private var shortHeight: CGFloat { max(236, height * 0.33) }
-    private var tallHeight: CGFloat { max(shortHeight, height * 0.6) }
+    /// What the screen's own bottom edge takes, which stays the same when the tab bar goes.
+    private var bottomInset: CGFloat {
+        windowSafeAreaBottom.map { min(max(0, screenBottom - $0), safeArea.bottom) } ?? safeArea.bottom
+    }
+
+    /// What's below the filters: the screen's bottom edge, or the keyboard.
+    private var underFilters: CGFloat {
+        guard isTyping, let keyboardTop else { return bottomInset }
+        return max(bottomInset, screenBottom - keyboardTop)
+    }
+
+    private var isRaised: Bool { !hasRoomBeside && (filters.isOpen || isInPlace) }
+
+    private var shortHeight: CGFloat { max(236, (height - bottomInset) * 0.33) }
+    private var tallHeight: CGFloat { max(shortHeight, (height - bottomInset) * 0.6) }
 
     private var filtersHeight: CGFloat {
         // Just the amount being typed, so the log's total stays in view above the keyboard.
-        if isTyping { return 136 }
+        if isTyping { return LogFilterGap.typingHeight }
         let resting = isTall ? tallHeight : shortHeight
         let wanted = resting + drag
         // Past the top it gives a little, and no more.
@@ -310,8 +336,21 @@ struct LogSplitView<Log: View>: View {
 
     private var resize: AnyGesture<DragGesture.Value> {
         let drags = DragGesture(minimumDistance: 4, coordinateSpace: .global)
-            .onChanged { drag = -$0.translation.height }
+            .onChanged {
+                if isTyping, !isClosingKeyboard {
+                    isClosingKeyboard = true
+                    UIApplication.shared.endEditing()
+                }
+                guard !isClosingKeyboard else { return }
+                moves += 1
+                if !isLoose { isLoose = true }
+                drag = -$0.translation.height
+            }
             .onEnded { value in
+                guard !isClosingKeyboard else {
+                    isClosingKeyboard = false
+                    return
+                }
                 let end = (isTall ? tallHeight : shortHeight) - value.predictedEndTranslation.height
                 let nearest = [0, shortHeight, tallHeight].min { abs($0 - end) < abs($1 - end) } ?? shortHeight
                 if nearest == 0 { filters.close() }
@@ -319,19 +358,21 @@ struct LogSplitView<Log: View>: View {
                     isTall = nearest == tallHeight && nearest != shortHeight
                     drag = 0
                 }
+                settle()
             }
         return AnyGesture(drags)
     }
 
     private func measure(_ proxy: GeometryProxy) {
-        height = proxy.size.height
+        height = proxy.size.height + proxy.safeAreaInsets.bottom
         safeArea = proxy.safeAreaInsets
+        screenBottom = proxy.frame(in: .global).maxY + proxy.safeAreaInsets.bottom
     }
 
     var body: some View {
-        LogRaise(raise: isUp && showsFiltersBelow ? filtersHeight + LogFilterGap.size + safeArea.bottom : 0) { raise in
-            panels(raise: raise)
-        }
+        panels(raise: isUp && !hasRoomBeside ? filtersHeight + LogFilterGap.size + underFilters : 0)
+        // The filters move clear of the keyboard themselves.
+        .ignoresSafeArea(isRaised ? .keyboard : [], edges: .bottom)
         .background {
             GeometryReader { proxy in
                 Color.clear
@@ -341,17 +382,23 @@ struct LogSplitView<Log: View>: View {
             }
             .ignoresSafeArea(.keyboard)
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-            withAnimation(LogFilterMotion.spring) { isTyping = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { notification in
+            let keyboard = (notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue
+            withAnimation(LogFilterMotion.spring) {
+                isTyping = true
+                // One that floats over the page isn't in the way.
+                keyboardTop = keyboard.flatMap { $0.maxY >= screenBottom - 1 ? $0.minY : nil }
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             withAnimation(LogFilterMotion.spring) { isTyping = false }
         }
         .onChange(of: filters.isOpen) { isOpen in
+            withAnimation(LogFilterMotion.spring) { tabBarManager.showsLogFilters = isOpen }
             if isOpen {
+                isInPlace = true
                 DispatchQueue.main.async { raiseFilters(filters.isOpen) }
             } else {
-                isTall = false
                 raiseFilters(false)
             }
         }
@@ -360,26 +407,47 @@ struct LogSplitView<Log: View>: View {
             if showsFiltersBeside { filters.close() }
         }
         // A link can open another tab, which needs its tab bar.
-        .onDisappear { filters.close() }
+        .onDisappear {
+            guard filters.isOpen || isInPlace else { return }
+            filters.close()
+            tabBarManager.showsLogFilters = false
+            moves += 1
+            isUp = false
+            isInPlace = false
+            isLoose = false
+            isTall = false
+        }
         #if DEBUG
         .modifier(SelectNewestForScreenshots(newest: showsDetails ? anyTransaction.first : nil))
+        .onAppear { FilterFrameMeter.run(filters) }
         #endif
     }
 
     private func raiseFilters(_ isUp: Bool) {
-        withAnimation(LogFilterMotion.spring) {
-            self.isUp = isUp
-            tabBarManager.showsLogFilters = isUp
+        withAnimation(LogFilterMotion.spring) { self.isUp = isUp }
+        settle()
+    }
+
+    /// Lays things out for where they've come to rest, once they have.
+    private func settle() {
+        moves += 1
+        let move = moves
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+            guard moves == move else { return }
+            isLoose = false
+            if !filters.isOpen {
+                isInPlace = false
+                isTall = false
+            }
         }
     }
 
     /// The log and its filters, with the log's bottom edge `raise` up from the bottom of the screen. Everything that
-    /// moves with that edge is placed by it alone, so nothing can run ahead of it or trail behind.
+    /// moves with that edge is moved by it alone, so nothing can run ahead of it or trail behind. None of it is laid
+    /// out again on the way, which with a long log takes longer than a frame.
     private func panels(raise: CGFloat) -> some View {
-        let isRaised = !hasRoomBeside && (filters.isOpen || raise > 0.5)
-        // The first stretch is under the safe area, which the log only paints.
-        let room = max(0, raise - safeArea.bottom)
-        let panelHeight = max(filtersHeight, room - LogFilterGap.size)
+        let panelHeight = isTyping ? LogFilterGap.typingHeight : (isTall || isLoose ? tallHeight : shortHeight)
+        let cover = (isTall ? tallHeight : shortHeight) + LogFilterGap.size + bottomInset
 
         return ZStack(alignment: .bottom) {
             HStack(spacing: 0) {
@@ -388,16 +456,18 @@ struct LogSplitView<Log: View>: View {
                     .environment(\.selectsLogRows, showsPane && showsDetails)
                     // The Log already counts on its side page being there.
                     .transformEnvironment(\.largeScreen) { if showsFiltersBeside, !showsDetails { $0.contentWidth -= paneWidth ?? 0 } }
-                    .environment(\.pageRaise, isRaised ? PageRaise(edge: raise, room: room) : nil)
+                    .environment(\.pageRaise, PageRaise(raise: raise, floor: screenBottom, isRaised: isRaised))
+                    .environment(\.pageCover, showsFiltersBelow ? PageRaise(raise: cover, floor: screenBottom) : nil)
                     // With the page beside it, the log doesn't reach the window's trailing edge, so the Duo's side bar
                     // there mustn't inset it.
                     .ignoresSafeArea(.container, edges: showsPane ? .trailing : [])
                     .clipShape(LogPanelShape(
                         facing: showsPane ? .trailing : .bottom,
-                        radius: isRaised ? LogFilterGap.radius * min(1, raise / 90) : (filters.isOpen ? LogFilterGap.radius : 0),
-                        overrun: isRaised ? max(0, safeArea.bottom - raise) : (filters.isOpen ? 0 : 60),
+                        radius: showsFiltersBeside ? LogFilterGap.radius : 0,
+                        overrun: showsFiltersBeside ? 0 : 60,
                         sides: safeArea,
-                        isStepped: isRaised
+                        raise: raise,
+                        isRaised: isRaised
                     ))
 
                 if showsFiltersBeside, let paneWidth {
@@ -416,22 +486,22 @@ struct LogSplitView<Log: View>: View {
                         .frame(width: paneWidth)
                 }
             }
-            .padding(.bottom, room)
 
             if isRaised {
                 VStack(spacing: 0) {
                     LogFilterHandle(isTall: $isTall) { filters.close() }
                         .gesture(resize)
 
-                    LogFilterPanel(model: filters, reader: filters.reader, resize: resize)
-                        .frame(height: panelHeight)
-                        .clipShape(LogPanelShape(facing: .top, radius: LogFilterGap.radius, sides: safeArea, isStepped: true))
+                    LogFilterPanelBelow(model: filters, resize: resize)
+                        .equatable()
+                        // Runs on below the screen, for when it's up further than it's tall.
+                        .frame(height: panelHeight + LogFilterGap.overhang)
+                        .background { Color.PrimaryBackground.padding(.bottom, -600).padding(.horizontal, -200) }
+                        .clipShape(LogPanelShape(facing: .top, radius: LogFilterGap.radius, sides: safeArea))
                 }
-                .background(LogFilterGap.color)
-                .offset(y: panelHeight + LogFilterGap.size + safeArea.bottom - raise)
-                // These are already steps of the move, and animating to them as well would trail behind it. The height
-                // also changes on its own at the start, when the tab bar goes and leaves more room.
-                .animation(nil, value: [raise, panelHeight, safeArea.bottom])
+                // Laid out at once, and then moved.
+                .animation(nil, value: panelHeight)
+                .modifier(LogPanelRise(raise: raise, rest: panelHeight + LogFilterGap.overhang + LogFilterGap.size + safeArea.bottom))
                 .transition(.identity)
             }
         }
@@ -442,20 +512,6 @@ struct LogSplitView<Log: View>: View {
                 .animation(nil, value: isRaised)
         }
     }
-}
-
-/// Lays its content out again at every step of a move, rather than once at the end: SwiftUI moves what's drawn, but
-/// puts anything new straight where it ends up.
-private struct LogRaise<Content: View>: View, Animatable {
-    var raise: CGFloat
-    @ViewBuilder let content: (CGFloat) -> Content
-
-    var animatableData: CGFloat {
-        get { raise }
-        set { raise = newValue }
-    }
-
-    var body: some View { content(max(0, raise)) }
 }
 
 /// The side page beside the log: the picked transaction's details, or a prompt to pick one.
