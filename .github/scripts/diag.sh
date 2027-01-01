@@ -1,7 +1,7 @@
 brew info --cask cursor --json=v2 2>/dev/null | python3 -c 'import json,sys; c=json.load(sys.stdin)["casks"][0]; print({k:c.get(k) for k in ("token","old_tokens","name","version","url","homepage","artifacts","caveats")})'
 brew install --cask cursor 2>&1 | tail -25
-curl -fsSL -A 'Mozilla/5.0' -o /tmp/Cursor.dmg https://api2.cursor.sh/updates/download/golden/darwin-arm64/cursor/latest; ls -la /tmp/Cursor.dmg
-hdiutil attach -nobrowse -quiet -mountpoint /tmp/cm /tmp/Cursor.dmg && ls /tmp/cm && cp -R /tmp/cm/*.app /Applications/
+true || curl -fsSL -A 'Mozilla/5.0' -o /tmp/Cursor.dmg https://api2.cursor.sh/updates/download/golden/darwin-arm64/cursor/latest; ls -la /tmp/Cursor.dmg
+false && hdiutil attach -nobrowse -quiet -mountpoint /tmp/cm /tmp/Cursor.dmg && ls /tmp/cm && cp -R /tmp/cm/*.app /Applications/
 ls -dt /Applications/*.app | head -5
 for A in /Applications/Cursor.app /Applications/*rok*.app; do [ -d "$A" ] && echo "$A $(defaults read "$A/Contents/Info" CFBundleIdentifier) $(defaults read "$A/Contents/Info" CFBundleShortVersionString)" && plutil -extract CFBundleURLTypes json -o - "$A/Contents/Info.plist"; echo; done
 mkdir -p /tmp/t ~/.cursor /tmp/proj "$HOME/Library/Group Containers/group.test"
@@ -45,9 +45,6 @@ codesign -f -s - --entitlements /tmp/t/a.plist /tmp/t/S.app; codesign -f -s - -i
 for x in /tmp/t/S.app/Contents/MacOS/S /tmp/t/inherit; do echo "== $x"; $x; echo "alone $?"; sandbox-exec -p '(version 1)(allow default)' $x; echo "in seatbelt $?"; done
 echo '{"mcpServers":{"dime":{"command":"/tmp/t/server.py","args":["--mcp"],"env":{"DIME_KEY":"dime_test"}},"real":{"command":"/tmp/t/S.app/Contents/MacOS/S","args":["--mcp"]}}}' > ~/.cursor/mcp.json
 for A in /Applications/Cursor.app /Applications/*rok*.app; do [ -d "$A" ] || continue
- echo "=== run $A"; rm -f /tmp/t/log-*; open -a "$A" /tmp/proj; sleep 60; cat /tmp/t/log-* 2>/dev/null
- find ~/Library/Application\ Support -ipath "*logs*" -iname "*mcp*" -mmin -3 | while read f; do echo "--- $f"; tail -c 2500 "$f"; done
- osascript -e "quit app \"$A\"" ; sleep 3
  cat > /tmp/g.py <<'X'
 import os,re,sys
 root=sys.argv[1]; seen=0
@@ -62,5 +59,14 @@ for d,_,fs in os.walk(root):
                     for h in hits[:n]: print('   >>',t[max(0,h-600):h+800].replace('\n',' '))
 X
  echo "=== code"; python3 /tmp/g.py "$A/Contents/Resources/app" | head -110
+xattr -dr com.apple.quarantine "$A" 2>/dev/null
+ echo "=== run $A"; rm -f /tmp/t/log-*
+ "$A/Contents/MacOS/$(defaults read "$A/Contents/Info" CFBundleExecutable)" --disable-workspace-trust /tmp/proj > /tmp/cursor.out 2>&1 & 
+ sleep 75; cat /tmp/t/log-* 2>/dev/null
+ find ~/Library/Application\ Support/Cursor/logs -iname "*mcp*" 2>/dev/null | while read f; do echo "--- $f"; tail -c 2500 "$f"; done
+ find ~/Library/Application\ Support/Cursor/logs -type f | head -60; tail -c 1500 /tmp/cursor.out
+ ls ~/Library/Logs/DiagnosticReports | head
+ pkill -f "$A" ; sleep 2
+break
 done
 true

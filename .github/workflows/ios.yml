@@ -7,7 +7,7 @@ jobs:
   diag:
     name: Cursor connection diagnosis (temporary)
     runs-on: xcode-27
-    timeout-minutes: 50
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - name: Diagnose
