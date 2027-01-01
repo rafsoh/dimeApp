@@ -130,6 +130,22 @@ final class GoalsTests: XCTestCase {
         XCTAssertNil(progress.monthsLeft)
     }
 
+    /// The reminder picker offers only days a reminder can be kept on. The last day of the month would remove it.
+    func testTheReminderPickerOffersOnlyDaysThatAreKept() {
+        let trip = goal()
+        defer { SavingsReminders.set(nil, for: trip) }
+        let grid = BudgetDayGrid(selection: .constant(15), title: { "\($0)" }, onPick: {})
+        XCTAssertTrue(grid.offersLastDay)
+        XCTAssertFalse(grid.withoutLastDay().offersLastDay)
+
+        for day in [1, 15, 28] {
+            SavingsReminders.set(day, for: trip)
+            XCTAssertEqual(SavingsReminders.day(for: trip), day)
+        }
+        SavingsReminders.set(lastDayOfMonthStartDay, for: trip)
+        XCTAssertNil(SavingsReminders.day(for: trip))
+    }
+
     // MARK: - Debt maths
 
     func testWithoutInterestPaymentsDivideTheDebt() throws {

@@ -1623,6 +1623,14 @@ struct BudgetDayGrid: View {
     @Binding var selection: Int
     let title: (Int) -> String
     let onPick: () -> Void
+    var offersLastDay = true
+
+    /// Only the days 1 to 28, for reminders, which can't be kept on the last day of the month.
+    func withoutLastDay() -> BudgetDayGrid {
+        var grid = self
+        grid.offersLastDay = false
+        return grid
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -1634,7 +1642,9 @@ struct BudgetDayGrid: View {
                 }
             }
 
-            lastDayCell
+            if offersLastDay {
+                lastDayCell
+            }
         }
     }
 
