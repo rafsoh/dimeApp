@@ -339,7 +339,7 @@ struct LogSplitView<Log: View>: View {
             .onChanged {
                 if isTyping, !isClosingKeyboard {
                     isClosingKeyboard = true
-                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    UIApplication.shared.endEditing()
                 }
                 guard !isClosingKeyboard else { return }
                 moves += 1
