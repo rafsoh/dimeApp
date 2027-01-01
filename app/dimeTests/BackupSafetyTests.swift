@@ -14,7 +14,11 @@ final class BackupSafetyTests: XCTestCase {
     private var directory: URL!
     private var saved: [String: Any] = [:]
     private let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")!
-    private let keys = [DataController.lastBulkDeletionKey, DataController.deletedSinceBackupKey, "handledRestoreSuggestion"] // The Mac puts its own prefix before these.
+    private let readCopiesKey = "backups.importedSnapshots"
+    private let copyBackupsKey = "backups.fromPreMigrationCopies"
+    // The Mac puts its own prefix before these.
+    private let keys = [DataController.lastBulkDeletionKey, DataController.deletedSinceBackupKey, "handledRestoreSuggestion",
+                        DataController.deletedSinceCopyKey, "backups.importedSnapshots", "backups.fromPreMigrationCopies"]
 
     override func setUpWithError() throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -52,6 +56,77 @@ final class BackupSafetyTests: XCTestCase {
         manager.checkForMissingData()
         XCTAssertNil(manager.suggestedRestore)
         XCTAssertNil(manager.unrecoverableLoss)
+    }
+
+    // MARK: Pre-migration copies
+
+    private let earlierUpdate = 1_700_000_000
+    private let latestUpdate = 1_701_000_000
+
+    @discardableResult
+    private func addBackup(at seconds: Int, count: Int) throws -> String {
+        let name = "backup-\(seconds)-\(count).json"
+        try Data("{}".utf8).write(to: directory.appendingPathComponent(name))
+        return name
+    }
+
+    private func copyName(at seconds: Int) -> String {
+        "Main-\(seconds).sqlite"
+    }
+
+    /// What the check offers with a newer backup that matches the store, so only the copy check can offer anything.
+    private func offeredCopy() throws -> String? {
+        let count = try XCTUnwrap(DataController.shared.readableTransactionCount())
+        try addBackup(at: latestUpdate + 3_600, count: count)
+        let manager = BackupManager(dataController: .shared, store: BackupStore(directory: directory))
+        manager.checkForMissingData()
+        return manager.suggestedRestore?.backup.url.lastPathComponent
+    }
+
+    private var farMore: Int {
+        (DataController.shared.readableTransactionCount() ?? 0) * 3 + 20
+    }
+
+    func testTheLatestCopyIsOfferedAfterALoss() throws {
+        let copy = try addBackup(at: latestUpdate, count: farMore)
+        defaults.set([copyName(at: earlierUpdate), copyName(at: latestUpdate)], forKey: readCopiesKey)
+        defaults.set([copy], forKey: copyBackupsKey)
+
+        XCTAssertEqual(try offeredCopy(), copy)
+    }
+
+    // A copy with no transactions writes no backup, but making it still reset the count of deletes. The store was
+    // then compared with an earlier update's copy, and what the person had deleted read as missing (DIME-IOS-6A).
+    func testAnEmptyLatestCopyDoesNotBringBackAnEarlierOne() throws {
+        let earlier = try addBackup(at: earlierUpdate, count: farMore)
+        defaults.set([copyName(at: earlierUpdate), copyName(at: latestUpdate)], forKey: readCopiesKey)
+        defaults.set([earlier], forKey: copyBackupsKey)
+        defaults.set(0, forKey: DataController.deletedSinceCopyKey)
+
+        XCTAssertNil(try offeredCopy())
+        XCTAssertTrue(BackupStore(directory: directory).list().contains { $0.url.lastPathComponent == earlier }, "It can still be restored from Settings")
+    }
+
+    // Pruning keeps the fullest backup, so an earlier update's copy can outlive the latest one's.
+    func testAPrunedLatestCopyDoesNotBringBackAnEarlierOne() throws {
+        let count = try XCTUnwrap(DataController.shared.readableTransactionCount())
+        let earlier = try addBackup(at: earlierUpdate, count: farMore)
+        let pruned = "backup-\(latestUpdate)-\(count).json"
+        defaults.set([copyName(at: earlierUpdate), copyName(at: latestUpdate)], forKey: readCopiesKey)
+        defaults.set([earlier, pruned], forKey: copyBackupsKey)
+
+        XCTAssertNil(try offeredCopy())
+    }
+
+    // The newest backup is still compared when the latest copy was empty.
+    func testAnEmptyLatestCopyLeavesTheNewestBackupCheckAlone() throws {
+        let earlier = try addBackup(at: earlierUpdate, count: farMore)
+        defaults.set([copyName(at: earlierUpdate), copyName(at: latestUpdate)], forKey: readCopiesKey)
+        defaults.set([earlier], forKey: copyBackupsKey)
+
+        let manager = BackupManager(dataController: .shared, store: BackupStore(directory: directory))
+        manager.checkForMissingData()
+        XCTAssertEqual(manager.suggestedRestore?.backup.url.lastPathComponent, earlier)
     }
 
     // Restoring waits on this gate, so a first sync that's still running can't have its entries added twice.
