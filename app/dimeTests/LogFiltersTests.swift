@@ -369,6 +369,28 @@ final class LogFiltersTests: XCTestCase {
         XCTAssertTrue(model.filters.isEmpty)
     }
 
+    /// One account picked from Balances shows its balance, which takes no dates.
+    @MainActor
+    func testOpeningFromBalancesSuggestsNoDates() {
+        let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
+        let frame = defaults?.object(forKey: "logInsightsTimeFrame"), type = defaults?.object(forKey: "logInsightsType")
+        defer {
+            defaults?.set(frame, forKey: "logInsightsTimeFrame")
+            defaults?.set(type, forKey: "logInsightsType")
+        }
+        defaults?.set(2, forKey: "logInsightsTimeFrame")
+        defaults?.set(LogInsightsView.balancesType, forKey: "logInsightsType")
+
+        let model = LogFilterModel()
+        model.open()
+        XCTAssertNil(model.filters.dates)
+        model.filters.base.accounts = [MainAccount.key]
+        model.close()
+        var account = LogFilters()
+        account.base.accounts = [MainAccount.key]
+        XCTAssertEqual(model.filters, account)
+    }
+
     func testHeadlinePicturesCategories() throws {
         let food = category("zfood"), coffee = category("zcoffee"), rent = category("zrent")
         try context.save()

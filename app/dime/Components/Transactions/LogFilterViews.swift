@@ -155,7 +155,9 @@ final class LogFilterModel: ObservableObject {
         let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
         // As the total's own menu saves them, from 1. All time, the fifth, is no dates.
         let frames: [Int: ChartTimeFrame] = [1: .day, 2: .week, 3: .month, 4: .year]
-        guard let type = frames[defaults?.object(forKey: "logInsightsTimeFrame") as? Int ?? 2]?.periodType else {
+        // Balances are for no period, and one account's balance only shows with no dates.
+        let showsBalances = defaults?.integer(forKey: "logInsightsType") == LogInsightsView.balancesType
+        guard !showsBalances, let type = frames[defaults?.object(forKey: "logInsightsTimeFrame") as? Int ?? 2]?.periodType else {
             filters.show(nil)
             isDateSuggested = false
             return
