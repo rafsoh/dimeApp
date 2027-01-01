@@ -91,6 +91,12 @@ struct HomeView: View {
 
     /// Whether the + button shows on iPad and the Duo: Settings and its pages have nothing to log, and buttons of
     /// their own at the bottom.
+    /// The unfolded Duo held upright, where the system would put the tabs down the side but the app keeps the
+    /// iPhone's bottom tab bar.
+    private var keepsIPhoneBar: Bool {
+        !usesVerticalBar && horizontalSizeClass == .regular && UIDevice.current.userInterfaceIdiom == .phone
+    }
+
     private var showsLargeAddButton: Bool {
         currentTab != "Settings"
     }
@@ -103,7 +109,7 @@ struct HomeView: View {
     @State private var windowHeight: CGFloat = 0
 
     private var largeScreen: LargeScreenLayout {
-        LargeScreenLayout(windowWidth: windowWidth, windowHeight: windowHeight, isRegularWidth: horizontalSizeClass == .regular, usesVerticalBar: usesVerticalBar)
+        LargeScreenLayout(windowWidth: windowWidth, windowHeight: windowHeight, isRegularWidth: horizontalSizeClass == .regular, isPhone: UIDevice.current.userInterfaceIdiom == .phone, usesVerticalBar: usesVerticalBar)
     }
 
     private func startNewTransaction() {
@@ -147,7 +153,9 @@ struct HomeView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .readsVerticalBar($usesVerticalBar)
             .instantTabSwitching()
-            .hidesSystemTabBar(largeScreen.sidebar != nil)
+            // The unfolded Duo held upright has the app's own bottom tab bar, as on the iPhone, so the system's is kept
+            // out of the way there too.
+            .hidesSystemTabBar(largeScreen.sidebar != nil || keepsIPhoneBar)
     }
 
     private func legacyTab<Content: View>(_ name: String, title: String? = nil, @ViewBuilder content: () -> Content) -> some View {
