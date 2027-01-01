@@ -247,6 +247,35 @@ final class WatchTests: XCTestCase {
     }
 
     @MainActor
+    func testSuggestedCategorySkipsUpcomingTransactions() async throws {
+        let controller = DataController.shared
+        await controller.waitForStoreOpen()
+        let context = controller.container.viewContext
+        var made: [NSManagedObject] = []
+        defer {
+            made.reversed().forEach(context.delete)
+            controller.save()
+        }
+        func log(_ name: String, at date: Date) -> UUID? {
+            let category = dime.Category(context: context)
+            category.id = UUID()
+            category.name = name
+            category.emoji = "🧪"
+            category.income = false
+            made.append(category)
+            made.append(controller.insertTransaction(note: name, category: category, income: false, amount: 5,
+                                                     currencyCode: controller.mainCurrency, date: date))
+            return category.id
+        }
+        let latest = log("Watch coffee", at: Date())
+        _ = log("Watch rent", at: Date().addingTimeInterval(400 * 86400))
+        try context.save()
+
+        guard case .summary(let summary) = controller.watchReply(to: .refresh) else { return XCTFail("Expected a summary") }
+        XCTAssertEqual(summary.suggestedID, latest)
+    }
+
+    @MainActor
     func testIncomeGoesIntoChosenAccount() async throws {
         let controller = DataController.shared
         await controller.waitForStoreOpen()
