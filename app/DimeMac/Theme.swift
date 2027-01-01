@@ -9,7 +9,8 @@
 import AppKit
 import SwiftUI
 
-let dimeDefaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
+// The instance the start of week and month are written through: `MacModel` only hears of changes made through this one.
+let dimeDefaults = PeriodStarts.defaults
 
 /// Every colour, size and corner in the Mac app. Nothing outside this file writes a hex value.
 enum DM {

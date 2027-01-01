@@ -42,7 +42,8 @@ enum PeriodStarts {
         case publish(Choice)
     }
 
-    private static let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
+    /// The Mac hears of changes made through this instance alone, so its views share it.
+    static let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
 
     /// For a value chosen before choices were dated: older than any dated one, and the iPhone's before the Mac's.
     #if os(macOS)
