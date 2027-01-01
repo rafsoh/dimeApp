@@ -2513,6 +2513,18 @@ class DataController: ObservableObject {
         return next
     }
 
+    /// The payment that changes made from Upcoming go to: the next one, added now, so the one already logged stays as
+    /// it is. Nil when there's nothing more to change, as when the repeat was turned off, which only stops it.
+    func upcomingPaymentToChange(after transaction: Transaction, repeats: Bool) -> Transaction? {
+        guard repeats else {
+            stopRecurring(transaction)
+            return nil
+        }
+        let next = splitRecurrence(of: transaction)
+        if next == nil { save() }
+        return next
+    }
+
     /// Deletes one payment of a repeating transaction; the ones after it are still logged.
     /// Returns the next one, which was added to carry on the repeat.
     @discardableResult
