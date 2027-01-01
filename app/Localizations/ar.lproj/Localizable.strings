@@ -1472,8 +1472,10 @@
 "Selection" = "التحديد";
 "Duplicate" = "تكرار نسخة";
 "Delete %lld Transactions" = "حذف العمليات (%lld)";
+"Day" = "يوم";
 "Week" = "أسبوع";
 "Month" = "شهر";
+"Quarter" = "ربع سنة";
 "Year" = "سنة";
 "This week" = "هذا الأسبوع";
 "Last week" = "الأسبوع الماضي";

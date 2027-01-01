@@ -1472,8 +1472,10 @@
 "Selection" = "Pilihan";
 "Duplicate" = "Duplikasi";
 "Delete %lld Transactions" = "Padam %lld Transaksi";
+"Day" = "Hari";
 "Week" = "Minggu";
 "Month" = "Bulan";
+"Quarter" = "Suku tahun";
 "Year" = "Tahun";
 "This week" = "Minggu ini";
 "Last week" = "Minggu lepas";

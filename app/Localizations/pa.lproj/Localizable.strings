@@ -1469,8 +1469,10 @@
 "Selection" = "ਚੋਣ";
 "Duplicate" = "ਡੁਪਲੀਕੇਟ ਬਣਾਓ";
 "Delete %lld Transactions" = "%lld ਲੈਣ-ਦੇਣ ਮਿਟਾਓ";
+"Day" = "ਦਿਨ";
 "Week" = "ਹਫ਼ਤਾ";
 "Month" = "ਮਹੀਨਾ";
+"Quarter" = "ਤਿਮਾਹੀ";
 "Year" = "ਸਾਲ";
 "This week" = "ਇਸ ਹਫ਼ਤੇ";
 "Last week" = "ਪਿਛਲੇ ਹਫ਼ਤੇ";

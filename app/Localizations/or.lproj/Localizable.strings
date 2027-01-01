@@ -1469,8 +1469,10 @@
 "Selection" = "ଚୟନ";
 "Duplicate" = "ନକଲ କରନ୍ତୁ";
 "Delete %lld Transactions" = "%lldଟି କାରବାର ଡିଲିଟ୍ କରନ୍ତୁ";
+"Day" = "ଦିନ";
 "Week" = "ସପ୍ତାହ";
 "Month" = "ମାସ";
+"Quarter" = "ତ୍ରୈମାସିକ";
 "Year" = "ବର୍ଷ";
 "This week" = "ଏହି ସପ୍ତାହ";
 "Last week" = "ଗତ ସପ୍ତାହ";

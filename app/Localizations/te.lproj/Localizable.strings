@@ -1471,8 +1471,10 @@
 "Selection" = "ఎంపిక";
 "Duplicate" = "నకలు చేయి";
 "Delete %lld Transactions" = "%lld లావాదేవీలను తొలగించు";
+"Day" = "రోజు";
 "Week" = "వారం";
 "Month" = "నెల";
+"Quarter" = "త్రైమాసికం";
 "Year" = "సంవత్సరం";
 "This week" = "ఈ వారం";
 "Last week" = "గత వారం";

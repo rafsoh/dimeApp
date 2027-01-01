@@ -1471,8 +1471,10 @@
 "Selection" = "বাছাই";
 "Duplicate" = "প্রতিলিপি করুন";
 "Delete %lld Transactions" = "%lldটি লেনদেন মুছুন";
+"Day" = "দিন";
 "Week" = "সপ্তাহ";
 "Month" = "মাস";
+"Quarter" = "ত্রৈমাসিক";
 "Year" = "বছর";
 "This week" = "এই সপ্তাহ";
 "Last week" = "গত সপ্তাহ";

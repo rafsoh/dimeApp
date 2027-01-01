@@ -1471,8 +1471,10 @@
 "Selection" = "निवड";
 "Duplicate" = "प्रत बनवा";
 "Delete %lld Transactions" = "%lld व्यवहार हटवा";
+"Day" = "दिवस";
 "Week" = "आठवडा";
 "Month" = "महिना";
+"Quarter" = "तिमाही";
 "Year" = "वर्ष";
 "This week" = "हा आठवडा";
 "Last week" = "मागील आठवडा";

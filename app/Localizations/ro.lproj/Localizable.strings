@@ -1472,8 +1472,10 @@
 "Selection" = "Selecție";
 "Duplicate" = "Duplică";
 "Delete %lld Transactions" = "Șterge tranzacțiile (%lld)";
+"Day" = "Zi";
 "Week" = "Săptămână";
 "Month" = "Lună";
+"Quarter" = "Trimestru";
 "Year" = "An";
 "This week" = "Săptămâna aceasta";
 "Last week" = "Săptămâna trecută";

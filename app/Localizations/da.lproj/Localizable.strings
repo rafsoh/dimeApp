@@ -1472,8 +1472,10 @@
 "Selection" = "Valgte";
 "Duplicate" = "Dupliker";
 "Delete %lld Transactions" = "Slet %lld transaktioner";
+"Day" = "Dag";
 "Week" = "Uge";
 "Month" = "Måned";
+"Quarter" = "Kvartal";
 "Year" = "År";
 "This week" = "Denne uge";
 "Last week" = "Sidste uge";

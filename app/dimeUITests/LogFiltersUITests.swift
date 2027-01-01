@@ -107,8 +107,8 @@ final class LogFiltersUITests: XCTestCase {
         button("Filter").tap()
         XCTAssertTrue(button("Food").waitForExistence(timeout: 5))
         button("Time frame").tap()
-        XCTAssertTrue(button("All time").waitForExistence(timeout: 3))
-        button("All time").tap()
+        XCTAssertTrue(button("All Time").waitForExistence(timeout: 3))
+        button("All Time").tap()
         button("Food").tap()
         still("one")
         for name in ["Groceries", "Transport", "Groceries", "Transport", "Groceries"] {
