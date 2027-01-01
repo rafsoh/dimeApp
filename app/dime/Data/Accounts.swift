@@ -644,6 +644,17 @@ extension Transaction {
     /// every transaction since `transferID` has no index, and a list of transfers held the main thread for seconds
     /// (DIME-IOS-88). On the main thread it now looks the leg up in `TransferLegIndex`, built once per change.
     var transferTitle: String? {
+        guard let accounts = shownTransferAccounts else {
+            return nil
+        }
+
+        let from = accounts.from?.name ?? "…"
+        let to = accounts.to?.name ?? "…"
+        return "\(from) → \(to)"
+    }
+
+    /// `transferAccounts` for lists and search, which ask for every row: looked up in `TransferLegIndex`.
+    var shownTransferAccounts: (from: AccountChoice?, to: AccountChoice?)? {
         guard isTransferBetweenAccounts else {
             return nil
         }
@@ -655,11 +666,7 @@ extension Transaction {
             counterpart = transferCounterpart
         }
         let other = counterpart?.accountChoice
-        let accounts: (from: AccountChoice?, to: AccountChoice?) = income ? (other, accountChoice) : (accountChoice, other)
-
-        let from = accounts.from?.name ?? "…"
-        let to = accounts.to?.name ?? "…"
-        return "\(from) → \(to)"
+        return income ? (other, accountChoice) : (accountChoice, other)
     }
 }
 
