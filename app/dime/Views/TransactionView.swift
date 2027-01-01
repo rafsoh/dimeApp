@@ -56,9 +56,12 @@ struct NoteField: UIViewRepresentable {
         }
 
         // Not while a keyboard is composing, such as a Japanese one: that would end it.
-        if field.markedTextRange == nil, field.text != text {
-            field.text = text
-            Self.colourTags(in: field, always: true)
+        if field.markedTextRange == nil {
+            if field.text != text {
+                field.text = text
+                Self.colourTags(in: field, always: true)
+            }
+            context.coordinator.synced = text
         }
 
         if focused != field.isFirstResponder {
@@ -111,9 +114,12 @@ struct NoteField: UIViewRepresentable {
     final class Coordinator: NSObject, UITextFieldDelegate {
         var parent: NoteField
         var fontSize: CGFloat?
+        /// The note the field and `parent.text` last agreed on.
+        var synced: String
 
         init(parent: NoteField) {
             self.parent = parent
+            synced = parent.text
         }
 
         @objc func textChanged(_ field: UITextField) {
@@ -129,6 +135,7 @@ struct NoteField: UIViewRepresentable {
             }
 
             let note = field.text ?? ""
+            synced = note
             if parent.text != note {
                 parent.text = note
             }
@@ -140,7 +147,10 @@ struct NoteField: UIViewRepresentable {
 
         // Text committed from a composing keyboard arrives here at the latest.
         func textFieldDidEndEditing(_ field: UITextField) {
-            textChanged(field)
+            // A suggestion just picked sets the note and closes the keyboard before the field has caught up.
+            if parent.text == synced {
+                textChanged(field)
+            }
             if parent.focused { parent.focused = false }
         }
 

@@ -147,6 +147,31 @@ final class NoteTagsTests: XCTestCase {
         XCTAssertEqual(blueText(in: field), [])
     }
 
+    func testAPickedSuggestionOutlastsTheKeyboardClosing() {
+        var note = ""
+        let coordinator = NoteField.Coordinator(parent: NoteField(
+            text: Binding(get: { note }, set: { note = $0 }), focused: .constant(true), characterLimit: 50
+        ))
+        let field = UITextField()
+        field.text = "Cof"
+        coordinator.textChanged(field)
+
+        note = "Coffee"
+        coordinator.textFieldDidEndEditing(field)
+        XCTAssertEqual(note, "Coffee")
+    }
+
+    func testTextCommittedAsTheKeyboardClosesIsKept() {
+        var note = ""
+        let coordinator = NoteField.Coordinator(parent: NoteField(
+            text: Binding(get: { note }, set: { note = $0 }), focused: .constant(true), characterLimit: 50
+        ))
+        let field = UITextField()
+        field.text = "らーめん"
+        coordinator.textFieldDidEndEditing(field)
+        XCTAssertEqual(note, "らーめん")
+    }
+
     // MARK: Fetching
 
     @discardableResult
