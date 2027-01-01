@@ -44,6 +44,7 @@ enum MacDemo {
         dimeDefaults?.set("USD", forKey: "currency")
         dimeDefaults?.removeObject(forKey: CurrencyPreferences.recentCurrenciesKey)
         dimeDefaults?.set(1, forKey: "firstWeekday")
+        dimeDefaults?.set(1, forKey: "firstDayOfMonth")
         dimeDefaults?.set(true, forKey: "showCents")
         dimeDefaults?.set(true, forKey: IncomeTracking.key)
         dimeDefaults?.set(false, forKey: AutoCategoryQueue.enabledKey)
@@ -69,6 +70,9 @@ enum MacDemo {
             if let zone = TimeZone(identifier: name) { NSTimeZone.default = zone }
             let today = Calendar.current.component(.weekday, from: Date())
             dimeDefaults?.set(today % 7 + 1, forKey: "firstWeekday")
+            // The month starts about three weeks ago, so the Log, Insights and the budgets are full even on the 1st.
+            let start = Calendar.current.date(byAdding: .day, value: -22, to: Date()) ?? Date()
+            dimeDefaults?.set(min(Calendar.current.component(.day, from: start), 28), forKey: "firstDayOfMonth")
         }
     }
 
@@ -109,6 +113,8 @@ enum MacDemo {
         let travel = data.addAccount(named: "Travel", symbol: "airplane")
         travel.currencyCode = "JPY"
         travel.startingBalance = 150_000
+        // What's owed shouldn't be more than what's saved in the store's net worth chart.
+        if isStoreShots { data.addAccount(named: "Savings", symbol: "building.columns").startingBalance = 48_000 }
 
         /// `daysAgo` days before today at the time given, or a little before now for something logged today.
         func date(daysAgo: Int, hour: Int, minute: Int) -> Date {
@@ -199,15 +205,16 @@ enum MacDemo {
             // Distinct creation times keep the budgets in the same order on every page and every launch.
             budget.dateCreated = now.addingTimeInterval(Double(order))
             order += 1
-            let component: Calendar.Component = type == 2 ? .weekOfYear : .month
-            budget.startDate = calendar.dateInterval(of: component, for: now)?.start ?? now
+            budget.startDate = type == 2 ? calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now : monthStart
         }
         // The store shots show budgets mostly on track, not three in the red.
         let roomy = isStoreShots
+        let monthStart = roomy ? getStartOfMonth(startDay: dimeDefaults?.integer(forKey: "firstDayOfMonth") ?? 1)
+            : calendar.dateInterval(of: .month, for: now)?.start ?? now
         let overall = MainBudget(context: context)
         overall.amount = 2500
         overall.type = 3
-        overall.startDate = calendar.dateInterval(of: .month, for: now)?.start ?? now
+        overall.startDate = monthStart
         budget(food, roomy ? 800 : 400, type: 3)
         budget(groceries, roomy ? 550 : 500, type: 3)
         budget(coffee, roomy ? 25 : 15, type: 2)
