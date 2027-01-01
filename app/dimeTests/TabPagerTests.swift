@@ -1,0 +1,168 @@
+//
+//  TabPagerTests.swift
+//  dimeTests
+//
+//  Swiping between the iPhone's tabs: where a swipe lands, and that every way it can be interrupted leaves one page on
+//  screen, the same one the tab bar shows.
+//
+
+@testable import dime
+import XCTest
+
+@MainActor
+final class TabPagerTests: XCTestCase {
+    private var window: UIWindow!
+    private var pager: TabPagerController!
+    private var opened: [String] = []
+    private let width: CGFloat = 400
+
+    override func setUp() async throws {
+        try await super.setUp()
+        try XCTSkipIf(UIAccessibility.isReduceMotionEnabled)
+        let pages = ["Log", "Insights", "Budget", "Settings"].map {
+            TabPagerController.Page(id: $0, title: $0, image: nil, hasAddButton: $0 != "Settings", content: UIViewController())
+        }
+        pager = TabPagerController(pages: pages, selected: "Log")
+        opened = []
+        pager.onSelect = { [weak self] in self?.opened.append($0) }
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        window = try UIWindow(windowScene: XCTUnwrap(scene))
+        window.frame = CGRect(x: 0, y: 0, width: width, height: 800)
+        window.rootViewController = pager
+        window.isHidden = false
+        window.layoutIfNeeded()
+    }
+
+    override func tearDown() async throws {
+        window?.isHidden = true
+        window = nil
+        pager = nil
+        try await super.tearDown()
+    }
+
+    /// A finger dragging by `pages` (1 is to the next tab) and letting go at `speed` points a second.
+    private func swipe(_ pages: CGFloat, speed: CGFloat = 0, letsGo: Bool = true) {
+        pager.handlePan(state: .began, translation: 0, velocity: 0)
+        for step in 1 ... 5 {
+            pager.handlePan(state: .changed, translation: -pages * width * CGFloat(step) / 5, velocity: 0)
+        }
+        if letsGo { pager.handlePan(state: .ended, translation: -pages * width, velocity: -speed) }
+    }
+
+    private func settle() async throws {
+        for _ in 0 ..< 40 where pager.isSwiping { try await Task.sleep(nanoseconds: 50_000_000) }
+        XCTAssertFalse(pager.isSwiping, "The swipe never ended")
+    }
+
+    private func assertShows(_ id: String, _ index: Int, line: UInt = #line) {
+        XCTAssertEqual(pager.selectedPage, id, line: line)
+        XCTAssertEqual(pager.selectedIndex, index, line: line)
+        for (other, controller) in (pager.viewControllers ?? []).enumerated() {
+            XCTAssertEqual(controller.viewIfLoaded?.window != nil, other == index, "Page \(other)", line: line)
+        }
+        let page = pager.viewControllers![index].view!
+        XCTAssertEqual(page.convert(page.bounds, to: window).minX, 0, accuracy: 0.5, line: line)
+    }
+
+    func testALongSwipeOpensTheNextTab() async throws {
+        swipe(0.6)
+        try await settle()
+        assertShows("Insights", 1)
+        XCTAssertEqual(opened, ["Insights"])
+    }
+
+    func testAShortSwipeGoesBack() async throws {
+        swipe(0.2)
+        try await settle()
+        assertShows("Log", 0)
+        XCTAssertEqual(opened, [])
+    }
+
+    func testAFlickOpensTheNextTabAndBack() async throws {
+        swipe(0.1, speed: 900)
+        try await settle()
+        assertShows("Insights", 1)
+        swipe(-0.1, speed: -900)
+        try await settle()
+        assertShows("Log", 0)
+    }
+
+    func testTheFirstAndLastTabsGoNoFurther() async throws {
+        swipe(-0.5, speed: -900)
+        try await settle()
+        assertShows("Log", 0)
+        pager.select("Settings")
+        swipe(0.5, speed: 900)
+        try await settle()
+        assertShows("Settings", 3)
+    }
+
+    func testTwoQuickFlicksGoTwoTabsOn() async throws {
+        swipe(0.1, speed: 900)
+        XCTAssertTrue(pager.isSwiping)
+        swipe(0.1, speed: 900)
+        for _ in 0 ..< 40 where pager.isSwiping { try await Task.sleep(nanoseconds: 50_000_000) }
+        assertShows("Budget", 2)
+        XCTAssertEqual(opened, ["Insights", "Budget"])
+    }
+
+    func testAFingerCanTurnBackPastThePageItLeft() async throws {
+        pager.select("Insights")
+        pager.handlePan(state: .began, translation: 0, velocity: 0)
+        pager.handlePan(state: .changed, translation: -100, velocity: 0)
+        XCTAssertEqual(pager.offset, 1.25, accuracy: 0.01)
+        pager.handlePan(state: .changed, translation: 300, velocity: 0)
+        XCTAssertEqual(pager.offset, 0.25, accuracy: 0.01)
+        pager.handlePan(state: .ended, translation: 300, velocity: 0)
+        try await settle()
+        assertShows("Log", 0)
+    }
+
+    func testTappingATabMidSwipeWins() async throws {
+        swipe(0.5, letsGo: false)
+        pager.select("Settings")
+        assertShows("Settings", 3)
+        pager.handlePan(state: .ended, translation: -200, velocity: -900)
+        try await settle()
+        assertShows("Settings", 3)
+    }
+
+    func testTurningTheScreenMidSwipeKeepsThePage() async throws {
+        swipe(0.5, letsGo: false)
+        window.frame.size = CGSize(width: 800, height: 400)
+        window.layoutIfNeeded()
+        assertShows("Log", 0)
+    }
+
+    func testACancelledTouchGoesBack() async throws {
+        swipe(0.4, letsGo: false)
+        pager.handlePan(state: .cancelled, translation: -0.4 * width, velocity: -900)
+        try await settle()
+        assertShows("Log", 0)
+    }
+
+    func testManySwipesInARow() async throws {
+        for _ in 0 ..< 5 {
+            swipe(0.6)
+            try await settle()
+            assertShows("Insights", 1)
+            swipe(-0.6)
+            try await settle()
+            assertShows("Log", 0)
+        }
+    }
+
+    func testTheSpringNeverRunsPastItsPage() {
+        let spring = PagerSpring(start: 0.4, target: 1, velocity: 50, startTime: 0)
+        for step in 0 ... 120 {
+            XCTAssertLessThanOrEqual(spring.position(at: Double(step) / 120), 1.0001)
+        }
+        XCTAssertLessThan(spring.duration(within: 0.001), 0.5)
+    }
+
+    func testFlickingBackTheOtherWayStays() {
+        XCTAssertEqual(PagerLanding.page(home: 1, from: 1, to: 1.4, velocity: -3, isFlick: true, count: 4), 1)
+        XCTAssertEqual(PagerLanding.page(home: 1, from: 1, to: 1.4, velocity: 3, isFlick: true, count: 4), 2)
+        XCTAssertEqual(PagerLanding.page(home: 3, from: 3, to: 3, velocity: 3, isFlick: true, count: 4), 3)
+    }
+}

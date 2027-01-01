@@ -89,14 +89,8 @@ struct HomeView: View {
 
     @State private var addTransaction = false
 
-    /// Whether the + button shows on iPad and the Duo: Settings and its pages have nothing to log, and buttons of
-    /// their own at the bottom.
-    /// The unfolded Duo held upright, where the system would put the tabs down the side but the app keeps the
-    /// iPhone's bottom tab bar.
-    private var keepsIPhoneBar: Bool {
-        !usesVerticalBar && horizontalSizeClass == .regular && UIDevice.current.userInterfaceIdiom == .phone
-    }
-
+    /// Whether the + button shows on iPad: Settings and its pages have nothing to log, and buttons of their own at the
+    /// bottom.
     private var showsLargeAddButton: Bool {
         currentTab != "Settings"
     }
@@ -123,27 +117,9 @@ struct HomeView: View {
     @State private var receiptCameraSource: CGRect = .zero
     @State private var receiptCameraSourceColor = Color.DarkBackground
 
-    private static let addTab = "Add"
-
-    private var tabSelection: Binding<String> {
-        Binding {
-            currentTab
-        } set: { tab in
-            if tab == Self.addTab {
-                addTransaction = true
-            } else {
-                currentTab = tab
-            }
-        }
-    }
-
-
     // Hiding Native TabBar...
     init(topEdge: CGFloat, bottomEdge: CGFloat) {
         UITabBar.appearance().isHidden = true
-        // The Duo's system side bar shows these tabs: its selected tab is black or white like the app's own bars,
-        // never the system's blue.
-        UITabBar.appearance().tintColor = .label
         self.topEdge = topEdge
         self.bottomEdge = bottomEdge
     }
@@ -151,14 +127,11 @@ struct HomeView: View {
     private func tabContent<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         content()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .readsVerticalBar($usesVerticalBar)
             .instantTabSwitching()
-            // The unfolded Duo held upright has the app's own bottom tab bar, as on the iPhone, so the system's is kept
-            // out of the way there too.
-            .hidesSystemTabBar(largeScreen.sidebar != nil || keepsIPhoneBar)
+            .hidesSystemTabBar(largeScreen.sidebar != nil)
     }
 
-    private func legacyTab<Content: View>(_ name: String, title: String? = nil, @ViewBuilder content: () -> Content) -> some View {
+    private func iPadTab<Content: View>(_ name: String, title: String? = nil, @ViewBuilder content: () -> Content) -> some View {
         tabContent(content)
             .tabItem {
                 Label(LocalizedStringKey(title ?? name), image: name)
@@ -166,20 +139,29 @@ struct HomeView: View {
             .tag(name)
     }
 
-    private var logTab: some View {
-        LogSplitView(paneWidth: largeScreen.detailPaneWidth) {
-            LogView(topEdge: topEdge, launchSearch: $launchSearch)
-                .ignoresSafeArea(.all, edges: .vertical)
+    /// One tab's page. On iPhone it's drawn in the pager's own hosting controllers, so everything that changes comes
+    /// in through `context`.
+    @ViewBuilder
+    private func page(_ tab: String, context: TabPageContext) -> some View {
+        switch tab {
+        case "Log":
+            LogSplitView(paneWidth: context.largeScreen.detailPaneWidth) {
+                LogView(topEdge: context.topEdge, launchSearch: Binding(get: { context.launchSearch }, set: { launchSearch = $0 }))
+                    .ignoresSafeArea(.all, edges: .vertical)
+            }
+            .environment(\.seeInInsights, seeInInsights)
+            .id(context.timeFrameID)
+        case "Insights":
+            LogSplitView(paneWidth: context.largeScreen.detailPaneWidth, showsDetails: false, filters: insightsFilters) {
+                InsightsView()
+            }
+            .id(context.timeFrameID)
+        case "Budget":
+            BudgetView()
+                .id(context.timeFrameID)
+        default:
+            SettingsView()
         }
-        .environment(\.seeInInsights, seeInInsights)
-        .id(timeFrameID)
-    }
-
-    private var insightsTab: some View {
-        LogSplitView(paneWidth: largeScreen.detailPaneWidth, showsDetails: false, filters: insightsFilters) {
-            InsightsView()
-        }
-        .id(timeFrameID)
     }
 
     private func seeInInsights(_ filters: LogFilters, income: Bool) {
@@ -188,34 +170,49 @@ struct HomeView: View {
         currentTab = "Insights"
     }
 
-    private var budgetTab: some View {
-        BudgetView()
-            .id(timeFrameID)
+    @Environment(\.windowSafeAreaBottom) private var windowSafeAreaBottom
+
+    private var pageContext: TabPageContext {
+        TabPageContext(
+            topEdge: topEdge,
+            tabBarTop: usesVerticalBar || largeScreen.sidebar != nil || (tabBarManager.isHidden && !tabBarManager.showsLogFilters) ? nil : tabBarTop,
+            windowSafeAreaBottom: windowSafeAreaBottom,
+            usesVerticalBar: usesVerticalBar,
+            largeScreen: largeScreen,
+            timeFrameID: timeFrameID,
+            launchSearch: launchSearch
+        )
     }
 
+    /// iPhone swipes between its tabs; iPad has a sidebar for them instead.
     @ViewBuilder
     private var tabView: some View {
-        if #available(iOS 27.1, *) {
-            TabView(selection: tabSelection) {
-                Tab("Log", image: "Log", value: "Log") { tabContent { logTab } }
-                Tab("Insights", image: "Insights", value: "Insights") { tabContent { insightsTab } }
-                // Budgets, goals and debts: shown as Plan, but still "Budget" inside, for the saved tab and links.
-                Tab("Plan", image: "Budget", value: "Budget") { tabContent { budgetTab } }
-                Tab("Settings", image: "Settings", value: "Settings") { tabContent { SettingsView() } }
-
-                // The prominent role sets the add button apart from the tabs in the Duo's vertical bar.
-                if usesVerticalBar && showsLargeAddButton {
-                    Tab("Add New Transaction", systemImage: "plus", value: Self.addTab, role: .prominent) {
-                        Color.PrimaryBackground
-                    }
-                }
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            TabPager(
+                tabs: [
+                    .init(id: "Log", title: "Log"),
+                    .init(id: "Insights", title: "Insights"),
+                    // Budgets, goals and debts: shown as Plan, but still "Budget" inside, for the saved tab and links.
+                    .init(id: "Budget", title: "Plan"),
+                    .init(id: "Settings", title: "Settings", hasAddButton: false)
+                ],
+                selection: $currentTab,
+                canSwipe: !tabBarManager.isHidden,
+                context: pageContext,
+                onAdd: startNewTransaction
+            ) { tab, context in
+                page(tab, context: context)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .readsVerticalBar($usesVerticalBar)
             }
+            .ignoresSafeArea()
         } else {
-            TabView(selection: tabSelection) {
-                legacyTab("Log") { logTab }
-                legacyTab("Insights") { insightsTab }
-                legacyTab("Budget", title: "Plan") { budgetTab }
-                legacyTab("Settings") { SettingsView() }
+            let context = pageContext
+            TabView(selection: $currentTab) {
+                iPadTab("Log") { page("Log", context: context) }
+                iPadTab("Insights") { page("Insights", context: context) }
+                iPadTab("Budget", title: "Plan") { page("Budget", context: context) }
+                iPadTab("Settings") { page("Settings", context: context) }
             }
         }
     }
@@ -284,7 +281,7 @@ struct HomeView: View {
                         DeleteTransactionAlert()
                     }
                     .environmentObject(transactionManager)
-                    .environment(\.tabBarTop, usesVerticalBar || largeScreen.sidebar != nil || (tabBarManager.isHidden && !tabBarManager.showsLogFilters) ? nil : tabBarTop)
+                    .environment(\.tabBarTop, pageContext.tabBarTop)
                     .environment(\.usesVerticalBar, usesVerticalBar)
                     .environment(\.largeScreen, largeScreen)
                     .addTransactionSheet(isPresented: $addTransaction)
