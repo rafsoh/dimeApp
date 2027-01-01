@@ -158,6 +158,45 @@ final class RepeatEndTests: XCTestCase {
         try assertDays([daysFromToday(7)], repeating: daysFromToday(7))
     }
 
+    // MARK: - Undoing a delete on the Mac
+
+    func testARepeatThatWaitsForItsNextPaymentHasNotMovedOn() throws {
+        let next = try XCTUnwrap(data.deleteKeepingRecurrence(try makeLoan(on: daysFromToday(0), type: 2)))
+        let carrier = RepeatCarrier(next)
+        XCTAssertFalse(carrier.hasMovedOn(in: context))
+        XCTAssertEqual(carrier.current(in: context), next)
+    }
+
+    func testARepeatThatLoggedALaterPaymentHasMovedOn() throws {
+        // Deleting the one from two days ago adds yesterday's, which then logs today's.
+        let next = try XCTUnwrap(data.deleteKeepingRecurrence(try makeLoan(on: daysFromToday(-2))))
+        let carrier = RepeatCarrier(next)
+        data.updateRecurringTransactions()
+        try assertDays([daysFromToday(-1), daysFromToday(0)], repeating: daysFromToday(0))
+        XCTAssertTrue(carrier.hasMovedOn(in: context))
+    }
+
+    func testTheLastPaymentOfARepeatHasNotMovedOn() throws {
+        let next = try XCTUnwrap(data.deleteKeepingRecurrence(try makeLoan(on: daysFromToday(0), type: 2, end: daysFromToday(8))))
+        XCTAssertEqual(next.recurringType, 0)
+        XCTAssertFalse(RepeatCarrier(next).hasMovedOn(in: context))
+    }
+
+    func testADeletedNextPaymentCountsUntilUndoBringsItBack() throws {
+        let next = try XCTUnwrap(data.deleteKeepingRecurrence(try makeLoan(on: daysFromToday(0), type: 2)))
+        let id = try XCTUnwrap(next.id)
+        let carrier = RepeatCarrier(next)
+        data.deleteTransaction(next)
+        XCTAssertTrue(carrier.hasMovedOn(in: context))
+
+        // Undo makes a new object with the same id.
+        let restored = try makeLoan(on: daysFromToday(7), type: 2)
+        restored.id = id
+        try context.save()
+        XCTAssertEqual(carrier.current(in: context), restored)
+        XCTAssertFalse(carrier.hasMovedOn(in: context))
+    }
+
     func testSkippingTheNextKeepsTheLoggedOne() throws {
         data.skipNextPayment(of: try makeLoan(on: daysFromToday(0), type: 2))
         try assertDays([daysFromToday(0), daysFromToday(14)], repeating: daysFromToday(14))

@@ -164,6 +164,36 @@ extension Transaction {
     }
 }
 
+/// The payment a repeat moved to, for the Mac's Undo, which moves the repeat back to an earlier one.
+struct RepeatCarrier {
+    let payment: Transaction
+    private let id: UUID?
+    /// The last payment of a repeat carries nothing on.
+    private let isRepeating: Bool
+
+    init(_ payment: Transaction) {
+        self.payment = payment
+        id = payment.id
+        isRepeating = payment.recurringType > 0
+    }
+
+    /// It as it is now: deleted and brought back by Undo, it's a new object with the same id.
+    func current(in context: NSManagedObjectContext) -> Transaction? {
+        if !payment.isGone { return payment }
+        guard let id else { return nil }
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        request.predicate = NSPredicate(format: "%K == %@", #keyPath(Transaction.id), id as CVarArg)
+        return (try? context.fetch(request))?.first { !$0.isGone }
+    }
+
+    /// Whether it's gone, or its repeat went on to a later payment or was stopped. An earlier payment that repeats
+    /// again then would log the later ones a second time.
+    func hasMovedOn(in context: NSManagedObjectContext) -> Bool {
+        guard let current = current(in: context) else { return true }
+        return isRepeating && current.recurringType == 0
+    }
+}
+
 /// The dates of a repeat: every so many days, weeks or months.
 enum Recurrence {
     static func date(after date: Date, type: Int, every: Int, monthDay: Int, calendar: Calendar = .current) -> Date? {

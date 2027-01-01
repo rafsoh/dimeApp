@@ -55,6 +55,12 @@ struct ConversionReport: Equatable {
 struct MoneyTotal: Equatable {
     var value = 0.0
     var report = ConversionReport()
+
+    /// What takes this balance to `target`. Nil while an amount in it has no exchange rate: it's left out of the
+    /// balance, so the difference would be wrong once the rate is in.
+    func adjustment(to target: Double) -> Double? {
+        report.isComplete ? target - value : nil
+    }
 }
 
 // Converts to the viewer's main currency when amounts are read. Nothing converted is ever stored, and an

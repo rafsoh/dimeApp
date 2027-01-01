@@ -915,8 +915,25 @@ final class MacModel: ObservableObject {
         let name = actionName ?? String(localized: "Edit “\(title(transaction))”")
         let after = ObjectSnapshot(transaction)
         let added = inserted.map(ObjectSnapshot.init)
+        let carrier = ([transaction] + inserted).first { $0.recurringType > 0 }.map(RepeatCarrier.init)
         undoManager.registerUndo(withTarget: self) { model in
             guard !transaction.isGone else { return }
+            // A later payment repeats by now: what the edit logged stays, and only the other values go back.
+            if before.isRepeating, carrier?.hasMovedOn(in: model.context) == true {
+                let before = before.withoutRepeat()
+                before.apply(to: transaction, in: model.context)
+                model.data.save()
+                model.show(transaction)
+                undoManager.registerUndo(withTarget: model) { model in
+                    guard !transaction.isGone else { return }
+                    after.withoutRepeat().apply(to: transaction, in: model.context)
+                    model.data.save()
+                    model.show(transaction)
+                    model.edited(transaction, before: before, inserted: [], undoManager: undoManager, actionName: name)
+                }
+                undoManager.setActionName(name)
+                return
+            }
             for occurrence in inserted where !occurrence.isGone { model.data.deleteTransaction(occurrence) }
             before.apply(to: transaction, in: model.context)
             model.data.save()
@@ -971,7 +988,7 @@ final class MacModel: ObservableObject {
         }
         // The rows the person picked, so Undo selects them again (not the transfers' hidden other legs).
         let picked = Set(transactions.map(\.objectID))
-        let snapshots = objects.map { (ObjectSnapshot($0), picked.contains($0.objectID)) }
+        let snapshots = objects.map { ($0.objectID, ObjectSnapshot($0)) }
         let name = actionName ?? (transactions.count == 1 ? String(localized: "Delete “\(title(transactions[0]))”") : String(localized: "Delete \(transactions.count) Transactions"))
 
         if let next, !picked.contains(next) {
@@ -984,10 +1001,11 @@ final class MacModel: ObservableObject {
             if selection.keep(only: Array(self.selection.subtracting(picked))) { logSelection = selection }
         }
         // The payments added to carry on the repeats of the deleted ones, which Undo takes away.
-        var added: [Transaction] = []
+        var added: [NSManagedObjectID: RepeatCarrier] = [:]
         for transaction in transactions where !transaction.isGone {
             if keeps, data.canSplitRecurrence(of: transaction) {
-                if let next = data.deleteKeepingRecurrence(transaction) { added.append(next) }
+                let deleted = transaction.objectID
+                if let next = data.deleteKeepingRecurrence(transaction) { added[deleted] = RepeatCarrier(next) }
             } else {
                 data.deleteTransaction(transaction)
             }
@@ -996,10 +1014,14 @@ final class MacModel: ObservableObject {
 
         undoManager?.registerUndo(withTarget: self) { model in
             var shown: [Transaction] = []
-            for payment in added where !payment.isGone { model.data.deleteTransaction(payment) }
-            for (snapshot, wasPicked) in snapshots {
-                let object = snapshot.restore(in: model.context)
-                if wasPicked, let transaction = object as? Transaction { shown.append(transaction) }
+            // One whose repeat has gone on to later payments stays, and the deleted one comes back without the repeat.
+            let movedOn = Set(added.filter { $0.value.hasMovedOn(in: model.context) }.keys)
+            for (deleted, carrier) in added where !movedOn.contains(deleted) {
+                if let payment = carrier.current(in: model.context) { model.data.deleteTransaction(payment) }
+            }
+            for (deleted, snapshot) in snapshots {
+                let object = (movedOn.contains(deleted) ? snapshot.withoutRepeat() : snapshot).restore(in: model.context)
+                if picked.contains(deleted), let transaction = object as? Transaction { shown.append(transaction) }
             }
             model.data.save()
             if let first = shown.first { model.show(first) }
@@ -1205,7 +1227,7 @@ extension MacModel {
 /// devices see the same transaction return.
 struct ObjectSnapshot {
     let entity: NSEntityDescription
-    let values: [String: Any]
+    var values: [String: Any]
     let relations: [String: NSManagedObjectID]
 
     init(_ object: NSManagedObject) {
@@ -1220,6 +1242,17 @@ struct ObjectSnapshot {
             if let target = object.value(forKey: name) as? NSManagedObject { relations[name] = target.objectID }
         }
         self.relations = relations
+    }
+
+    var isRepeating: Bool { (values[#keyPath(Transaction.recurringType)] as? Int16 ?? 0) > 0 }
+
+    /// The same transaction without its repeat, for when a later payment carries that by now.
+    func withoutRepeat() -> ObjectSnapshot {
+        var copy = self
+        copy.values[#keyPath(Transaction.recurringType)] = Int16(0)
+        copy.values[#keyPath(Transaction.recurrenceEnd)] = nil
+        copy.values[#keyPath(Transaction.recurrenceDay)] = Int16(0)
+        return copy
     }
 
     /// Puts these values back on the same object, for Undo of an edit: every attribute, including ones that were
