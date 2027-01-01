@@ -147,4 +147,31 @@ final class TransactionCurrencyTests: XCTestCase {
         }
         XCTAssertFalse(context.hasChanges)
     }
+
+    /// One account's Insights are in its own currency throughout. No rate is known for this one, so anything
+    /// counted in the main currency would come to nothing.
+    @MainActor
+    func testInsightsForOneAccountAreInItsCurrency() throws {
+        let defaults = try XCTUnwrap(defaults)
+        let before = defaults.object(forKey: InsightsAccountFilter.key)
+        defer { defaults.set(before, forKey: InsightsAccountFilter.key) }
+
+        let account = self.account("XTS")
+
+        let month = InsightsPeriod(type: 2, start: InsightsPeriod.start(containing: .now, type: 2, firstDayOfMonth: 1)).shifted(by: -2)
+        for (period, amount) in [(month, 300.0), (month.shifted(by: -1), 200.0)] {
+            let date = period.start.addingTimeInterval(12 * 3600)
+            inserted.append(data.insertTransaction(note: "Test", category: nil, income: false, amount: amount, currencyCode: "XTS", account: account, date: date))
+            inserted.append(data.insertTransaction(note: "Test", category: nil, income: true, amount: amount * 2, currencyCode: "XTS", account: account, date: date))
+        }
+        try context.save()
+        defaults.set(account.key, forKey: InsightsAccountFilter.key)
+
+        let dashboard = InsightsDashboardData(period: month, dataController: data, incomeTracking: true, firstDay: month.shifted(by: -1).start, selection: .account(account))
+        XCTAssertEqual(dashboard.spent, 300, accuracy: 0.001)
+        XCTAssertEqual(dashboard.income, 600, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(dashboard.spentSide.change), 0.5, accuracy: 0.001)
+        XCTAssertEqual(dashboard.spentSide.categories.map(\.amount), [300])
+        XCTAssertEqual(insightsCategoryChange(data, period: month, slice: .uncategorised(income: false), amount: 300), 50)
+    }
 }

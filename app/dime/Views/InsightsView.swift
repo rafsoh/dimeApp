@@ -1252,7 +1252,7 @@ func insightsCategoryChange(_ dataController: DataController, period: InsightsPe
     guard period.comparesWithPrevious else { return nil }
     let previous = period.shifted(by: -1)
     let cutoff = period.previousComparisonEnd()
-    let base = insightsTransactions(dataController, from: previous.start, to: cutoff, income: slice.income, slice: slice).total(using: .current()).value
+    let base = insightsTransactions(dataController, from: previous.start, to: cutoff, income: slice.income, slice: slice).total(using: InsightsAccountFilter.converter()).value
 
     guard base > 0, amount > 0 else { return nil }
 
@@ -1264,7 +1264,7 @@ func insightsAccountChange(_ dataController: DataController, period: InsightsPer
     guard period.comparesWithPrevious else { return nil }
     let previous = period.shifted(by: -1)
     let cutoff = period.previousComparisonEnd()
-    let base = insightsTransactions(dataController, from: previous.start, to: cutoff, income: false, account: account).total(using: .current()).value
+    let base = insightsTransactions(dataController, from: previous.start, to: cutoff, income: false, account: account).total(using: InsightsAccountFilter.converter()).value
 
     guard base > 0, amount > 0 else { return nil }
 
@@ -1446,7 +1446,7 @@ struct InsightsSeries {
 
     static func make(_ dataController: DataController, period: InsightsPeriod, income: Bool, accounts: NSPredicate?) -> InsightsSeries {
         guard period.hasFlexibleBars || !InsightsFilter.current.isEmpty else {
-            let insights = dataController.getInsights(type: period.type, date: period.start, income: income, accounts: accounts)
+            let insights = dataController.getInsights(type: period.type, date: period.start, income: income, accounts: accounts, using: InsightsAccountFilter.converter())
             return InsightsSeries(amount: insights.amount, dates: insights.dates, values: insights.dateDictionary, report: insights.report)
         }
 
@@ -2445,7 +2445,7 @@ struct InsightsDashboardData {
         let stacks = !InsightsFilter.current.base.categories.isEmpty
         // Picked categories are shown each on its own, a picked group's too.
         func categoryTotals(_ items: [Transaction], income: Bool) -> [InsightsCategoryTotal] {
-            stacks ? InsightsCategoryTotal.make(from: items) : InsightsCategoryTotal.make(from: items, groupedIn: dataController.container.viewContext, income: income)
+            stacks ? InsightsCategoryTotal.make(from: items, using: converter) : InsightsCategoryTotal.make(from: items, groupedIn: dataController.container.viewContext, income: income, using: converter)
         }
         self.isNarrowed = isNarrowed
         self.looks = looks
@@ -3983,7 +3983,7 @@ struct InsightsTallyList: View {
     var emptyTitle: LocalizedStringKey = "No transactions"
 
     var totalText: String {
-        let money = items.total(using: .current())
+        let money = items.total(using: InsightsAccountFilter.converter())
         return money.report.marking(sign + formatter.string(money.value))
     }
 
@@ -4806,7 +4806,8 @@ struct InsightsDetailSheet: View {
     @ViewBuilder
     func allCategoriesContent(income: Bool) -> some View {
         let items = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: income)
-        let categories = InsightsCategoryTotal.make(from: items, groupedIn: dataController.container.viewContext, income: income)
+        let converter = InsightsAccountFilter.converter()
+        let categories = InsightsCategoryTotal.make(from: items, groupedIn: dataController.container.viewContext, income: income, using: converter)
 
         if categories.isEmpty {
             EmptyStateView(systemImage: "tray", title: "No transactions")
@@ -4819,7 +4820,7 @@ struct InsightsDetailSheet: View {
                     }
                 }
 
-                ConversionNote(report: items.total(using: .current()).report)
+                ConversionNote(report: items.total(using: converter).report)
 
                 categoryRows(categories)
             }
@@ -4843,7 +4844,7 @@ struct InsightsDetailSheet: View {
     func accountContent(_ account: AccountChoice) -> some View {
         let converter = InsightsAccountFilter.converter()
         let expenses = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: false)
-        let totals = InsightsAccountTotal.make(from: expenses)
+        let totals = InsightsAccountTotal.make(from: expenses, using: converter)
         let summary = totals.first { $0.account == account } ?? InsightsAccountTotal(account: account, amount: 0, share: 0)
         let items = expenses.filter { $0.accountChoice == account }
         let share = Int((summary.share * 100).rounded())
@@ -4875,7 +4876,8 @@ struct InsightsDetailSheet: View {
     @ViewBuilder
     var allAccountsContent: some View {
         let expenses = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: false)
-        let accounts = InsightsAccountTotal.make(from: expenses)
+        let converter = InsightsAccountFilter.converter()
+        let accounts = InsightsAccountTotal.make(from: expenses, using: converter)
 
         if accounts.isEmpty {
             EmptyStateView(systemImage: "tray", title: "No transactions")
@@ -4888,7 +4890,7 @@ struct InsightsDetailSheet: View {
                     }
                 }
 
-                ConversionNote(report: expenses.total(using: .current()).report)
+                ConversionNote(report: expenses.total(using: converter).report)
 
                 VStack(spacing: 0) {
                     ForEach(accounts) { total in
