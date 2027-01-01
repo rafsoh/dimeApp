@@ -339,7 +339,8 @@ def allowed():
     check("puts both back", undo() == {"undone": True} and overview() == before
           and agent.tool("search_transactions", type="transfer")["transactions"][0] == transfer and agent.tool("search_transactions", text="thai")["transactions"][0] == expense, differences(overview(), before))
 
-    repeating = agent.tool("add_transactions", transactions=[{"name": "Agent gym", "amount": 30, "repeats": "week", "repeat_every": 2}])
+    # Dated today in so many words, which must still be the same plan when the person says yes.
+    repeating = agent.tool("add_transactions", transactions=[{"name": "Agent gym", "amount": 30, "date": before["today"], "repeats": "week", "repeat_every": 2}])
     listed = [r for r in agent.tool("get_recurring")["recurring"] if r["name"] == "Agent gym"]
     print(json.dumps(listed), flush=True)
     check("adds one that repeats", isinstance(repeating, dict) and len(listed) == 1, (repeating, listed))
