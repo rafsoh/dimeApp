@@ -100,9 +100,10 @@ struct HomeView: View {
     // iPad and the unfolded Duo.
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var windowWidth: CGFloat = 0
+    @State private var windowHeight: CGFloat = 0
 
     private var largeScreen: LargeScreenLayout {
-        LargeScreenLayout(windowWidth: windowWidth, isRegularWidth: horizontalSizeClass == .regular, usesVerticalBar: usesVerticalBar)
+        LargeScreenLayout(windowWidth: windowWidth, windowHeight: windowHeight, isRegularWidth: horizontalSizeClass == .regular, usesVerticalBar: usesVerticalBar)
     }
 
     private func startNewTransaction() {
@@ -283,9 +284,14 @@ struct HomeView: View {
             .background {
                 GeometryReader { proxy in
                     let width = proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing
+                    let height = proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom
                     Color.clear
-                        .onAppear { windowWidth = width }
+                        .onAppear {
+                            windowWidth = width
+                            windowHeight = height
+                        }
                         .onChange(of: width) { windowWidth = $0 }
+                        .onChange(of: height) { windowHeight = $0 }
                 }
             }
 

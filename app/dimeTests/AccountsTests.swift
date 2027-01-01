@@ -92,13 +92,33 @@ final class AccountsTests: XCTestCase {
 
     // MARK: - Hidden balances
 
+    func testMainAndTheNewestAccountShowUntilSomeoneChooses() {
+        func account(_ name: String, daysAgo: Double, kind: AccountKind = .everyday) -> AccountChoice {
+            let account = makeAccount(name)
+            account.dateCreated = Date.now.addingTimeInterval(-daysAgo * 86_400)
+            account.accountKind = kind
+            return .account(account)
+        }
+        let card = account("Card", daysAgo: 1)
+        let savings = account("Savings", daysAgo: 9)
+        let trip = account("Trip", daysAgo: 0, kind: .goal)
+
+        func shown(_ choices: [AccountChoice], stored: String? = nil) -> [AccountChoice] {
+            HiddenBalances(stored: stored, of: choices).shown(of: choices)
+        }
+        XCTAssertEqual(shown([.main, card, savings, trip]), [.main, card])
+        XCTAssertEqual(shown([.main, trip]), [.main, trip])
+        XCTAssertEqual(shown([.main]), [.main])
+        // Everything was picked, which isn't the same as nothing picked yet.
+        XCTAssertEqual(shown([.main, card, savings, trip], stored: ""), [.main, card, savings, trip])
+    }
+
     func testHidingABalanceOnlyTakesItsLineAway() {
         let savings = AccountChoice.account(makeAccount("Savings"))
         let card = AccountChoice.account(makeAccount("Card"))
         let choices: [AccountChoice] = [.main, savings, card]
 
-        var hidden = HiddenBalances(stored: "")
-        XCTAssertEqual(hidden.shown(of: choices), choices)
+        var hidden = HiddenBalances(stored: "", of: choices)
         XCTAssertEqual(hidden.count(of: choices), 0)
 
         hidden.set(savings, hidden: true)
@@ -106,7 +126,7 @@ final class AccountsTests: XCTestCase {
         XCTAssertEqual(hidden.shown(of: choices), [card])
 
         // As it's read back the next time the app opens.
-        hidden = HiddenBalances(stored: hidden.stored)
+        hidden = HiddenBalances(stored: hidden.stored, of: choices)
         XCTAssertEqual(hidden.shown(of: choices), [card])
         XCTAssertEqual(hidden.count(of: choices), 2)
         // Savings was deleted.
@@ -114,7 +134,6 @@ final class AccountsTests: XCTestCase {
 
         hidden.set(savings, hidden: false)
         hidden.set(.main, hidden: false)
-        XCTAssertEqual(hidden, HiddenBalances(stored: ""))
         XCTAssertEqual(hidden.shown(of: choices), choices)
     }
 
