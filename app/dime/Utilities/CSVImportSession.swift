@@ -27,7 +27,11 @@ struct CSVImportSession {
     var mapping = ColumnMapping()
     var dateFormat = ""
     var dateFormatOptions: [String] = []
-    var parsed = ImportParseResult(rows: [], skipped: [:])
+    var parsed = ImportParseResult(rows: [], skipped: [:]) {
+        didSet { namesAccounts = parsed.rows.contains { !$0.accountKey.isEmpty } }
+    }
+    /// Worked out once for the file: `linksAccounts` is asked for every row.
+    private var namesAccounts = false
     var categories: [Category] = []
     var choices: [ImportCategoryKey: ImportCategoryChoice] = [:]
     var incomeOverrides: [ImportCategoryKey: Bool] = [:]
@@ -122,7 +126,7 @@ struct CSVImportSession {
 
     /// Whether the file names accounts, so each name is linked to one in Dime.
     var linksAccounts: Bool {
-        mapping[.account] != nil && parsed.accountNames.contains { !$0.name.isEmpty }
+        mapping[.account] != nil && namesAccounts
     }
 
     /// Accounts get a step when the file names them, or when there's more than Main to put its rows in.
