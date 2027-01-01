@@ -1470,8 +1470,10 @@
 "Selection" = "所選項目";
 "Duplicate" = "複製";
 "Delete %lld Transactions" = "刪除 %lld 筆交易";
+"Day" = "天";
 "Week" = "週";
 "Month" = "月";
+"Quarter" = "季度";
 "Year" = "年";
 "This week" = "本週";
 "Last week" = "上週";

@@ -1472,8 +1472,10 @@
 "Selection" = "Utvalg";
 "Duplicate" = "Dupliser";
 "Delete %lld Transactions" = "Slett %lld transaksjoner";
+"Day" = "Dag";
 "Week" = "Uke";
 "Month" = "Måned";
+"Quarter" = "Kvartal";
 "Year" = "År";
 "This week" = "Denne uken";
 "Last week" = "Forrige uke";

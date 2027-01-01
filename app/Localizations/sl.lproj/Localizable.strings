@@ -1471,8 +1471,10 @@
 "Selection" = "Izbor";
 "Duplicate" = "Podvoji";
 "Delete %lld Transactions" = "Izbriši transakcije (%lld)";
+"Day" = "Dan";
 "Week" = "Teden";
 "Month" = "Mesec";
+"Quarter" = "Četrtletje";
 "Year" = "Leto";
 "This week" = "Ta teden";
 "Last week" = "Prejšnji teden";

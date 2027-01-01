@@ -1471,8 +1471,10 @@
 "Selection" = "चयन";
 "Duplicate" = "डुप्लिकेट बनाएँ";
 "Delete %lld Transactions" = "%lld लेनदेन हटाएँ";
+"Day" = "दिन";
 "Week" = "हफ़्ता";
 "Month" = "महीना";
+"Quarter" = "तिमाही";
 "Year" = "साल";
 "This week" = "इस हफ़्ते";
 "Last week" = "पिछले हफ़्ते";

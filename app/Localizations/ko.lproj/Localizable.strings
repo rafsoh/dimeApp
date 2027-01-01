@@ -1470,8 +1470,10 @@
 "Selection" = "선택 항목";
 "Duplicate" = "복제";
 "Delete %lld Transactions" = "거래 %lld개 삭제";
+"Day" = "일";
 "Week" = "주";
 "Month" = "월";
+"Quarter" = "분기";
 "Year" = "연";
 "This week" = "이번 주";
 "Last week" = "지난주";

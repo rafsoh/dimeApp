@@ -1472,8 +1472,10 @@
 "Selection" = "Odabir";
 "Duplicate" = "Dupliciraj";
 "Delete %lld Transactions" = "Izbriši transakcije (%lld)";
+"Day" = "Dan";
 "Week" = "Tjedan";
 "Month" = "Mjesec";
+"Quarter" = "Tromjesečje";
 "Year" = "Godina";
 "This week" = "Ovaj tjedan";
 "Last week" = "Prošli tjedan";

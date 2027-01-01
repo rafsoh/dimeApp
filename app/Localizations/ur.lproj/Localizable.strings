@@ -1469,8 +1469,10 @@
 "Selection" = "انتخاب";
 "Duplicate" = "نقل بنائیں";
 "Delete %lld Transactions" = "%lld لین دین حذف کریں";
+"Day" = "دن";
 "Week" = "ہفتہ";
 "Month" = "مہینہ";
+"Quarter" = "سہ ماہی";
 "Year" = "سال";
 "This week" = "اس ہفتے";
 "Last week" = "پچھلے ہفتے";

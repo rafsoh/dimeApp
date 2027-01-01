@@ -500,6 +500,9 @@ struct NumberView: AnimatableModifier {
     var showsPlusSign = true
     /// The amount's currency, or nil for the main currency.
     var currencyCode: String?
+    /// How much of its full size it's drawn at, for a number that counts to its next value. Fitting each step on the way
+    /// by itself changes its height with every digit, and moves what's below it. Nil to just fit.
+    var scale: CGFloat?
 
     @AppStorage("showCents", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) var showCents: Bool = true
 
@@ -513,7 +516,9 @@ struct NumberView: AnimatableModifier {
         return positive ? (showsPlusSign ? "+" : "") : "-"
     }
 
-    var fontSize: CGFloat {
+    var fontSize: CGFloat { Self.fontSize(dynamicTypeSize) }
+
+    static func fontSize(_ dynamicTypeSize: DynamicTypeSize) -> CGFloat {
         switch dynamicTypeSize {
         case .xSmall:
             return 60
@@ -533,12 +538,38 @@ struct NumberView: AnimatableModifier {
             return 65
         }
     }
-    var animatableData: Double {
-        get { number }
-        set { number = newValue }
+    var animatableData: AnimatablePair<Double, CGFloat> {
+        get { AnimatablePair(number, scale ?? 1) }
+        set {
+            number = newValue.first
+            if scale != nil { scale = newValue.second }
+        }
     }
 
-    func body(content _: Content) -> some View {
+    /// The `scale` at which a number fits in `width`. Every digit counts as the widest one, which is how they're drawn.
+    static func scale(toFit text: String, in width: CGFloat, fontSize: CGFloat) -> CGFloat {
+        guard width > 0 else { return 1 }
+        let attributes: [NSAttributedString.Key: Any] = [.font: UIFont.rounded(ofSize: fontSize, weight: .regular)]
+        func measure(_ text: String) -> CGFloat { (text as NSString).size(withAttributes: attributes).width }
+        let digits = text.filter(\.isNumber)
+        let widest = Set(digits).union("0123456789").map { measure(String($0)) }.max() ?? 0
+        let needed = measure(text.filter { !$0.isNumber }) + widest * CGFloat(digits.count)
+        return needed > width ? max(0.5, width / needed) : 1
+    }
+
+    @ViewBuilder func body(content _: Content) -> some View {
+        if let scale {
+            label(font: .app(size: fontSize * scale, weight: .regular).monospacedDigit())
+                // On the way, a number can be a little wider than where it's going.
+                .padding(.horizontal, -16)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(height: UIFont.rounded(ofSize: fontSize, weight: .regular).lineHeight * scale)
+        } else {
+            label(font: .app(size: fontSize, weight: .regular))
+        }
+    }
+
+    private func label(font: Font) -> some View {
         HStack(alignment: .lastTextBaseline, spacing: 2) {
             Group {
                 Text(verbatim: sign + layout.prefix)
@@ -550,11 +581,10 @@ struct NumberView: AnimatableModifier {
                 Text(verbatim: layout.suffix)
                     .foregroundColor(Color.SubtitleText)
             }
-            .font(.app(size: fontSize, weight: .regular))
+            .font(font)
         }
         .minimumScaleFactor(0.5)
         .lineLimit(1)
-
     }
 }
 
