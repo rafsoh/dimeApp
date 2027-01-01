@@ -13,9 +13,9 @@ struct LogPage: View {
     @EnvironmentObject private var model: MacModel
     @FocusState private var searchFocused: Bool
     @FocusState private var listFocused: Bool
-    @AppStorage(ReceiptScanner.enabledKey, store: dimeDefaults) private var scansReceipts = false
-    @AppStorage("showUpcomingTransactions", store: dimeDefaults) private var showsUpcoming = true
-    @AppStorage("showUpcomingTransactionsWhenUpcoming", store: dimeDefaults) private var limitsUpcoming = false
+    @AppStorage(.scansReceipts) private var scansReceipts: Bool
+    @AppStorage(.showsUpcoming) private var showsUpcoming: Bool
+    @AppStorage(.limitsUpcoming) private var limitsUpcoming: Bool
 
     private struct Search: Equatable {
         let text: String
