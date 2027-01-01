@@ -232,6 +232,9 @@ enum LogFilterGap {
     /// How much of the filters below the Log is kept under the bottom of the screen, to come into view when they're
     /// pulled past their height.
     static let overhang: CGFloat = 100
+    /// The filters' height above the keyboard: their header and the amount, with room for it to settle lower once
+    /// there's a filter to clear, as it does beside the Duo's side bar.
+    static let typingHeight: CGFloat = 148
     /// Black, or a dark grey where the panels are black themselves.
     static let color = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.17, alpha: 1) : .black })
 }
@@ -408,8 +411,7 @@ struct LogFilterPanel: View {
                     amounts { showAmounts(scroller) }
                         .id(Self.amountsID)
                 }
-                // Enough for the amounts, which come last, to be scrolled right up to the header while they're typed.
-                .padding(.bottom, 40 + overhang)
+                .padding(.bottom, 16 + overhang)
             }
         }
         .scrollDismissesKeyboardInteractively()

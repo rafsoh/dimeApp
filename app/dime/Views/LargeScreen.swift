@@ -325,7 +325,7 @@ struct LogSplitView<Log: View>: View {
 
     private var filtersHeight: CGFloat {
         // Just the amount being typed, so the log's total stays in view above the keyboard.
-        if isTyping { return 136 }
+        if isTyping { return LogFilterGap.typingHeight }
         let resting = isTall ? tallHeight : shortHeight
         let wanted = resting + drag
         // Past the top it gives a little, and no more.
@@ -435,7 +435,7 @@ struct LogSplitView<Log: View>: View {
     /// moves with that edge is moved by it alone, so nothing can run ahead of it or trail behind. None of it is laid
     /// out again on the way, which with a long log takes longer than a frame.
     private func panels(raise: CGFloat) -> some View {
-        let panelHeight = isTyping ? 136 : (isTall || isLoose ? tallHeight : shortHeight)
+        let panelHeight = isTyping ? LogFilterGap.typingHeight : (isTall || isLoose ? tallHeight : shortHeight)
         let cover = (isTall ? tallHeight : shortHeight) + LogFilterGap.size + bottomInset
 
         return ZStack(alignment: .bottom) {
