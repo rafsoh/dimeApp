@@ -328,10 +328,17 @@ extension RecurringPayment {
         let calendar = Calendar.current
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: .now), to: calendar.startOfDay(for: date)).day ?? 0
         guard (0 ... 30).contains(days) else { return CachedFormatter.date(template: "dMMM").string(from: date) }
-        let formatter = RelativeDateTimeFormatter()
-        formatter.dateTimeStyle = .named
-        formatter.formattingContext = .beginningOfSentence
-        return formatter.localizedString(from: DateComponents(day: days))
+        return Self.due(inDays: days)
+    }
+
+    /// "Today", "In 3 days". Kept once worked out, since every row asks on each redraw.
+    static func due(inDays days: Int) -> String {
+        CachedFormatter.value(for: "due.inDays.\(days)") {
+            let formatter = RelativeDateTimeFormatter()
+            formatter.dateTimeStyle = .named
+            formatter.formattingContext = .beginningOfSentence
+            return formatter.localizedString(from: DateComponents(day: days))
+        }
     }
 
     /// "Today", "Tomorrow", then "Dec 12", for the end of a line.
