@@ -163,11 +163,14 @@ extension MacModel {
         request.predicate = NSPredicate(format: "%K > 0 OR %K > %@", #keyPath(Transaction.recurringType), #keyPath(Transaction.date), now as NSDate)
         let end = days.flatMap { calendar.date(byAdding: .day, value: $0, to: calendar.startOfDay(for: now)) } ?? .distantFuture
         let matches = matcher(logFilters)
+        func date(_ transaction: Transaction) -> Date {
+            transaction.wrappedDate > now ? transaction.wrappedDate : transaction.nextTransactionDate
+        }
+        // Filtered first: with only the receiving account shown, a transfer's incoming side is the one to keep.
         return ((try? context.fetch(request)) ?? [])
-            .filter { !$0.isDeleted }
+            .filter { !$0.isDeleted && matches($0, date($0)) }
             .oneLegPerTransfer()
-            .map { UpcomingTransaction(transaction: $0, date: $0.wrappedDate > now ? $0.wrappedDate : $0.nextTransactionDate) }
-            .filter { matches($0.transaction, $0.date) }
+            .map { UpcomingTransaction(transaction: $0, date: date($0)) }
             .filter { $0.date > now && $0.date < end }
             .sorted { $0.date < $1.date }
     }
