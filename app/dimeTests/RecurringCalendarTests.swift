@@ -227,4 +227,38 @@ final class RecurringCalendarTests: XCTestCase {
         XCTAssertEqual(result.payments.map(\.isPaid), [true, true, false, false])
         XCTAssertEqual(result.upcoming.map(\.date), [try shifted(4)])
     }
+
+    func testEveryAccountIgnoresTheAccountInsightsIsNarrowedTo() throws {
+        let data = DataController.shared
+        let context = data.container.viewContext
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
+        let before = defaults.object(forKey: InsightsAccountFilter.key)
+        let note = "Widget \(UUID().uuidString)"
+        let today = Calendar.current.startOfDay(for: .now)
+        func shifted(_ days: Int) throws -> Date { try XCTUnwrap(Calendar.current.date(byAdding: .day, value: days, to: today)) }
+
+        let account = Account(context: context)
+        account.id = UUID()
+        account.name = note
+        let charge = data.insertTransaction(note: note, category: nil, income: false, amount: 5, currencyCode: nil, account: account, date: try shifted(-3))
+        charge.onceRecurring = true
+        charge.recurringType = 2
+        charge.recurringCoefficient = 1
+        try context.save()
+        defaults.set(MainAccount.key, forKey: InsightsAccountFilter.key)
+        defer {
+            defaults.set(before, forKey: InsightsAccountFilter.key)
+            context.delete(charge)
+            context.delete(account)
+            try? context.save()
+        }
+
+        let interval = DateInterval(start: try shifted(-5), end: try shifted(6))
+        let narrowed = RecurringCalendar.make(data, kind: .custom, interval: interval) { $0.wrappedNote == note }
+        XCTAssertTrue(narrowed.payments.isEmpty)
+
+        let all = RecurringCalendar.make(data, kind: .custom, interval: interval, everyAccount: true) { $0.wrappedNote == note }
+        XCTAssertEqual(all.payments.map(\.isPaid), [true, false])
+        XCTAssertEqual(all.upcoming.map(\.date), [try shifted(4)])
+    }
 }

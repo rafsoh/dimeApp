@@ -124,13 +124,14 @@ struct InsightsRecurringCharge: Identifiable {
     }
 
     // Sync can leave duplicate copies of a recurring transaction under the same id, so only the first counts.
-    static func make(_ dataController: DataController) -> [InsightsRecurringCharge] {
+    // `everyAccount` leaves out the account Insights is narrowed to, for the widget.
+    static func make(_ dataController: DataController, everyAccount: Bool = false) -> [InsightsRecurringCharge] {
         let now = Date.now
         var seen = Set<UUID>()
 
         let request = dataController.fetchRequestForRecurringTransactions()
 
-        if let accounts = InsightsAccountFilter.predicate(in: dataController) {
+        if !everyAccount, let accounts = InsightsAccountFilter.predicate(in: dataController) {
             request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [request.predicate, accounts].compactMap { $0 })
         }
 
