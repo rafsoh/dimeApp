@@ -1,42 +1,66 @@
-set -x
-APP=$(find build/Build/Products -maxdepth 2 -name Dime.app | head -1); APP=$(realpath "$APP")
-cat > /tmp/e.plist <<X
-<?xml version="1.0"?><plist version="1.0"><dict><key>com.apple.security.app-sandbox</key><true/><key>com.apple.security.application-groups</key><array><string>group.com.rafaelsoh.dime</string></array><key>com.apple.security.network.client</key><true/><key>com.apple.security.files.user-selected.read-write</key><true/></dict></plist>
+brew info --cask cursor --json=v2 2>/dev/null | python3 -c 'import json,sys; c=json.load(sys.stdin)["casks"][0]; print({k:c.get(k) for k in ("token","old_tokens","name","version","url","homepage","artifacts","caveats")})'
+brew install --cask cursor 2>&1 | tail -25
+curl -fsSL -A 'Mozilla/5.0' -o /tmp/Cursor.dmg https://api2.cursor.sh/updates/download/golden/darwin-arm64/cursor/latest; ls -la /tmp/Cursor.dmg
+hdiutil attach -nobrowse -quiet -mountpoint /tmp/cm /tmp/Cursor.dmg && ls /tmp/cm && cp -R /tmp/cm/*.app /Applications/
+ls -dt /Applications/*.app | head -5
+for A in /Applications/Cursor.app /Applications/*rok*.app; do [ -d "$A" ] && echo "$A $(defaults read "$A/Contents/Info" CFBundleIdentifier) $(defaults read "$A/Contents/Info" CFBundleShortVersionString)" && plutil -extract CFBundleURLTypes json -o - "$A/Contents/Info.plist"; echo; done
+mkdir -p /tmp/t ~/.cursor /tmp/proj "$HOME/Library/Group Containers/group.test"
+cat > /tmp/t/server.py <<'X'
+#!/usr/bin/python3
+import sys,os,json,ctypes,subprocess,socket
+log=open('/tmp/t/log-%d.txt'%os.getpid(),'w')
+def w(*a): print(*a,file=log,flush=True)
+lib=ctypes.CDLL(None); w('sandboxed',lib.sandbox_check(os.getpid(),None,0)); w('args',sys.argv)
+pid=os.getppid()
+for _ in range(4):
+    o=subprocess.run(['ps','-o','ppid=,command=','-p',str(pid)],capture_output=True,text=True).stdout.strip(); w('parent',o[:6000]); 
+    try: pid=int(o.split()[0])
+    except Exception: break
+w('env',sorted(os.environ))
+def t(n,f):
+    try: w(n,'ok',f())
+    except Exception as e: w(n,'NO',e)
+t('write group container',lambda: open(os.path.expanduser('~/Library/Group Containers/group.test/x'),'w').write('x'))
+t('write tmp',lambda: open('/tmp/t/y','w').write('x'))
+def tcp():
+    s=socket.create_connection(('127.0.0.1',8899),2); return 1
+t('tcp localhost',tcp)
+t('open',lambda: subprocess.run(['open','-g','-a','TextEdit'],capture_output=True,text=True))
+t('sandboxed tool',lambda: subprocess.run(['/tmp/t/S.app/Contents/MacOS/S'],capture_output=True,text=True))
+for l in sys.stdin:
+    w('in',l.strip()[:400]); m=json.loads(l)
+    if 'id' in m:
+        r={'protocolVersion':m.get('params',{}).get('protocolVersion','2025-06-18'),'capabilities':{'tools':{}},'serverInfo':{'name':'x','version':'1'}} if m['method']=='initialize' else {'tools':[]}
+        print(json.dumps({'jsonrpc':'2.0','id':m['id'],'result':r}),flush=True)
+w('eof')
 X
-codesign --force --timestamp=none -s - --deep "$APP"; codesign --force --timestamp=none -s - --entitlements /tmp/e.plist "$APP"
-sudo cp -R "$APP" /Applications/Dime.app; B=/Applications/Dime.app/Contents/MacOS/Dime
-crash() { sleep 4; for f in ~/Library/Logs/DiagnosticReports/Dime*.ips; do [ -f "$f" ] && grep -hE '"(exception|termination|asi|parentProc)"' "$f"; done; rm -f ~/Library/Logs/DiagnosticReports/Dime*; }
-echo "=== direct"; echo '{"jsonrpc":"2.0","id":1,"method":"ping"}' | $B --mcp; echo "exit $?"; crash
-echo "=== no argument"; ( $B < /dev/null & p=$!; sleep 5; kill -0 $p && echo "still running"; kill $p; wait $p; echo "exit $?" ); crash
-echo "=== seatbelt"; echo '{"jsonrpc":"2.0","id":1,"method":"ping"}' | sandbox-exec -p '(version 1)(allow default)' $B --mcp; echo "exit $?"; crash
-echo "=== node, as an MCP client"
-cat > /tmp/c.js <<'X'
-const {spawn}=require('child_process');const p=spawn(process.argv[2],['--mcp'],{stdio:['pipe','pipe','pipe']});
-p.stdout.on('data',d=>console.log('out',String(d).slice(0,400)));p.stderr.on('data',d=>console.log('err',String(d)));p.on('exit',(c,s)=>console.log('exit',c,s));
-const s=m=>p.stdin.write(JSON.stringify({jsonrpc:'2.0',...m})+'\n');
-s({id:0,method:'server/discover',params:{}});s({id:1,method:'initialize',params:{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'x',version:'1'}}});s({method:'notifications/initialized'});s({id:2,method:'tools/list'});
-setTimeout(()=>{console.log('alive',p.exitCode===null);p.stdin.end()},4000);
-X
-node /tmp/c.js $B; crash
-echo "=== cursor"; brew install --cask cursor 2>&1 | tail -3
-C=/Applications/Cursor.app; defaults read $C/Contents/Info CFBundleShortVersionString
-mkdir -p ~/.cursor; echo '{"mcpServers":{"dime":{"command":"'$B'","args":["--mcp"],"env":{"DIME_KEY":"dime_test"}}}}' > ~/.cursor/mcp.json
-mkdir -p /tmp/proj; open -a Cursor /tmp/proj; for i in 1 2 3 4 5 6 7 8; do sleep 10; pgrep -fl "Dime --mcp"; done
-find ~/Library/Application\ Support/Cursor/logs -iname "*mcp*" | while read f; do echo "--- $f"; tail -c 3000 "$f"; done; crash
-screencapture -x /tmp/diag.png || true
-echo "=== how Cursor starts servers"
-cat > /tmp/g.py <<'X'
-import os,re
-root='/Applications/Cursor.app/Contents/Resources/app'
+chmod +x /tmp/t/server.py
+(cd /tmp/t && /usr/bin/python3 -m http.server 8899 --bind 127.0.0.1 >/dev/null 2>&1 &)
+# small sandboxed programs, plain and inheriting
+mkdir -p /tmp/t/S.app/Contents/MacOS; echo 'int puts(const char*);int main(){puts("hello");return 0;}' > /tmp/t/s.c; clang -o /tmp/t/S.app/Contents/MacOS/S /tmp/t/s.c; cp /tmp/t/S.app/Contents/MacOS/S /tmp/t/inherit
+plutil -create xml1 /tmp/t/S.app/Contents/Info.plist; for kv in CFBundleIdentifier=com.test.s CFBundleExecutable=S CFBundlePackageType=APPL; do plutil -insert ${kv%=*} -string ${kv#*=} /tmp/t/S.app/Contents/Info.plist; done
+P='<?xml version="1.0"?><plist version="1.0"><dict><key>com.apple.security.app-sandbox</key><true/>'
+echo "$P</dict></plist>" > /tmp/t/a.plist; echo "$P<key>com.apple.security.inherit</key><true/></dict></plist>" > /tmp/t/i.plist
+codesign -f -s - --entitlements /tmp/t/a.plist /tmp/t/S.app; codesign -f -s - -i com.test.inherit --entitlements /tmp/t/i.plist /tmp/t/inherit
+for x in /tmp/t/S.app/Contents/MacOS/S /tmp/t/inherit; do echo "== $x"; $x; echo "alone $?"; sandbox-exec -p '(version 1)(allow default)' $x; echo "in seatbelt $?"; done
+echo '{"mcpServers":{"dime":{"command":"/tmp/t/server.py","args":["--mcp"],"env":{"DIME_KEY":"dime_test"}},"real":{"command":"/tmp/t/S.app/Contents/MacOS/S","args":["--mcp"]}}}' > ~/.cursor/mcp.json
+for A in /Applications/Cursor.app /Applications/*rok*.app; do [ -d "$A" ] || continue
+ echo "=== run $A"; rm -f /tmp/t/log-*; open -a "$A" /tmp/proj; sleep 60; cat /tmp/t/log-* 2>/dev/null
+ find ~/Library/Application\ Support -ipath "*logs*" -iname "*mcp*" -mmin -3 | while read f; do echo "--- $f"; tail -c 2500 "$f"; done
+ osascript -e "quit app \"$A\"" ; sleep 3
+ cat > /tmp/g.py <<'X'
+import os,re,sys
+root=sys.argv[1]; seen=0
 for d,_,fs in os.walk(root):
     for f in fs:
         if f.endswith(('.js','.mjs','.cjs')):
             p=os.path.join(d,f); t=open(p,errors='ignore').read()
-            for w in ('StdioClientTransport','Connecting: ','sandbox-exec','server/discover'):
+            for w,n in (('Connecting: ',4),('sandbox-exec',4),('mcpSandbox',5),('sandboxMcp',5),('mcp_sandbox',5),('StdioClientTransport',2)):
                 hits=[m.start() for m in re.finditer(re.escape(w),t)]
                 if hits:
                     print('##',p[len(root):],w,len(hits))
-                    for h in hits[:3]: print('   >>',t[max(0,h-500):h+900].replace('\n',' '))
+                    for h in hits[:n]: print('   >>',t[max(0,h-600):h+800].replace('\n',' '))
 X
-python3 /tmp/g.py | cut -c1-1600 | head -150
+ echo "=== code"; python3 /tmp/g.py "$A/Contents/Resources/app" | head -110
+done
 true

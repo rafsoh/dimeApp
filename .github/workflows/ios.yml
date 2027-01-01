@@ -10,14 +10,5 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
-      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)/Contents/Developer"
-      - uses: actions/cache@v4
-        with:
-          path: .spm
-          key: spm-${{ runner.os }}-${{ hashFiles('app/dime.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
-          restore-keys: spm-${{ runner.os }}-
-      - name: Build Release
-        run: |
-          xcodebuild build -project app/dime.xcodeproj -scheme DimeMac -configuration Release -destination 'platform=macOS' -derivedDataPath build -clonedSourcePackagesDirPath .spm CODE_SIGNING_ALLOWED=NO > b.log 2>&1 || { grep error: b.log; tail -40 b.log; exit 1; }
       - name: Diagnose
         run: bash .github/scripts/diag.sh 2>&1
