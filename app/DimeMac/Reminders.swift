@@ -41,7 +41,11 @@ final class MacReminders: ObservableObject {
             }
         }
         refreshPermission()
-        NotificationScheduler.shared.reschedule()
+        // The store opens in the background. Read before then it's empty, and every reminder would be cleared.
+        let scheduler = NotificationScheduler.shared
+        DataController.shared.whenStoreOpened {
+            if DataController.shared.isStoreLoaded { scheduler.reschedule() }
+        }
     }
 
     func setDaily(_ on: Bool) { set(daily: on, charges: charges) }
