@@ -73,6 +73,23 @@ final class WatchTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(WatchReply.self, from: oversized), .tooLarge)
     }
 
+    func testEntriesAreCheckedAgainstTheirAccountsCurrency() {
+        func summary(_ main: String = "USD", card: String? = "EUR", digits: Int? = 2) -> WatchSummary {
+            WatchSummary(currency: main, digits: 2, recent: [], categories: [], incomeCategories: [],
+                         accounts: [.init(id: "main", name: "Main", symbol: "wallet.bifold"),
+                                    .init(id: "card", name: "Card", symbol: "creditcard", currency: card, digits: digits)],
+                         suggestedID: nil, suggestedIncomeID: nil, suggestedAccount: "main")
+        }
+        let entry = WatchEntry(id: UUID(), kind: .expense, amount: amount("12"), currency: "EUR",
+                               categoryID: nil, account: "card", toAccount: nil)
+        XCTAssertTrue(summary().keepsCurrency(of: entry))
+        XCTAssertFalse(summary(card: nil, digits: nil).keepsCurrency(of: entry))
+
+        XCTAssertTrue(summary().keepsCurrency(of: "card", since: summary()))
+        XCTAssertFalse(summary(card: "JPY", digits: 0).keepsCurrency(of: "card", since: summary()))
+        XCTAssertFalse(summary("GBP").keepsCurrency(of: "main", since: summary()))
+    }
+
     func testGlanceRoundTripAndPeriodsThatEnd() throws {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let midnight = now.addingTimeInterval(3600)

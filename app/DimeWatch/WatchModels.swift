@@ -145,6 +145,19 @@ struct WatchSummary: Codable, Equatable {
         return own.digits ?? digits
     }
 
+    /// Whether an entry saved from its account is still in that account's currency.
+    func keepsCurrency(of entry: WatchEntry) -> Bool {
+        entry.currency == currency(of: entry.account)
+    }
+
+    /// Whether an amount typed for `account` under `previous` means the same here.
+    func keepsCurrency(of account: String, since previous: WatchSummary) -> Bool {
+        guard previous.currency == currency, previous.digits == digits else { return false }
+        // An account that's gone is reported as that.
+        guard accounts.contains(where: { $0.id == account }) else { return true }
+        return previous.currency(of: account) == currency(of: account) && previous.digits(of: account) == digits(of: account)
+    }
+
     func containsSelection(kind: WatchKind, account: String, destination: String?, category: UUID?) -> Bool {
         guard accounts.contains(where: { $0.id == account }) else { return false }
         if kind == .transfer {
