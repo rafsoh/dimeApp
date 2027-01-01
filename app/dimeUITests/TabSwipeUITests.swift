@@ -117,4 +117,12 @@ final class TabSwipeUITests: XCTestCase {
         add.tap()
         XCTAssertTrue(app.buttons["0"].firstMatch.waitForExistence(timeout: 10), "A new transaction didn't open")
     }
+
+    /// Not a check, as a simulator's frame rate says little: prints how each swipe went (see TabFrameMeter).
+    func testHowSmoothlySwipesGo() {
+        launch("-measureTabs")
+        let results = app.staticTexts["tabFrames"]
+        XCTAssertTrue(results.waitForExistence(timeout: 90), "The swipes weren't measured")
+        for line in results.label.split(separator: "\n") { print("UITEST frames \(line)") }
+    }
 }

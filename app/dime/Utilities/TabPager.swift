@@ -582,8 +582,8 @@ final class TabPagerController: UITabBarController, UITabBarControllerDelegate, 
 }
 
 #if DEBUG
-/// `-measureTabs` swipes through the tabs and back a few times and logs how smoothly each swipe went: `UITEST frames`
-/// lines with the frames that came late and the longest wait for one.
+/// `-measureTabs` swipes through the tabs and back a few times and measures how smoothly each swipe went: the frames
+/// that came late and the longest wait for one. The results end up in a label for a UI test to read.
 @MainActor
 final class TabFrameMeter: NSObject {
     private static var shared: TabFrameMeter?
@@ -604,10 +604,16 @@ final class TabFrameMeter: NSObject {
                     await meter.swipe(pager, CGFloat(direction), "to \(name) \(round)")
                 }
             }
-            NSLog("UITEST frames done")
+            let label = UILabel()
+            label.accessibilityIdentifier = "tabFrames"
+            label.text = meter.results.joined(separator: "\n")
+            label.frame = CGRect(x: 0, y: 0, width: 1, height: 1)
+            pager.view.addSubview(label)
             shared = nil
         }
     }
+
+    private var results: [String] = []
 
     private func swipe(_ pager: TabPagerController, _ direction: CGFloat, _ name: String) async {
         (last, frames, late, longest) = (nil, 0, 0, 0)
@@ -624,7 +630,7 @@ final class TabFrameMeter: NSObject {
         pager.handlePan(state: .ended, translation: direction * 154, velocity: direction * 600)
         try? await Task.sleep(nanoseconds: 600_000_000)
         link.invalidate()
-        NSLog("UITEST frames %@: %d shown, %d late, longest %.0f ms, opening the page %.0f ms, ended on %@", name, frames, late, longest * 1000, opening * 1000, pager.selectedPage)
+        results.append(String(format: "%@: %d shown, %d late, longest %.0f ms, opening the page %.0f ms, ended on %@", name, frames, late, longest * 1000, opening * 1000, pager.selectedPage))
         try? await Task.sleep(nanoseconds: 600_000_000)
     }
 
