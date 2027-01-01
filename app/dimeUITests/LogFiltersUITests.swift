@@ -92,7 +92,8 @@ final class LogFiltersUITests: XCTestCase {
         XCTAssertFalse(button("Food").exists, "Only the amount fits above the keyboard")
 
         // The rest comes back with the keyboard gone, and the amount stays.
-        let start = field.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let header = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "transactions")).firstMatch
+        let start = header.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 80)))
         XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "The keyboard didn't close")
         still("typed-closed")

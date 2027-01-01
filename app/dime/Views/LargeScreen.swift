@@ -275,6 +275,8 @@ struct LogSplitView<Log: View>: View {
     /// How far the gap has been dragged, upward.
     @State private var drag: CGFloat = 0
     @State private var isTyping = false
+    /// Whether the drag under way closed the keyboard, which is then all it does.
+    @State private var isClosingKeyboard = false
     @State private var height: CGFloat = 0
     @State private var safeArea = EdgeInsets()
     /// The bottom of the screen, in the window. Everything that moves is placed from it, whether or not the keyboard is up.
@@ -335,11 +337,20 @@ struct LogSplitView<Log: View>: View {
     private var resize: AnyGesture<DragGesture.Value> {
         let drags = DragGesture(minimumDistance: 4, coordinateSpace: .global)
             .onChanged {
+                if isTyping, !isClosingKeyboard {
+                    isClosingKeyboard = true
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                }
+                guard !isClosingKeyboard else { return }
                 moves += 1
                 if !isLoose { isLoose = true }
                 drag = -$0.translation.height
             }
             .onEnded { value in
+                guard !isClosingKeyboard else {
+                    isClosingKeyboard = false
+                    return
+                }
                 let end = (isTall ? tallHeight : shortHeight) - value.predictedEndTranslation.height
                 let nearest = [0, shortHeight, tallHeight].min { abs($0 - end) < abs($1 - end) } ?? shortHeight
                 if nearest == 0 { filters.close() }
