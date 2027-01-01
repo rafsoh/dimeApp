@@ -380,7 +380,7 @@ extension DataController {
 
         let day = calendar.startOfDay(for: now)
         let week = calendar.date(from: calendar.dateComponents([.weekOfYear, .yearForWeekOfYear], from: now)) ?? day
-        let month = getStartOfMonth(startDay: UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.integer(forKey: "firstDayOfMonth") ?? 0)
+        let month = getStartOfMonth()
         // The same fetches as the Log's Today, This Week and This Month totals.
         func total(_ type: Int, until end: Date?) -> WatchGlance.Total {
             let spent = logViewTotal(type: type, income: false)

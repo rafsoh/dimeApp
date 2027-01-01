@@ -189,7 +189,7 @@ struct ExpenditureWidgetEntryView: View {
             let formatter = DateFormatter()
             formatter.dateFormat = "MMM"
             // The user's month, named after the calendar month most of it falls in.
-            let month = monthPeriodNamedMonth(start: getStartOfMonth(startDay: monthStartDaySetting()))
+            let month = monthPeriodNamedMonth(start: getStartOfMonth())
             return String(localized: "in \(formatter.string(from: month))")
         case .year:
             let formatter = DateFormatter()

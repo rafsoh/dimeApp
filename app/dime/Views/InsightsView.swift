@@ -4708,7 +4708,7 @@ struct InsightsDetailSheet: View {
         case .cashFlow:
             InsightsCashFlowDetail(cashFlow: InsightsCashFlow.make(dataController, period: period, count: 12, firstDay: firstDay), formatter: formatter)
         case .recurring:
-            recurringContent(getStartOfMonth(startDay: monthStartDaySetting()))
+            recurringContent(getStartOfMonth())
         case let .recurringMonth(date):
             recurringContent(date)
         case let .recurringDay(date):
