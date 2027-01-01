@@ -57,10 +57,19 @@ enum AmountInput {
     /// and spaces are dropped, so "$1,234.50" pasted reads 1,234.50 and "asdf" leaves nothing.
     static func sanitized(_ text: String, allowsNegative: Bool = false) -> String {
         var result = ""
-        for character in text {
+        // Points outside the number belong to a symbol such as "kr." or "د.إ.". Kept, they made 12.50 read as 1250.
+        let characters = Array(text)
+        var number = characters.indices
+        if characters.contains(where: \.isLetter), let first = characters.firstIndex(where: \.isNumber), let last = characters.lastIndex(where: \.isNumber) {
+            let start = first > 0 && ".,\u{066B}".contains(characters[first - 1]) ? first - 1 : first
+            let end = last + 1 < characters.count && ".,\u{066B}".contains(characters[last + 1]) ? last + 2 : last + 1
+            number = start ..< end
+        }
+        for (index, character) in characters.enumerated() {
             if let digit = character.wholeNumberValue, character.isNumber, (0...9).contains(digit) {
                 result.append(Character(String(digit)))
             } else if character == "." || character == "," {
+                guard number.contains(index) else { continue }
                 result.append(character)
             } else if character == "\u{066B}" {
                 result.append(".")  // Arabic decimal separator

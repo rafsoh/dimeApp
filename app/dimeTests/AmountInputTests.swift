@@ -155,6 +155,19 @@ final class AmountInputTests: XCTestCase {
         XCTAssertEqual(AmountInput.parse(AmountInput.sanitized("١٢٫٥٠")), 12.5)
     }
 
+    func testPointsInACurrencySymbolAreDropped() {
+        XCTAssertEqual(AmountInput.sanitized("\u{200F}12.50\u{00A0}د.إ.\u{200F}"), "12.50")
+        XCTAssertEqual(AmountInput.sanitized("١٢٫٥٠٠ د.ك."), "12.500")
+        XCTAssertEqual(AmountInput.sanitized("12,50 kr."), "12,50")
+        XCTAssertEqual(AmountInput.sanitized("Rs. 1,250.50"), "1,250.50")
+        XCTAssertEqual(AmountInput.sanitized("-Rs. 12.50", allowsNegative: true), "-12.50")
+        XCTAssertEqual(AmountInput.sanitized("B/. 12.50"), "12.50")
+        // The number's own stay.
+        XCTAssertEqual(AmountInput.sanitized("USD .75"), ".75")
+        XCTAssertEqual(AmountInput.sanitized("12. USD"), "12.")
+        XCTAssertEqual(AmountInput.parse(AmountInput.sanitized("12.50 د.إ."), locale: us), 12.5)
+    }
+
     private func total(_ text: String, _ code: String = "USD", _ locale: Locale? = nil) -> Double? {
         AmountSum.value(text, currencyCode: code, locale: locale ?? us)
     }
