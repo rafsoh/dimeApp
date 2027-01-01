@@ -62,6 +62,30 @@ final class LogFiltersUITests: XCTestCase {
         still("dates")
     }
 
+    /// The amount being typed has to stay above the keyboard.
+    func testTypingAnAmount() {
+        XCTAssertTrue(button("Filter").waitForExistence(timeout: 10))
+        button("Filter").tap()
+        XCTAssertTrue(button("Expense").waitForExistence(timeout: 5), "The filters didn't open")
+
+        let field = app.textFields["Minimum amount"]
+        for _ in 0 ..< 12 where !(field.exists && field.isHittable) {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.9))
+            start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.72)))
+        }
+        XCTAssertTrue(field.isHittable, "The amount wasn't reached")
+        field.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 10), "The keyboard didn't open")
+        still("typing")
+        XCTAssertLessThanOrEqual(field.frame.maxY, keyboard.frame.minY, "The keyboard covers the amount")
+        XCTAssertGreaterThan(field.frame.minY, button("Filter").frame.maxY)
+
+        field.typeText("50")
+        XCTAssertTrue(button("Clear Filters").waitForExistence(timeout: 3))
+        still("typed")
+    }
+
     /// From the Log's filters to the same ones in Insights, then another picked there.
     func testSeeingTheFiltersInInsights() {
         XCTAssertTrue(button("Filter").waitForExistence(timeout: 10))

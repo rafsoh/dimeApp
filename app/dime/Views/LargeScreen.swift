@@ -278,6 +278,8 @@ struct LogSplitView<Log: View>: View {
     @State private var screenBottom: CGFloat = 0
     /// Where the log ends in the window: above the bottom safe area, or above the keyboard.
     @State private var logBottom: CGFloat = 0
+    /// The top of the keyboard in the window, while it's up.
+    @State private var keyboardTop: CGFloat?
     @Environment(\.windowSafeAreaBottom) private var windowSafeAreaBottom
 
     /// Whether there's a transaction at all, without fetching them all.
@@ -307,6 +309,15 @@ struct LogSplitView<Log: View>: View {
     /// What the screen's own bottom edge takes, which stays the same when the tab bar goes.
     private var bottomInset: CGFloat {
         windowSafeAreaBottom.map { min(max(0, screenBottom - $0), safeArea.bottom) } ?? safeArea.bottom
+    }
+
+    /// What `raise` is up from, in the window: the bottom of the screen, or higher where the keyboard moves the log.
+    private var floor: CGFloat { logBottom + safeArea.bottom }
+
+    /// What's below the filters: the screen's bottom edge, or the keyboard.
+    private var underFilters: CGFloat {
+        guard isTyping, let keyboardTop else { return bottomInset }
+        return max(bottomInset, floor - keyboardTop)
     }
 
     private var isRaised: Bool { !hasRoomBeside && (filters.isOpen || isInPlace) }
@@ -350,7 +361,7 @@ struct LogSplitView<Log: View>: View {
     }
 
     var body: some View {
-        panels(raise: isUp && !hasRoomBeside ? filtersHeight + LogFilterGap.size + bottomInset : 0)
+        panels(raise: isUp && !hasRoomBeside ? filtersHeight + LogFilterGap.size + underFilters : 0)
         .background {
             GeometryReader { proxy in
                 Color.clear
@@ -371,8 +382,13 @@ struct LogSplitView<Log: View>: View {
                     }
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-            withAnimation(LogFilterMotion.spring) { isTyping = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { notification in
+            let keyboard = (notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue
+            withAnimation(LogFilterMotion.spring) {
+                isTyping = true
+                // One that floats over the page isn't in the way.
+                keyboardTop = keyboard.flatMap { $0.maxY >= screenBottom - 1 ? $0.minY : nil }
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             withAnimation(LogFilterMotion.spring) { isTyping = false }
@@ -432,7 +448,6 @@ struct LogSplitView<Log: View>: View {
     private func panels(raise: CGFloat) -> some View {
         let panelHeight = isTyping ? 136 : (isTall || isLoose ? tallHeight : shortHeight)
         let cover = (isTall ? tallHeight : shortHeight) + LogFilterGap.size + bottomInset
-        let floor = logBottom + safeArea.bottom
 
         return ZStack(alignment: .bottom) {
             HStack(spacing: 0) {
@@ -479,14 +494,14 @@ struct LogSplitView<Log: View>: View {
 
                     LogFilterPanelBelow(model: filters, resize: resize)
                         .equatable()
-                        .frame(height: panelHeight)
-                        // Runs on below, for when it's up further than it's tall.
-                        .background { Color.PrimaryBackground.padding(.bottom, -600) }
+                        // Runs on below the screen, for when it's up further than it's tall.
+                        .frame(height: panelHeight + LogFilterGap.overhang)
+                        .background { Color.PrimaryBackground.padding(.bottom, -600).padding(.horizontal, -200) }
                         .clipShape(LogPanelShape(facing: .top, radius: LogFilterGap.radius, sides: safeArea))
                 }
                 // Laid out at once, and then moved.
                 .animation(nil, value: panelHeight)
-                .modifier(LogPanelRise(raise: raise, rest: panelHeight + LogFilterGap.size + safeArea.bottom))
+                .modifier(LogPanelRise(raise: raise, rest: panelHeight + LogFilterGap.overhang + LogFilterGap.size + safeArea.bottom))
                 .transition(.identity)
             }
         }

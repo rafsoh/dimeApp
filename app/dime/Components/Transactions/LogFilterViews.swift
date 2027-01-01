@@ -229,6 +229,9 @@ final class FilterFrameMeter: NSObject {
 enum LogFilterGap {
     static let size: CGFloat = 16
     static let radius: CGFloat = 30
+    /// How much of the filters below the Log is kept under the bottom of the screen, to come into view when they're
+    /// pulled past their height.
+    static let overhang: CGFloat = 100
     /// Black, or a dark grey where the panels are black themselves.
     static let color = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.17, alpha: 1) : .black })
 }
@@ -308,7 +311,7 @@ struct LogFilterPanelBelow: View, Equatable {
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool { lhs.model === rhs.model }
 
     var body: some View {
-        LogFilterPanel(model: model, reader: model.reader, resize: resize)
+        LogFilterPanel(model: model, reader: model.reader, resize: resize, overhang: LogFilterGap.overhang)
     }
 }
 
@@ -348,6 +351,8 @@ struct LogFilterPanel: View {
     @ObservedObject var reader: LogFilterReader
     /// Moves the gap from the header too, where there's one to move.
     var resize: AnyGesture<DragGesture.Value>?
+    /// How much of its bottom is out of sight.
+    var overhang: CGFloat = 0
 
     @AppStorage("incomeTracking", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var tracksIncome = true
     @Environment(\.managedObjectContext) private var moc
@@ -368,40 +373,43 @@ struct LogFilterPanel: View {
         let expenses = rows(income: false)
         let incomes = rows(income: true)
 
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
-                // Insights picks spending or income in its own top row, and shows only what has happened.
-                if model.place == .log {
-                    kinds
+        ScrollViewReader { scroller in
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    // Insights picks spending or income in its own top row, and shows only what has happened.
+                    if model.place == .log {
+                        kinds
+                        divider
+                    }
+
+                    // Without a type picked, spending comes first and income has a part of its own.
+                    if !expenses.isEmpty || incomes.isEmpty {
+                        categoryChips("Expense", rows: expenses, showsUncategorised: true)
+                    }
+
+                    if !incomes.isEmpty {
+                        if !expenses.isEmpty { divider }
+                        categoryChips("Income", rows: incomes, showsUncategorised: expenses.isEmpty)
+                    }
+
+                    if accountChoices.count > 1 {
+                        divider
+                        accountChips
+                    }
+
+                    if !shownTags.isEmpty {
+                        divider
+                        tagChips
+                    }
+
                     divider
-                }
-
-                // Without a type picked, spending comes first and income has a part of its own.
-                if !expenses.isEmpty || incomes.isEmpty {
-                    categoryChips("Expense", rows: expenses, showsUncategorised: true)
-                }
-
-                if !incomes.isEmpty {
-                    if !expenses.isEmpty { divider }
-                    categoryChips("Income", rows: incomes, showsUncategorised: expenses.isEmpty)
-                }
-
-                if accountChoices.count > 1 {
+                    weekdays
                     divider
-                    accountChips
+                    amounts { showAmounts(scroller) }
+                        .id(Self.amountsID)
                 }
-
-                if !shownTags.isEmpty {
-                    divider
-                    tagChips
-                }
-
-                divider
-                weekdays
-                divider
-                amounts
+                .padding(.bottom, 16 + overhang)
             }
-            .padding(.bottom, 16)
         }
         .scrollDismissesKeyboardInteractively()
         // Chips fade out under the header as they scroll.
@@ -645,15 +653,24 @@ struct LogFilterPanel: View {
         }
     }
 
-    private var amounts: some View {
+    private static let amountsID = "amounts"
+
+    /// Keeps the field in view once the filters have shrunk to fit above the keyboard.
+    private func showAmounts(_ scroller: ScrollViewProxy) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            withAnimation(LogFilterMotion.spring) { scroller.scrollTo(Self.amountsID, anchor: .top) }
+        }
+    }
+
+    private func amounts(onFocus: @escaping () -> Void) -> some View {
         section("Amount") {
             HStack(spacing: 10) {
-                AmountRangeField(text: $minimumText, placeholder: "0", label: "Minimum amount", currency: currency)
+                AmountRangeField(text: $minimumText, placeholder: "0", label: "Minimum amount", currency: currency, onFocus: onFocus)
                 Text(verbatim: "–")
                     .font(.app(.body, weight: .medium))
                     .foregroundColor(Color.SubtitleText)
                     .accessibilityHidden(true)
-                AmountRangeField(text: $maximumText, placeholder: String(localized: "Any"), label: "Maximum amount", currency: currency)
+                AmountRangeField(text: $maximumText, placeholder: String(localized: "Any"), label: "Maximum amount", currency: currency, onFocus: onFocus)
             }
             .padding(.horizontal, margin)
             .onChange(of: minimumText) { model.filters.base.minimum = AmountInput.parse($0) }
@@ -673,6 +690,7 @@ private struct AmountRangeField: View {
     let placeholder: String
     let label: LocalizedStringKey
     let currency: String
+    let onFocus: () -> Void
     @FocusState private var isFocused: Bool
 
     var body: some View {
@@ -692,6 +710,7 @@ private struct AmountRangeField: View {
         .background(Capsule().fill(FilterChipStyle.fill(isOn: false)))
         .contentShape(Capsule())
         .onTapGesture { isFocused = true }
+        .onChange(of: isFocused) { if $0 { onFocus() } }
         .onChange(of: text) { typed in
             let clean = AmountInput.sanitized(typed)
             if clean != typed { text = clean }
