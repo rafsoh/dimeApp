@@ -432,8 +432,7 @@ struct SavingsDetailSheet: View {
     var body: some View {
         if #available(iOS 16.0, *) {
             content
-                .presentationDetents(SheetDetents.halfThenFull)
-                .fullHeightSheetOnPad()
+                .halfThenFullSheet()
                 .presentationDragIndicator(.hidden)
         } else {
             content

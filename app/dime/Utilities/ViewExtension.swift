@@ -1626,6 +1626,14 @@ enum SheetDetents {
 }
 
 extension View {
+    /// A page in a sheet: half height on iPhone, pulled up to full height, and full height from the start on iPad.
+    /// `opensFull` opens it at full height everywhere.
+    @available(iOS 16.0, *)
+    func halfThenFullSheet(opensFull: Bool = false) -> some View {
+        presentationDetents(opensFull ? [.large] : SheetDetents.halfThenFull)
+            .fullHeightSheetOnPad()
+    }
+
     /// On iPad, a sheet floats as a card no taller than a form, even at the large detent, so this asks for a page sheet,
     /// which runs nearly the full height of the screen. iPhone sheets are left as they are.
     func fullHeightSheetOnPad() -> some View {
