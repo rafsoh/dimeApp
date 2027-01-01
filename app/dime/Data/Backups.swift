@@ -1045,10 +1045,11 @@ final class BackupManager: ObservableObject {
         }
 
         let fromCopies = Set(defaults?.stringArray(forKey: Self.copyBackupsKey) ?? [])
+        let readCopies = Set(defaults?.stringArray(forKey: Self.importedSnapshotsKey) ?? [])
         let handled = defaults?.string(forKey: Self.handledBackupKey)
         let lastBulkDeletion = defaults?.object(forKey: DataController.lastBulkDeletionKey) as? Date
 
-        guard let copy = Self.newestPreMigrationCopy(in: backups, fromCopies: fromCopies),
+        guard let copy = Self.newestPreMigrationCopy(in: backups, fromCopies: fromCopies, readCopies: readCopies),
               copy.url.lastPathComponent != handled,
               !(lastBulkDeletion.map { $0 > copy.createdAt } ?? false)
         else {
@@ -1075,10 +1076,22 @@ final class BackupManager: ObservableObject {
         suggestedRestore = SuggestedRestore(backup: copy, currentTransactionCount: currentCount)
     }
 
-    /// The backup made from the copy kept before the latest update, when there is one.
-    static func newestPreMigrationCopy(in backups: [BackupSummary], fromCopies: Set<String>) -> BackupSummary? {
-        backups
-            .filter { fromCopies.contains($0.url.lastPathComponent) }
+    /// The backup made from the copy kept before the latest update, when there is one. `fromCopies` names every
+    /// backup written from a copy (backup-<seconds>-<count>.json) and `readCopies` every copy read
+    /// (Main-<seconds>.sqlite). Neither list is ever shortened.
+    ///
+    /// Nil when the latest copy left no backup, because it had no transactions or its backup was pruned. The newest
+    /// one still on disk is then an earlier update's, and the deletes counted since the latest copy don't explain
+    /// what went before it. Stores that were already empty when migrated were compared with such a copy, and so was
+    /// one whose latest copy's backup had been pruned while an earlier, fuller one was kept (DIME-IOS-6A).
+    static func newestPreMigrationCopy(in backups: [BackupSummary], fromCopies: Set<String>, readCopies: Set<String> = []) -> BackupSummary? {
+        let latest = fromCopies.union(readCopies).compactMap { name -> TimeInterval? in
+            let parts = (name as NSString).deletingPathExtension.split(separator: "-")
+            return parts.count > 1 ? TimeInterval(parts[1]) : nil
+        }.max() ?? -.infinity
+
+        return backups
+            .filter { $0.createdAt.timeIntervalSince1970 >= latest && fromCopies.contains($0.url.lastPathComponent) }
             .max { $0.createdAt < $1.createdAt }
     }
 
