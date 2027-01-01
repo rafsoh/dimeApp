@@ -1629,6 +1629,7 @@ struct SavingsEditorView: View {
                         closeField()
                     }
                 }
+                .withoutLastDay()
                 .padding(.top, bottomBarTopPadding - 4)
                 .padding(.bottom, 15)
                 .transition(.opacity)
