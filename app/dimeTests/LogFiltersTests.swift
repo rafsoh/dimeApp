@@ -108,6 +108,22 @@ final class LogFiltersTests: XCTestCase {
         XCTAssertEqual(try notes(filters), ["main spending"])
     }
 
+    func testSearchingForTransfersFindsThem() throws {
+        make("zplain")
+        make("zmoved").transferID = UUID()
+        let adjusted = make("zadjusted")
+        adjusted.transferID = adjusted.id
+        try context.save()
+
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        request.predicate = FilteredSearchView.Query("transfers").predicate
+        XCTAssertEqual(try context.fetch(request).filter { made.contains($0) }.map(\.wrappedNote), ["zmoved"])
+
+        XCTAssertTrue(FilteredSearchView.namesTransfers("Tran", names: ["Transfer"]))
+        XCTAssertFalse(FilteredSearchView.namesTransfers("tr", names: ["Transfer"]))
+        XCTAssertTrue(FilteredSearchView.namesTransfers("振替", names: ["振替"]))
+    }
+
     func testDatesAndDaysOfTheWeek() throws {
         // Friday 6 March 2026, then the Saturday, then a Saturday in April.
         let friday = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 3, day: 6, hour: 12)))

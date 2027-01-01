@@ -984,6 +984,15 @@ struct FilteredSearchView: View {
         return NSCompoundPredicate(orPredicateWithSubpredicates: [narrowed, text])
     }
 
+    /// Transfers are titled by their accounts, so "transfer" isn't stored on them. It takes three letters, or the
+    /// whole word where that's shorter, so that one or two don't bring up every transfer.
+    static func namesTransfers(_ query: String, names: [String] = [String(localized: "Transfer"), String(localized: "Transfers"), "Transfers"]) -> Bool {
+        names.contains { name in
+            guard let found = name.range(of: query, options: [.anchored, .caseInsensitive, .diacriticInsensitive, .widthInsensitive]) else { return false }
+            return query.count > 2 || found.upperBound == name.endIndex
+        }
+    }
+
     private static func textPredicate(_ query: String) -> NSPredicate {
         let begins = NSPredicate(format: "%K BEGINSWITH[cd] %@", #keyPath(Transaction.note), query)
         let contains = NSPredicate(format: "%K CONTAINS[cd] %@", #keyPath(Transaction.note), query)
@@ -997,6 +1006,9 @@ struct FilteredSearchView: View {
         // Balance adjustments are titled "Balance adjustment", which isn't stored.
         if String(localized: "Balance adjustment").range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil {
             parts.append(BalanceAdjustmentPredicate.only)
+        }
+        if namesTransfers(query) {
+            parts.append(LogFilters.predicate(for: .transfer))
         }
         if let amount = TransactionAmountSearch.value(in: query) {
             // Stored amounts are binary doubles, so match to the cent rather than exactly.
