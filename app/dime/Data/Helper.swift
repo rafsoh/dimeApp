@@ -182,7 +182,7 @@ struct RepeatCarrier {
         if !payment.isGone { return payment }
         guard let id else { return nil }
         let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-        request.predicate = NSPredicate(format: "%K == %@", #keyPath(Transaction.id), id as CVarArg)
+        request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
         return (try? context.fetch(request))?.first { !$0.isGone }
     }
 
