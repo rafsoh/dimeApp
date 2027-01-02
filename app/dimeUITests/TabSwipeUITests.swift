@@ -144,6 +144,8 @@ final class TabSwipeUITests: XCTestCase {
     /// Not a check, as a simulator's frame rate says little: prints how each swipe went (see TabFrameMeter).
     func testHowSmoothlySwipesGo() {
         launch("-measureTabs")
+        // Looking for the results reads every view on the main thread, so not while it's measuring.
+        Thread.sleep(forTimeInterval: 50)
         let results = app.staticTexts["tabFrames"]
         XCTAssertTrue(results.waitForExistence(timeout: 120), "The swipes weren't measured")
         for line in results.label.split(separator: "\n") { print("UITEST frames \(line)") }

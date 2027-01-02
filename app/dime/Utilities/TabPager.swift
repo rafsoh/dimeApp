@@ -639,7 +639,11 @@ private final class SideBarController: UITabBarController, UITabBarControllerDel
                 navigation.view.backgroundColor = .clear
                 controller = navigation
             }
-            controller.tabBarItem = UITabBarItem(title: tab.title, image: tab.image, selectedImage: nil)
+            controller.tabBarItem = UITabBarItem(
+                title: tab.title, image: tab.image,
+                // Black or white like the app's own bars. The side bar goes by neither its tint nor the appearance proxy.
+                selectedImage: tab.image?.withTintColor(.label, renderingMode: .alwaysOriginal)
+            )
             return controller
         }
         updateButtons()
@@ -677,9 +681,9 @@ private final class SideBarController: UITabBarController, UITabBarControllerDel
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .clear
+        view.tintColor = .label
         // HomeView hides every UITabBar through the appearance proxy.
         tabBar.isHidden = false
-        tabBar.tintColor = .label
     }
 
     override func viewWillAppear(_ animated: Bool) {
