@@ -442,6 +442,16 @@ struct LogFilterPanel: View {
         .onChange(of: filters.base) { _ in readAmounts() }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in isKeyboardUp = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isKeyboardUp = false }
+        .sideBarSheet {
+            ToolbarItem(placement: .topBarLeading) {
+                if model.isFiltering {
+                    Button(action: clear) {
+                        Label("Clear Filters", systemImage: Self.clearSymbol)
+                    }
+                }
+            }
+            SideBarConfirmItem(title: "Done") { model.close() }
+        }
     }
 
     private var filters: LogFilters { model.filters }
@@ -450,11 +460,11 @@ struct LogFilterPanel: View {
 
     private static let clearSymbol = "arrow.counterclockwise"
 
-    /// With its own buttons on the Duo too: these are part of a page, not a sheet, and the side bar belongs to the tabs.
     private var header: some View {
         HStack {
             if model.isFiltering {
                 GlassIconButton(systemName: Self.clearSymbol, accessibilityLabel: "Clear Filters", action: clear)
+                    .hiddenInSideBar()
                     .transition(.opacity)
             }
 
@@ -463,6 +473,7 @@ struct LogFilterPanel: View {
             GlassIconButton(systemName: "checkmark", accessibilityLabel: "Done", foreground: .LightIcon, tint: .DarkBackground, fallback: .DarkBackground) {
                 model.close()
             }
+            .hiddenInSideBar()
         }
         .frame(height: 44)
         .overlay {

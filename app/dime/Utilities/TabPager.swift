@@ -622,7 +622,7 @@ private final class SideBarController: UITabBarController, UITabBarControllerDel
         didSet { if showsScanButton != oldValue { updateButtons() } }
     }
 
-    /// Off while the Log's filters are open, as the + is on iPhone and iPad.
+    /// Off while the page has buttons of its own in the side bar, such as the filters' Done, which go in the same place.
     var showsButtons = true {
         didSet { if showsButtons != oldValue { updateButtons() } }
     }
