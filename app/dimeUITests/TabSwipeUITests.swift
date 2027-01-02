@@ -32,7 +32,22 @@ final class TabSwipeUITests: XCTestCase {
 
     private func assertOn(_ name: String, _ message: String, line: UInt = #line) {
         let selected = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: tab(name))
-        XCTAssertEqual(XCTWaiter().wait(for: [selected], timeout: 4), .completed, message, line: line)
+        let result = XCTWaiter().wait(for: [selected], timeout: 4)
+        guard result != .completed else { return }
+        let selectedNow = selectedTabNames()
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "assertOn \(name)"
+        shot.lifetime = .keepAlways
+        add(shot)
+        Thread.sleep(forTimeInterval: 10)
+        let selectedLater = selectedTabNames()
+        XCTFail("\(message). Selected tabs: \(selectedNow). Screenshot attached. 10 seconds later: \(selectedLater)", line: line)
+    }
+
+    /// Which of Log, Insights, Plan and Settings read as selected.
+    private func selectedTabNames() -> String {
+        let names = ["Log", "Insights", "Plan", "Settings"].filter { tab($0).exists && tab($0).isSelected }
+        return names.isEmpty ? "none" : names.joined(separator: ", ")
     }
 
     private func drag(from start: CGVector, to end: CGVector) {
@@ -121,11 +136,14 @@ final class TabSwipeUITests: XCTestCase {
 
     func testAPushedPageKeepsItsSwipe() {
         launch("-screenshotTab", "Settings")
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accounts'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
-        row.tap()
-        XCTAssertTrue(app.buttons["New Account"].firstMatch.waitForExistence(timeout: 5), "Accounts didn't open")
-        drag(from: CGVector(dx: 0.3, dy: 0.85), to: CGVector(dx: 0.8, dy: 0.85))
+        let appearance = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Appearance'")).firstMatch
+        XCTAssertTrue(appearance.waitForExistence(timeout: 5))
+        appearance.tap()
+        let haptics = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Haptics'")).firstMatch
+        XCTAssertTrue(haptics.waitForExistence(timeout: 5), "Appearance didn't open")
+        haptics.tap()
+        XCTAssertTrue(app.staticTexts["Haptic Feedback"].firstMatch.waitForExistence(timeout: 5), "Haptics didn't open")
+        drag(from: CGVector(dx: 0.6, dy: 0.85), to: CGVector(dx: 0.85, dy: 0.85))
         Thread.sleep(forTimeInterval: 1)
         XCTAssertFalse(tab("Plan").exists && tab("Plan").isSelected, "Swiping a pushed page changed the tab")
     }

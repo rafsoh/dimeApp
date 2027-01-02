@@ -105,7 +105,7 @@ final class SidewaysPanGestureRecognizer: UIPanGestureRecognizer {
     /// Under the 10 points at which a scroll view's own pan begins, so the direction is settled first.
     private static let decisionDistance: CGFloat = 8
     /// How much further sideways than up or down counts as sideways.
-    private static let dominance: CGFloat = 1.2
+    static let dominance: CGFloat = 1.2
 
     private var start: CGPoint?
     private var isDecided = false
@@ -132,7 +132,7 @@ final class SidewaysPanGestureRecognizer: UIPanGestureRecognizer {
         let across = abs(location.x - start.x), along = abs(location.y - start.y)
         guard hypot(across, along) >= Self.decisionDistance else { return }
         isDecided = true
-        if across < along * Self.dominance { state = .failed }
+        if across < along * Self.dominance { state = state == .began ? .cancelled : .failed }
     }
 }
 
@@ -535,8 +535,11 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
 
     func gestureRecognizerShouldBegin(_: UIGestureRecognizer) -> Bool {
         if isMoving { return true }
-        let velocity = pan.velocity(in: view).x, translation = pan.translation(in: view).x
-        let leftward = (translation == 0 ? velocity : translation) < 0
+        let translation = pan.translation(in: view)
+        let movement = translation == .zero ? pan.velocity(in: view) : translation
+        guard abs(movement.x) >= abs(movement.y) * SidewaysPanGestureRecognizer.dominance else { return false }
+        let velocity = pan.velocity(in: view).x
+        let leftward = (translation.x == 0 ? velocity : translation.x) < 0
         // Before iOS 18 a transaction's swipe to delete is SwiftUI's own gesture, which this can't wait for, so there
         // every leftward swipe on the Log is judged as if it began on one.
         if #unavailable(iOS 18.0), leftward, selectedPage == "Log", !takesRowSwipe(pan) { return false }
