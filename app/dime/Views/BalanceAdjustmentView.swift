@@ -24,6 +24,15 @@ struct EntryEditor: View {
     }
 }
 
+extension View {
+    /// The sheet that adjusts `account`'s balance, shown while there is one. `name` is what Sentry calls it.
+    func balanceAdjustmentSheet(_ name: StaticString, account: Binding<AccountChoice?>) -> some View {
+        diagnosedSheet(name, item: account) { choice in
+            BalanceAdjustmentView(account: choice)
+        }
+    }
+}
+
 struct BalanceAdjustmentView: View {
     /// The icon for balance adjustments, in the log and on buttons that open this sheet.
     static let symbol = "plus.forwardslash.minus"

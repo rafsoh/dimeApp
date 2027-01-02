@@ -56,9 +56,12 @@ struct NoteField: UIViewRepresentable {
         }
 
         // Not while a keyboard is composing, such as a Japanese one: that would end it.
-        if field.markedTextRange == nil, field.text != text {
-            field.text = text
-            Self.colourTags(in: field, always: true)
+        if field.markedTextRange == nil {
+            if field.text != text {
+                field.text = text
+                Self.colourTags(in: field, always: true)
+            }
+            context.coordinator.synced = text
         }
 
         if focused != field.isFirstResponder {
@@ -111,9 +114,12 @@ struct NoteField: UIViewRepresentable {
     final class Coordinator: NSObject, UITextFieldDelegate {
         var parent: NoteField
         var fontSize: CGFloat?
+        /// The note the field and `parent.text` last agreed on.
+        var synced: String
 
         init(parent: NoteField) {
             self.parent = parent
+            synced = parent.text
         }
 
         @objc func textChanged(_ field: UITextField) {
@@ -129,6 +135,7 @@ struct NoteField: UIViewRepresentable {
             }
 
             let note = field.text ?? ""
+            synced = note
             if parent.text != note {
                 parent.text = note
             }
@@ -140,7 +147,10 @@ struct NoteField: UIViewRepresentable {
 
         // Text committed from a composing keyboard arrives here at the latest.
         func textFieldDidEndEditing(_ field: UITextField) {
-            textChanged(field)
+            // A suggestion just picked sets the note and closes the keyboard before the field has caught up.
+            if parent.text == synced {
+                textChanged(field)
+            }
             if parent.focused { parent.focused = false }
         }
 
@@ -414,11 +424,8 @@ struct TransactionView: View {
         hideKeyboard()
     }
 
-    var showingNotePicker: Bool {
-        guard textFieldFocused else { return false }
-        let offer = tagOffer
-        // The fetch goes last: body reads this more than once.
-        return offer.showsAdd || !offer.tags.isEmpty || offer.new != nil || !suggestedTransactions.isEmpty
+    private func showsNotePicker(_ offer: NoteTags.Offer, _ suggestions: [Transaction]) -> Bool {
+        textFieldFocused && (offer.showsAdd || !offer.tags.isEmpty || offer.new != nil || !suggestions.isEmpty)
     }
 
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
@@ -546,6 +553,11 @@ struct TransactionView: View {
     }
 
     var body: some View {
+        // Once for the whole body: the suggestions are a search through every note.
+        let offer = textFieldFocused ? tagOffer : NoteTags.Offer()
+        let suggestions = textFieldFocused ? suggestedTransactions : []
+        let showingNotePicker = showsNotePicker(offer, suggestions)
+
         EntrySheetLayout(
             usesVerticalBar: $usesVerticalBar,
             isLocked: hasUnsavedInput,
@@ -707,8 +719,8 @@ struct TransactionView: View {
                 .overlay(alignment: .bottom) {
                     if showingNotePicker {
                         NoteSuggestions(
-                            offer: tagOffer,
-                            transactions: suggestedTransactions,
+                            offer: offer,
+                            transactions: suggestions,
                             showsHint: note.isEmpty && knownTags.isEmpty,
                             searchesPast: !isEditing,
                             mainCurrency: currency,
@@ -1480,6 +1492,7 @@ struct TransactionView: View {
             generator.notificationOccurred(.success)
 
             let edited = toEdit
+            let changesUpcoming = editsUpcoming
             let from = account
             let amount = price
             let transferDate = date
@@ -1496,7 +1509,12 @@ struct TransactionView: View {
                 }
 
                 withAnimation(.easeInOut(duration: 0.5)) {
-                    _ = dataController.saveTransfer(editing: edited, from: from, to: destination, amount: amount, currencyCode: chosenCurrency, date: transferDate, note: transferNote, repeatType: transferRepeatType, repeatCoefficient: transferRepeatCoefficient, repeatEnd: transferRepeatEnd)
+                    var leg = edited
+                    if changesUpcoming, let edited {
+                        leg = dataController.upcomingPaymentToChange(after: edited, repeats: transferRepeatType > 0)
+                        guard leg != nil else { return }
+                    }
+                    _ = dataController.saveTransfer(editing: leg, from: from, to: destination, amount: amount, currencyCode: chosenCurrency, date: transferDate, note: transferNote, repeatType: transferRepeatType, repeatCoefficient: transferRepeatCoefficient, repeatEnd: transferRepeatEnd)
                 }
             }
 

@@ -94,3 +94,33 @@ final class UpcomingOrderTests: XCTestCase {
         XCTAssertEqual(ordered.map(\.name), ["next week", "soon"])
     }
 }
+
+final class SharedFormatterTests: XCTestCase {
+    func testBudgetAmountsMatchAFreshFormatter() {
+        func fresh(_ value: Double, digits: Int) -> String? {
+            let formatter = NumberFormatter()
+            formatter.numberStyle = .decimal
+            formatter.minimumFractionDigits = digits
+            formatter.maximumFractionDigits = digits
+            return formatter.string(from: NSNumber(value: value))
+        }
+        let cents = BudgetFormatter(layout: CurrencyLayout.of("USD"), showCents: true)
+        let whole = BudgetFormatter(layout: CurrencyLayout.of("USD"), showCents: false)
+
+        XCTAssertEqual(cents.number(12.5), fresh(12.5, digits: 2))
+        XCTAssertEqual(cents.number(-12.5), fresh(12.5, digits: 2))
+        XCTAssertEqual(cents.number(12, trimWhole: true), fresh(12, digits: 0))
+        XCTAssertEqual(cents.number(1234.5), fresh(1234.5, digits: 0))
+        XCTAssertEqual(whole.number(12.5), fresh(12.5, digits: 0))
+    }
+
+    func testDueDaysMatchAFreshFormatter() {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.dateTimeStyle = .named
+        formatter.formattingContext = .beginningOfSentence
+
+        for days in [0, 1, 3, 30, 3] {
+            XCTAssertEqual(RecurringPayment.due(inDays: days), formatter.localizedString(from: DateComponents(day: days)))
+        }
+    }
+}

@@ -452,6 +452,7 @@ struct BackupStore {
         var transactionKeys = Set(existingTransactions.map {
             TransactionRecord.contentKey(date: $0.date, amount: $0.amount, note: $0.note, income: $0.income)
         })
+        let existingRepeats = existingTransactions.filter { $0.recurringType > 0 && !$0.isTransfer }
 
         for record in file.transactions {
             if let id = record.id {
@@ -490,7 +491,7 @@ struct BackupStore {
             transaction.account = record.accountRef.flatMap { accountsByRef[$0] }
             transaction.transferID = record.transferID
             transaction.splitID = record.splitID
-            if Self.isScheduleDue(transaction, asOf: now) {
+            if Self.isScheduleDue(transaction, asOf: now) || Self.hasMovedOn(transaction, to: existingRepeats) {
                 transaction.clearRecurrence()
                 result.stoppedRepeating += 1
             }
@@ -660,6 +661,16 @@ struct BackupStore {
         }
 
         return transaction.nextTransactionDate < startOfTomorrow
+    }
+
+    /// Whether a later payment already carries this one's repeat. Changing or deleting one payment moves the repeat
+    /// ahead of time, before it's due, and restored beside that one it would log every payment twice.
+    private static func hasMovedOn(_ transaction: Transaction, to existing: [Transaction]) -> Bool {
+        guard transaction.recurringType > 0, !transaction.isTransfer else { return false }
+        return existing.contains { later in
+            guard later.recurringType == transaction.recurringType, let day = later.day else { return false }
+            return transaction.isBefore(day, inSeriesOf: later, monthDay: later.recurrenceMonthDay) || transaction.isBefore(day, inSeriesOf: later)
+        }
     }
 }
 

@@ -55,6 +55,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check for code with a shared way to do it
+        run: python3 tools/check_code.py
+
       - name: Check localizations
         run: python3 tools/check_localizations.py
 

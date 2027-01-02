@@ -340,11 +340,12 @@ extension DataController {
                 item.id.map { WatchSummary.Category(id: $0, name: item.wrappedName, emoji: item.wrappedEmoji, group: group?.wrappedName, groupID: group?.id) }
             }
         }
-        // The category of the latest expense or income, to start the next one with.
+        // The category of the latest expense or income so far, to start the next one with. One still to come isn't it.
         func lastCategory(income: Bool) throws -> UUID? {
             let last: NSFetchRequest<Transaction> = Transaction.fetchRequest()
             last.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
                 NSPredicate(format: "income == %@ AND category != nil", NSNumber(value: income)),
+                NSPredicate(format: "%K <= %@", #keyPath(Transaction.date), Date.now as CVarArg),
                 TransferPredicate.excluded
             ])
             last.sortDescriptors = [NSSortDescriptor(keyPath: \Transaction.date, ascending: false)]
@@ -379,7 +380,7 @@ extension DataController {
 
         let day = calendar.startOfDay(for: now)
         let week = calendar.date(from: calendar.dateComponents([.weekOfYear, .yearForWeekOfYear], from: now)) ?? day
-        let month = getStartOfMonth(startDay: UserDefaults(suiteName: "group.com.rafaelsoh.dime")?.integer(forKey: "firstDayOfMonth") ?? 0)
+        let month = getStartOfMonth()
         // The same fetches as the Log's Today, This Week and This Month totals.
         func total(_ type: Int, until end: Date?) -> WatchGlance.Total {
             let spent = logViewTotal(type: type, income: false)

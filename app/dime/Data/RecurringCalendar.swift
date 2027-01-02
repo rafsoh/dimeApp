@@ -167,7 +167,8 @@ struct RecurringCalendar: Equatable {
                 let isOutside = date < shown.start || date >= shown.end
                 days.append(Day(date: date, payments: isOutside ? [] : byDay[date] ?? [], isToday: date == today, isPast: date < today, isOutside: isOutside))
                 guard let next = calendar.date(byAdding: .day, value: 1, to: date), next > date else { break }
-                date = next
+                // Midnight can be skipped where clocks change, so it's asked for again.
+                date = calendar.startOfDay(for: next)
             }
             let weekday = calendar.component(.weekday, from: grid.start)
             return Section(id: id, name: name, interval: shown, leading: (weekday - calendar.firstWeekday + 7) % 7, days: days,
@@ -249,13 +250,14 @@ struct RecurringCalendar: Equatable {
 extension RecurringCalendar {
     /// - Parameters:
     ///   - charges: everything that repeats, when it's already been fetched.
+    ///   - everyAccount: counts every account in the main currency, whatever account Insights is narrowed to.
     ///   - matches: which transactions count, for the Mac's filters.
-    static func make(_ dataController: DataController, kind: Kind, interval: DateInterval, charges: [InsightsRecurringCharge]? = nil, now: Date = .now,
+    static func make(_ dataController: DataController, kind: Kind, interval: DateInterval, charges: [InsightsRecurringCharge]? = nil, everyAccount: Bool = false, now: Date = .now,
                      matches: (Transaction) -> Bool = { _ in true }) -> RecurringCalendar {
         let calendar = displayCalendar
         let today = calendar.startOfDay(for: now)
-        let converter = InsightsAccountFilter.converter()
-        let charges = charges ?? InsightsRecurringCharge.make(dataController).filter { matches($0.transaction) }
+        let converter = everyAccount ? CurrencyConverter.current() : InsightsAccountFilter.converter()
+        let charges = charges ?? InsightsRecurringCharge.make(dataController, everyAccount: everyAccount).filter { matches($0.transaction) }
         var report = ConversionReport()
 
         func payment(_ transaction: Transaction, on date: Date, isPaid: Bool, cadence: String) -> RecurringPayment {
@@ -297,7 +299,7 @@ extension RecurringCalendar {
                 NSPredicate(format: "%K >= %@ AND %K < %@ AND %K <= %@", #keyPath(Transaction.date), interval.start as NSDate,
                             #keyPath(Transaction.date), interval.end as NSDate, #keyPath(Transaction.date), now as NSDate)
             ]
-            if let accounts = InsightsAccountFilter.predicate(in: dataController) { conditions.append(accounts) }
+            if !everyAccount, let accounts = InsightsAccountFilter.predicate(in: dataController) { conditions.append(accounts) }
             request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: conditions)
             let cadences = Dictionary(charges.map { ($0.transaction.objectID, $0.cadence) }) { first, _ in first }
             // Sync can leave copies under the same id, so only the first counts.
@@ -314,9 +316,9 @@ extension RecurringCalendar {
     }
 
     /// The month period holding a date.
-    static func month(_ dataController: DataController, containing date: Date, now: Date = .now) -> RecurringCalendar {
+    static func month(_ dataController: DataController, containing date: Date, everyAccount: Bool = false, now: Date = .now) -> RecurringCalendar {
         let start = monthStart(holding: date)
-        return make(dataController, kind: .month, interval: DateInterval(start: start, end: monthPeriodStart(after: start)), now: now)
+        return make(dataController, kind: .month, interval: DateInterval(start: start, end: monthPeriodStart(after: start)), everyAccount: everyAccount, now: now)
     }
 }
 
@@ -328,10 +330,17 @@ extension RecurringPayment {
         let calendar = Calendar.current
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: .now), to: calendar.startOfDay(for: date)).day ?? 0
         guard (0 ... 30).contains(days) else { return CachedFormatter.date(template: "dMMM").string(from: date) }
-        let formatter = RelativeDateTimeFormatter()
-        formatter.dateTimeStyle = .named
-        formatter.formattingContext = .beginningOfSentence
-        return formatter.localizedString(from: DateComponents(day: days))
+        return Self.due(inDays: days)
+    }
+
+    /// "Today", "In 3 days". Kept once worked out, since every row asks on each redraw.
+    static func due(inDays days: Int) -> String {
+        CachedFormatter.value(for: "due.inDays.\(days)") {
+            let formatter = RelativeDateTimeFormatter()
+            formatter.dateTimeStyle = .named
+            formatter.formattingContext = .beginningOfSentence
+            return formatter.localizedString(from: DateComponents(day: days))
+        }
     }
 
     /// "Today", "Tomorrow", then "Dec 12", for the end of a line.

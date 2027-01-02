@@ -177,18 +177,18 @@ struct SettingsPage<Content: View>: View {
 }
 
 struct GeneralSettings: View {
-    @AppStorage("currency", store: dimeDefaults) private var currency: String = Locale.current.currency?.identifier ?? "USD"
-    @AppStorage("showCents", store: dimeDefaults) private var showCents = true
+    @AppStorage(.currency) private var currency: String
+    @AppStorage(.showsCents) private var showCents: Bool
     @AppStorage("firstWeekday", store: dimeDefaults) private var firstWeekday = 0
 
-    @AppStorage("showUpcomingTransactions", store: dimeDefaults) private var showsUpcoming = true
-    @AppStorage("showUpcomingTransactionsWhenUpcoming", store: dimeDefaults) private var limitsUpcoming = false
+    @AppStorage(.showsUpcoming) private var showsUpcoming: Bool
+    @AppStorage(.limitsUpcoming) private var limitsUpcoming: Bool
 
     @AppStorage(Celebration.enabledKey, store: dimeDefaults) private var celebrates = false
-    @AppStorage(NameSuggestions.key, store: dimeDefaults) private var suggestsNames = false
+    @AppStorage(.suggestsNames) private var suggestsNames: Bool
     @ShowsAmountSign private var showsSign
     @AppStorage(AutoCategoryQueue.enabledKey, store: dimeDefaults) private var autoCategorises = false
-    @AppStorage(ReceiptScanner.enabledKey, store: dimeDefaults) private var scansReceipts = false
+    @AppStorage(.scansReceipts) private var scansReceipts: Bool
     @State private var autoCategoryAvailability = AutoCategorizer.availability
 
     /// All seven days, as the iPhone offers. Until one is chosen on any device, the Mac's own shows.
@@ -197,8 +197,8 @@ struct GeneralSettings: View {
         return days.indices.map { ($0 + 1, days[$0].localizedCapitalized) }
     }
 
-    @AppStorage("macShowsMenuBarExtra") private var showsMenuBar = true
-    @AppStorage("macHidesMenuBarAmount") private var hidesAmount = false
+    @AppStorage(.showsMenuBar) private var showsMenuBar: Bool
+    @AppStorage(.hidesMenuBarAmount) private var hidesAmount: Bool
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @ObservedObject private var changeManager = MainCurrencyChangeManager.shared
     /// A currency picked while there are transactions: they're asked, as on the iPhone, whether to relabel or convert.
@@ -351,8 +351,8 @@ extension GeneralSettings {
 }
 
 struct AppearanceSettings: View {
-    @AppStorage("colourScheme", store: dimeDefaults) private var colourScheme = 0
-    @AppStorage(DMScale.key, store: dimeDefaults) private var textScale = 1.0
+    @AppStorage(.colourScheme) private var colourScheme: Int
+    @AppStorage(.textScale) private var textScale: Double
     @AppStorage(DMMotion.animatedChartsKey, store: dimeDefaults) private var animatesCharts = true
 
     var body: some View {

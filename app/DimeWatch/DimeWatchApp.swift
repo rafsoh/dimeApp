@@ -496,7 +496,7 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
         case .summary(let value):
             if let glance = value.glance { keep(glance) }
             if !path.isEmpty, let previous = summary {
-                guard previous.currency == value.currency, previous.digits == value.digits else {
+                guard value.keepsCurrency(of: account, since: previous) else {
                     issue = "Currency changed. Enter the amount again."
                     return
                 }
@@ -505,7 +505,7 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
                     return
                 }
             }
-            if let saved, saved.currency != value.currency { self.saved = nil }
+            if let saved, !value.keepsCurrency(of: saved) { self.saved = nil }
             summary = value
             if openEntry {
                 openEntry = false

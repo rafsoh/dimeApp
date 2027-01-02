@@ -244,7 +244,7 @@ private struct RecurringDayCell: View {
 
     @EnvironmentObject private var model: MacModel
     @Environment(\.colorScheme) private var scheme
-    @AppStorage(DMScale.key, store: dimeDefaults) private var scale = 1.0
+    @AppStorage(.textScale) private var scale: Double
     @State private var isHovered = false
 
     /// Room for a name, rather than the emoji alone.

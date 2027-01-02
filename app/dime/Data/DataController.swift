@@ -2346,10 +2346,13 @@ class DataController: ObservableObject {
             return catchUpTransfer(incoming: incoming, outgoing: outgoing, before: startOfTomorrow, inserted: inserted)
         }
 
+        var previousID = transaction.id
+
         while occurrenceDate < startOfTomorrow {
             // Nil after the last payment, which then doesn't repeat.
             let followingDate = transaction.recurrenceDate(after: occurrenceDate)
-            let occurrence = insertOccurrence(of: transaction, on: occurrenceDate, carriesRecurrence: followingDate.map { $0 >= startOfTomorrow } ?? false)
+            let occurrence = insertOccurrence(of: transaction, on: occurrenceDate, carriesRecurrence: followingDate.map { $0 >= startOfTomorrow } ?? false, after: previousID)
+            previousID = occurrence.id
             inserted(occurrence)
             guard let upcomingDate = followingDate, upcomingDate > occurrenceDate else { break }
             occurrenceDate = upcomingDate
@@ -2418,7 +2421,8 @@ class DataController: ObservableObject {
         return false
     }
 
-    private func insertOccurrence(of transaction: Transaction, on date: Date, carriesRecurrence: Bool) -> Transaction {
+    /// `previous` is the id of the payment before this one, which gives this one an id every device agrees on.
+    private func insertOccurrence(of transaction: Transaction, on date: Date, carriesRecurrence: Bool, after previous: UUID? = nil) -> Transaction {
         let occurrence = Transaction(context: container.viewContext)
         occurrence.note = transaction.wrappedNote
         // Each leg of a recurring transfer logs its own occurrence; the two pair up under an id worked out
@@ -2430,7 +2434,7 @@ class DataController: ObservableObject {
         // A missing currency would follow later changes of the main currency, so new rows always name one.
         occurrence.currencyCode = transaction.currencyCode ?? mainCurrency
         occurrence.date = date
-        occurrence.id = UUID()
+        occurrence.id = previous.map { OccurrenceID(after: $0, on: date).id } ?? UUID()
         occurrence.income = transaction.income
         occurrence.day = date
 
@@ -2503,9 +2507,21 @@ class DataController: ObservableObject {
         var next: Transaction?
         if let date = transaction.recurrenceDate(after: transaction.day ?? Date.now) {
             let following = transaction.recurrenceDate(after: date)
-            next = insertOccurrence(of: transaction, on: date, carriesRecurrence: following != nil)
+            next = insertOccurrence(of: transaction, on: date, carriesRecurrence: following != nil, after: transaction.id)
         }
         transaction.clearRecurrence()
+        return next
+    }
+
+    /// The payment that changes made from Upcoming go to: the next one, added now, so the one already logged stays as
+    /// it is. Nil when there's nothing more to change, as when the repeat was turned off, which only stops it.
+    func upcomingPaymentToChange(after transaction: Transaction, repeats: Bool) -> Transaction? {
+        guard repeats else {
+            stopRecurring(transaction)
+            return nil
+        }
+        let next = splitRecurrence(of: transaction)
+        if next == nil { save() }
         return next
     }
 
@@ -2557,11 +2573,20 @@ class DataController: ObservableObject {
             return
         }
 
+        var repeating = results(for: fetchRequestForRecurringTransactions(includingTransfers: true))
+
+        // Something is due, about once a day. Two copies of a payment would each log it, so they're sorted out first.
+        // The rest of the time `checkForRepeatedOccurrences` looks, off the main thread.
+        // A transfer can stay due, such as one waiting for a rate, and never has copies to remove.
+        if repeating.contains(where: { !$0.isTransfer && $0.nextTransactionDate < startOfTomorrow }), removeRepeatedOccurrences() {
+            repeating = results(for: fetchRequestForRecurringTransactions(includingTransfers: true))
+        }
+
         repairRecurrences()
 
         var loggedIDs = Set<UUID>()
 
-        for transaction in results(for: fetchRequestForRecurringTransactions(includingTransfers: true)) {
+        for transaction in repeating {
             // Sync could duplicate a recurring transaction under the same id. Once one copy has logged an
             // occurrence, retire the other copies instead of letting each of them log it again.
             if let id = transaction.id, loggedIDs.contains(id) {
@@ -2580,6 +2605,140 @@ class DataController: ObservableObject {
         save()
     }
 
+    private var isCheckingForRepeatedOccurrences = false
+    private var checksForRepeatedOccurrencesAgain = false
+
+    /// Runs `removeRepeatedOccurrences` with its search of every logged payment in the background: this follows each
+    /// iCloud import and each time Dime opens, and almost never finds anything. Main thread.
+    func checkForRepeatedOccurrences() {
+        guard !isCheckingForRepeatedOccurrences else {
+            checksForRepeatedOccurrencesAgain = true
+            return
+        }
+        isCheckingForRepeatedOccurrences = true
+
+        let context = container.newBackgroundContext()
+        context.perform {
+            let copies = Self.loggedOccurrences(in: context)
+
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.removeRepeatedOccurrences(among: copies)
+                self.isCheckingForRepeatedOccurrences = false
+                if self.checksForRepeatedOccurrencesAgain {
+                    self.checksForRepeatedOccurrencesAgain = false
+                    self.checkForRepeatedOccurrences()
+                }
+            }
+        }
+    }
+
+    /// The ids of the payments repeats logged, by the payment each is a copy of.
+    private static func loggedOccurrences(in context: NSManagedObjectContext) -> [OccurrenceID.Key: [OccurrenceID]] {
+        let request = NSFetchRequest<NSDictionary>(entityName: "Transaction")
+        request.resultType = .dictionaryResultType
+        request.propertiesToFetch = ["id"]
+        request.predicate = NSPredicate(format: "%K == YES AND %K == nil AND id != nil", #keyPath(Transaction.onceRecurring), #keyPath(Transaction.transferID))
+
+        var copies: [OccurrenceID.Key: [OccurrenceID]] = [:]
+        for row in context.fetchReportingFailure(request) {
+            guard let id = (row["id"] as? UUID).flatMap(OccurrenceID.init) else { continue }
+            copies[id.key, default: []].append(id)
+        }
+        return copies
+    }
+
+    /// Two devices can each log the same payment of a repeat before either hears from the other. Of the copies
+    /// `OccurrenceID` marks as one payment, the one every device would pick stays and the others are deleted.
+    /// Copies that differ in anything, such as one that was edited before the other arrived, are all left.
+    /// `found` is what `loggedOccurrences` read, when that's been done. Returns whether any were deleted.
+    @discardableResult
+    func removeRepeatedOccurrences(among found: [OccurrenceID.Key: [OccurrenceID]]? = nil) -> Bool {
+        let context = container.viewContext
+        // An edit may be halfway through.
+        guard context.insertedObjects.isEmpty, context.deletedObjects.isEmpty,
+              !context.updatedObjects.contains(where: \.hasPersistentChangedValues) else { return false }
+
+        let copies = found ?? Self.loggedOccurrences(in: context)
+        let repeated = copies.values.filter { $0.count > 1 }.flatMap { $0.map(\.id) }
+        guard !repeated.isEmpty else { return false }
+
+        var rows: [OccurrenceID.Key: [(id: OccurrenceID, row: Transaction)]] = [:]
+        for start in stride(from: 0, to: repeated.count, by: 200) {
+            let fetch: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+            fetch.predicate = NSPredicate(format: "id IN %@", Array(repeated[start ..< min(start + 200, repeated.count)]))
+            fetch.shouldRefreshRefetchedObjects = true
+            for row in context.fetchReportingFailure(fetch) {
+                guard let id = row.id.flatMap(OccurrenceID.init) else { continue }
+                rows[id.key, default: []].append((id, row))
+            }
+        }
+
+        var removed = 0
+        for group in rows.values where group.count > 1 {
+            let sorted = group.sorted { $0.id.order < $1.id.order }
+            // The very same id twice gives devices no order to agree on.
+            guard Set(sorted.map(\.id.order)).count == sorted.count else { continue }
+            let all = sorted.map(\.row)
+            let kept = all[0]
+            guard all.dropFirst().allSatisfy({ Self.isSamePayment($0, as: kept) }) else { continue }
+
+            let carrying = all.filter { $0.recurringType > 0 }
+            if let carrier = carrying.first {
+                guard carrying.allSatisfy({ Self.hasSameSchedule($0, as: carrier) }) else { continue }
+                if carrying.count < all.count {
+                    // Only a later payment shows that the repeat moved on. Until one is here, both stay.
+                    guard Self.hasLaterPayment(carrier, among: copies) else { continue }
+                    if kept.recurringType > 0 { kept.clearRecurrence() }
+                }
+            }
+
+            if kept.category == nil, !autoCategoryQueue.isKeptUncategorised(kept), all.contains(where: autoCategoryQueue.isKeptUncategorised) {
+                autoCategoryQueue.keepUncategorised(kept)
+            }
+            for extra in all.dropFirst() {
+                context.delete(extra)
+                removed += 1
+            }
+        }
+
+        guard removed > 0 else { return false }
+        DataIntegrityLog.breadcrumb("removed recurring payments logged twice", numbers: ["removed": removed])
+        save()
+        return true
+    }
+
+    private static func isSamePayment(_ a: Transaction, as b: Transaction) -> Bool {
+        a.onceRecurring && b.onceRecurring && a.transferID == nil && b.transferID == nil && a.splitID == nil && b.splitID == nil
+            && a.amount == b.amount && a.income == b.income && a.wrappedNote == b.wrappedNote && a.currencyCode == b.currencyCode
+            && a.category == b.category && a.account == b.account
+            && a.date != nil && isSameMoment(a.date, b.date) && isSameMoment(a.day, b.day)
+    }
+
+    private static func hasSameSchedule(_ a: Transaction, as b: Transaction) -> Bool {
+        a.recurringType == b.recurringType && max(1, a.recurringCoefficient) == max(1, b.recurringCoefficient)
+            && isSameMoment(a.recurrenceEnd, b.recurrenceEnd) && a.recurrenceMonthDay == b.recurrenceMonthDay
+    }
+
+    /// iCloud keeps dates to the millisecond.
+    private static func isSameMoment(_ a: Date?, _ b: Date?) -> Bool {
+        guard let a, let b else { return a == nil && b == nil }
+        return abs(a.timeIntervalSince(b)) < 0.002
+    }
+
+    /// Whether a payment after this one is logged. The next one may have been skipped, so a few are looked for.
+    private static func hasLaterPayment(_ carrier: Transaction, among copies: [OccurrenceID.Key: [OccurrenceID]]) -> Bool {
+        guard var id = carrier.id, var date = carrier.day else { return false }
+        for _ in 0 ..< 3 {
+            guard let next = carrier.recurrenceDate(after: date), next > date else { return false }
+            let following = OccurrenceID(after: id, on: next)
+            if copies[following.key] != nil { return true }
+            id = following.id
+            date = next
+        }
+        return false
+    }
+
     var isDataCurrentWithICloud: Bool {
         recurringGate.isOpen
     }
@@ -2591,6 +2750,7 @@ class DataController: ObservableObject {
         }
 
         updateRecurringTransactions()
+        checkForRepeatedOccurrences()
         NotificationCenter.default.post(name: Self.dataIsCurrentNotification, object: self)
     }
 
@@ -3188,6 +3348,11 @@ class DataController: ObservableObject {
                     deleteInterestCharges(forTransfer: transferID)
                 }
                 logsInterest = hadInterest || previousPayment?.account != incoming.account
+                // A second payment in a month has none of its own. Moved to another month, it pays that one's.
+                if !logsInterest, let debt = incoming.account, debt.isDebt, let before = previousPayment?.date,
+                   !Calendar.current.isDate(before, equalTo: incoming.wrappedDate, toGranularity: .month) {
+                    logsInterest = hasInterestCharge(in: debt, sameMonthAs: before, excludingTransfer: transferID)
+                }
             }
         }
 
@@ -3305,7 +3470,7 @@ class DataController: ObservableObject {
             return itemRequest
         case .month:
             // The user's month, which may start on another day than the 1st.
-            let thisMonth = getStartOfMonth(startDay: monthStartDaySetting())
+            let thisMonth = getStartOfMonth()
             let nextMonth = monthPeriodStart(after: thisMonth)
 
             let startPredicate = NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), thisMonth as CVarArg)
@@ -3664,9 +3829,7 @@ class DataController: ObservableObject {
                 let thisWeek = calendar.date(from: dateComponents)!
                 startPredicate = NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), thisWeek as CVarArg)
             } else if type == 3 {
-                let startOfMonth = UserDefaults(suiteName: "group.com.rafaelsoh.dime")!.integer(forKey: "firstDayOfMonth")
-
-                let thisMonth = getStartOfMonth(startDay: startOfMonth)
+                let thisMonth = getStartOfMonth()
                 startPredicate = NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), thisMonth as CVarArg)
             } else {
                 let dateComponents = calendar.dateComponents([.year], from: Date.now)
@@ -4067,10 +4230,11 @@ class DataController: ObservableObject {
         return itemRequest
     }
 
-    func getInsights(type: Int, date: Date, income: Bool, accounts: NSPredicate? = nil) -> (amount: Double, maximum: Double, average: Double, numberOfDays: Int, dates: [Date], dateDictionary: [Date: Double], report: ConversionReport) {
+    /// In the main currency, or in the one `converter` converts into, such as a single account's.
+    func getInsights(type: Int, date: Date, income: Bool, accounts: NSPredicate? = nil, using converter: CurrencyConverter? = nil) -> (amount: Double, maximum: Double, average: Double, numberOfDays: Int, dates: [Date], dateDictionary: [Date: Double], report: ConversionReport) {
         let currentItemRequest: NSFetchRequest<Transaction> = fetchRequestForInsights(type: type, date: date, income: income, accounts: accounts)
         let currentTransactions = results(for: currentItemRequest)
-        let converter = currencyConverter
+        let converter = converter ?? currencyConverter
         var report = ConversionReport()
 
         var iterativeDate = date
@@ -4403,9 +4567,7 @@ class DataController: ObservableObject {
 
             startPredicate = NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), startDate as CVarArg)
         case .month:
-            let startOfMonth = UserDefaults(suiteName: "group.com.rafaelsoh.dime")!.integer(forKey: "firstDayOfMonth")
-
-            startDate = getStartOfMonth(startDay: startOfMonth)
+            startDate = getStartOfMonth()
 
             startPredicate = NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), startDate as CVarArg)
         case .year:
@@ -4483,7 +4645,7 @@ class DataController: ObservableObject {
             return itemRequest
         case .month:
             // The user's month, which may start on another day than the 1st.
-            let thisMonth = getStartOfMonth(startDay: monthStartDaySetting())
+            let thisMonth = getStartOfMonth()
 
             let startPredicate = NSPredicate(format: "%K >= %@", #keyPath(Transaction.date), thisMonth as CVarArg)
             let endPredicate = NSPredicate(format: "%K < %@", #keyPath(Transaction.date), Date.now as CVarArg)
@@ -4937,7 +5099,8 @@ func monthPeriodStart(after start: Date, months: Int = 1, startDay: Int = monthS
     return monthPeriodStart(inMonthOf: month, startDay: anchor, calendar: calendar)
 }
 
-func getStartOfMonth(startDay: Int) -> Date {
+/// The start of the month period holding today, under the start of month setting unless `startDay` says otherwise.
+func getStartOfMonth(startDay: Int = monthStartDaySetting()) -> Date {
     guard (1 ... lastDayOfMonthStartDay).contains(startDay) else {
         let calendar = Calendar.current
         return calendar.date(from: calendar.dateComponents([.month, .year], from: Date.now)) ?? Date.now
@@ -6024,6 +6187,13 @@ extension DataController {
                 }
             }
 
+            // `-accountsConvert` adds a Savings account with money in it, for the UI test that makes it a debt
+            // (AccountConversionUITests).
+            if ProcessInfo.processInfo.arguments.contains("-accountsConvert") {
+                let savings = addAccount(named: DemoLocale.text("Savings"), symbol: "building.columns")
+                saveTransfer(from: .main, to: .account(savings), amount: 500, currencyCode: mainCurrency, date: now.addingTimeInterval(-3600), note: "")
+            }
+
         case .varied:
             let food = category("Food", "🍜", "#EC7A58")
             let groceries = category("Groceries", "🛒", "#5FAF9F")
@@ -6558,6 +6728,46 @@ final class WidgetReloader {
             item.cancel()
             reload()
         }
+    }
+}
+
+// MARK: - One payment logged on several devices
+
+/// The id of a payment a repeat logged. Its first part comes from the payment before it and the date it was due,
+/// so it's the same on every device that logs that payment. The rest is random, which keeps each copy's id its own
+/// and lets every device keep the same copy: the lowest.
+struct OccurrenceID {
+    typealias Key = UInt64
+
+    let id: UUID
+    let key: Key
+    let order: UInt64
+
+    private static let tag: UInt8 = 0xD1
+
+    init(after previous: UUID, on date: Date) {
+        let source = OccurrenceID(previous).map { String($0.key, radix: 16) } ?? previous.uuidString
+        let seed = "dime.occurrence|\(source)|\(Int64(date.timeIntervalSinceReferenceDate.rounded()))"
+        let hash = Array(SHA256.hash(data: Data(seed.utf8)).prefix(8))
+        // Version 8, which is for ids an app lays out itself, in the RFC 9562 variant. Random ids are version 4.
+        var bytes: [UInt8] = Array(hash[0 ..< 6])
+        bytes += [0x80 | (hash[6] >> 4), hash[7], 0x80 | (hash[6] & 0x0F), Self.tag]
+        bytes += (0 ..< 6).map { _ in UInt8.random(in: 0 ... 255) }
+        self.init(bytes: bytes)
+    }
+
+    /// Nil for any other id.
+    init?(_ id: UUID) {
+        let u = id.uuid
+        guard u.6 >> 4 == 8, u.8 >> 4 == 8, u.9 == Self.tag else { return nil }
+        self.init(bytes: [u.0, u.1, u.2, u.3, u.4, u.5, u.6, u.7, u.8, u.9, u.10, u.11, u.12, u.13, u.14, u.15])
+    }
+
+    private init(bytes b: [UInt8]) {
+        id = UUID(uuid: (b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15]))
+        let shared: [UInt8] = [b[0], b[1], b[2], b[3], b[4], b[5], ((b[6] & 0x0F) << 4) | (b[8] & 0x0F), b[7]]
+        key = shared.reduce(0) { ($0 << 8) | UInt64($1) }
+        order = b[10 ..< 16].reduce(0) { ($0 << 8) | UInt64($1) }
     }
 }
 

@@ -31,12 +31,8 @@ struct BudgetFormatter {
 
     func number(_ value: Double, trimWhole: Bool = false) -> String {
         let value = abs(value)
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
         let cents = showCents && value < 100 && !(trimWhole && value == value.rounded())
-        formatter.minimumFractionDigits = cents ? 2 : 0
-        formatter.maximumFractionDigits = cents ? 2 : 0
-        return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
+        return CachedFormatter.decimal(fractionDigits: cents ? 2 : 0).string(from: NSNumber(value: value)) ?? "\(value)"
     }
 
     func money(_ value: Double, trimWhole: Bool = false) -> String {

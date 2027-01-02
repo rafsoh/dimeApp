@@ -49,7 +49,8 @@ struct RecurringProvider: TimelineProvider {
     }
 
     private func entry(now: Date = .now) -> RecurringWidgetEntry {
-        RecurringWidgetEntry(date: now, calendar: .month(.shared, containing: now, now: now))
+        // The widget writes amounts in the main currency and names no account, so it counts them all.
+        RecurringWidgetEntry(date: now, calendar: .month(.shared, containing: now, everyAccount: true, now: now))
     }
 
     /// What the widget gallery shows before anything repeats.

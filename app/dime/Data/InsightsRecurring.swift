@@ -46,12 +46,14 @@ enum InsightsAccountFilter {
 struct InsightsRecurringCharge: Identifiable {
     let transaction: Transaction
     let next: Date
+    /// What it's counted in, when that isn't what Insights shows.
+    var converter: CurrencyConverter?
 
     var id: NSManagedObjectID { transaction.objectID }
 
     // In the main currency at the latest rate known for the next charge, or nil without one.
     var amount: Double? {
-        InsightsAccountFilter.converter().convert(transaction.amount, from: transaction.currencyCode, on: next)
+        (converter ?? InsightsAccountFilter.converter()).convert(transaction.amount, from: transaction.currencyCode, on: next)
     }
 
     // A month averages 365.25 / 12 days.
@@ -82,10 +84,7 @@ struct InsightsRecurringCharge: Identifiable {
             return CachedFormatter.date(template: "dMMM").string(from: next)
         }
 
-        let formatter = RelativeDateTimeFormatter()
-        formatter.dateTimeStyle = .named
-        formatter.formattingContext = .beginningOfSentence
-        return formatter.localizedString(from: DateComponents(day: max(0, days)))
+        return RecurringPayment.due(inDays: max(0, days))
     }
 
     var subtitle: String {
@@ -124,13 +123,16 @@ struct InsightsRecurringCharge: Identifiable {
     }
 
     // Sync can leave duplicate copies of a recurring transaction under the same id, so only the first counts.
-    static func make(_ dataController: DataController) -> [InsightsRecurringCharge] {
+    // `everyAccount` leaves out the account Insights is narrowed to, for the widget.
+    static func make(_ dataController: DataController, everyAccount: Bool = false) -> [InsightsRecurringCharge] {
         let now = Date.now
         var seen = Set<UUID>()
 
+        // Read once: each charge's amount is asked for several times while sorting and adding up.
+        let converter = everyAccount ? CurrencyConverter.current() : InsightsAccountFilter.converter()
         let request = dataController.fetchRequestForRecurringTransactions()
 
-        if let accounts = InsightsAccountFilter.predicate(in: dataController) {
+        if !everyAccount, let accounts = InsightsAccountFilter.predicate(in: dataController) {
             request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [request.predicate, accounts].compactMap { $0 })
         }
 
@@ -141,7 +143,7 @@ struct InsightsRecurringCharge: Identifiable {
                 guard let id = transaction.id else { return true }
                 return seen.insert(id).inserted
             }
-            .map { InsightsRecurringCharge(transaction: $0, next: $0.wrappedDate > now ? $0.wrappedDate : $0.nextTransactionDate) }
+            .map { InsightsRecurringCharge(transaction: $0, next: $0.wrappedDate > now ? $0.wrappedDate : $0.nextTransactionDate, converter: converter) }
             .sorted { $0.next == $1.next ? ($0.amount ?? 0) > ($1.amount ?? 0) : $0.next < $1.next }
     }
 }

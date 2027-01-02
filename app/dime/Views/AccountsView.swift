@@ -483,8 +483,7 @@ struct AccountsIntroSheet: View {
     var body: some View {
         if #available(iOS 16.0, *) {
             AccountsView(mode: .announcement)
-                .presentationDetents(SheetDetents.halfThenFull)
-                .fullHeightSheetOnPad()
+                .halfThenFullSheet()
                 .presentationDragIndicator(.visible)
         } else {
             AccountsView(mode: .announcement)
@@ -529,8 +528,11 @@ struct AccountsView: View {
     @Environment(\.isPresented) private var isPresented
     @Environment(\.dismiss) private var dismiss
 
-    /// Everyday accounts. Goals and debts are on the Budget tab.
+    /// Everyday accounts.
     @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)], predicate: AccountKind.everyday.predicate) private var accounts: FetchedResults<Account>
+    /// Goals and debts, listed under the everyday accounts. They're kept on the Plan tab, but an account made one
+    /// here would otherwise vanish from this list, with no way back from where it was changed.
+    @FetchRequest(sortDescriptors: [SortDescriptor(\.order), SortDescriptor(\.dateCreated)], predicate: NSCompoundPredicate(orPredicateWithSubpredicates: [AccountKind.goal.predicate, AccountKind.debt.predicate])) private var savings: FetchedResults<Account>
 
     /// Redraws Main's row when it's renamed or given another icon, here or on another device.
     @AppStorage(MainAccount.nameKey, store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var mainName = ""
@@ -547,6 +549,10 @@ struct AccountsView: View {
     @State private var showsMainDeleteAlert = false
     @State private var conversion: AccountConversion?
     @State private var adjusting: AccountChoice?
+    @State private var savingsDetail: Account?
+    @State private var editingSavings: SavingsEditorView.Target?
+    @State private var savingsToDelete: Account?
+    @State private var confirmedSavingsDelete: Account?
     /// Each account's balance in its own currency, by `AccountChoice.key`, shown on its row.
     @State private var balances: [String: MoneyTotal] = [:]
     @AppStorage("showCents", store: UserDefaults(suiteName: "group.com.rafaelsoh.dime")) private var showCents: Bool = true
@@ -696,9 +702,22 @@ struct AccountsView: View {
             .diagnosedSheet("deleteAccount", item: $toDelete) { account in
                 DeleteAccountSheet(account: account, dataController: dataController)
             }
-            .diagnosedSheet("accountsAdjustBalance", item: $adjusting) { choice in
-                BalanceAdjustmentView(account: choice)
+            .diagnosedSheet("accountsSavingsDetail", item: $savingsDetail) { account in
+                SavingsDetailSheet(account: account)
+                    .environmentObject(dataController)
             }
+            .diagnosedSheet("accountsEditSavings", item: $editingSavings) { target in
+                SavingsEditorView(target: target)
+            }
+            .confirmationSheet(
+                item: $savingsToDelete,
+                title: { "Delete '\($0.wrappedName)'?" },
+                message: { LocalizedStringKey(SavingsDeletion.message(for: $0)) },
+                onDismiss: deleteSavingsIfConfirmed
+            ) { account in
+                confirmedSavingsDelete = account
+            }
+            .balanceAdjustmentSheet("accountsAdjustBalance", account: $adjusting)
             .task {
                 await loadBalances()
             }
@@ -715,6 +734,12 @@ struct AccountsView: View {
                 // opens the account editor for a new account, a new one with a name typed, Card, or Card with its icons;
                 // `travel` opens Travel, in euros with `-demoAccountCurrencies`.
                 let arguments = ProcessInfo.processInfo.arguments
+                // `-accountsConvert` asks to make the first account a debt, as its menu does, for AccountConversionUITests.
+                if arguments.contains("-accountsConvert"), let account = accounts.first {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                        conversion = AccountConversion(account: account, kind: .debt)
+                    }
+                }
                 guard let index = arguments.firstIndex(of: "-accountEditor"), index + 1 < arguments.count else { return }
 
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
@@ -771,11 +796,7 @@ struct AccountsView: View {
                         adjustSwipeButton(.main)
                     }
                     .contextMenu {
-                        Button {
-                            adjusting = .main
-                        } label: {
-                            Label("Adjust Balance", systemImage: BalanceAdjustmentView.symbol)
-                        }
+                        adjustMenuButton(.main)
 
                         Button {
                             editing = .edit(.main)
@@ -808,11 +829,7 @@ struct AccountsView: View {
                             adjustSwipeButton(.account(account))
                         }
                         .contextMenu {
-                            Button {
-                                adjusting = .account(account)
-                            } label: {
-                                Label("Adjust Balance", systemImage: BalanceAdjustmentView.symbol)
-                            }
+                            adjustMenuButton(.account(account))
 
                             Button {
                                 editing = .edit(.account(account))
@@ -855,7 +872,11 @@ struct AccountsView: View {
                     .listRowInsets(EdgeInsets(top: 0, leading: .settingsRowInset, bottom: 0, trailing: .settingsRowInset))
             }
 
-            AccountSuggestionsSection(existingNames: [MainAccount.name] + accounts.map(\.wrappedName))
+            savingsSection(.goal, title: "Goals")
+            savingsSection(.debt, title: "Debts")
+
+            // A name a goal or debt has can't be taken again.
+            AccountSuggestionsSection(existingNames: [MainAccount.name] + accounts.map(\.wrappedName) + savings.map(\.wrappedName))
         }
         .environment(\.editMode, .constant(isReordering ? EditMode.active : EditMode.inactive))
         .environment(\.defaultMinListRowHeight, .settingsRowHeight)
@@ -869,6 +890,85 @@ struct AccountsView: View {
         } else {
             list
         }
+    }
+
+    // MARK: Goals and debts
+
+    private func deleteSavingsIfConfirmed() {
+        guard let account = confirmedSavingsDelete else { return }
+        confirmedSavingsDelete = nil
+        withAnimation {
+            dataController.deleteAccount(account)
+        }
+    }
+
+    /// Goals or debts, in the order the Plan tab has them. Nothing when there are none.
+    @ViewBuilder private func savingsSection(_ kind: AccountKind, title: LocalizedStringKey) -> some View {
+        let shown = LocalOrder.sorted(savings.filter { !$0.isGone && $0.accountKind == kind }, list: kind == .goal ? "goals" : "debts")
+
+        if !shown.isEmpty {
+            Section {
+                ForEach(shown) { account in
+                    savingsRow(account)
+                }
+            } header: {
+                Text(title)
+                    .font(.app(.subheadline, weight: .semibold))
+                    .frame(height: 32)
+                    .foregroundColor(Color.SubtitleText)
+                    .textCase(.uppercase)
+                    .listRowInsets(EdgeInsets(top: 0, leading: .settingsRowInset, bottom: 0, trailing: .settingsRowInset))
+            }
+        }
+    }
+
+    /// Opens the same sheet as its tile on the Plan tab, with that sheet's menu on a hold.
+    private func savingsRow(_ account: Account) -> some View {
+        let editTitle: LocalizedStringKey = account.isGoal ? "Edit Goal" : "Edit Debt"
+        let deleteTitle: LocalizedStringKey = account.isGoal ? "Delete Goal" : "Delete Debt"
+
+        return row(name: account.wrappedName, symbol: account.wrappedSymbol, isMain: false, choice: .account(account))
+            .onTapGesture {
+                savingsDetail = account
+            }
+            .swipeActions(edge: .trailing) {
+                Button {
+                    savingsToDelete = account
+                } label: {
+                    Image(systemName: "trash.fill")
+                }
+                .tint(Color.AlertRed)
+                .accessibilityLabel(Text(deleteTitle))
+            }
+            .swipeActions(edge: .leading) {
+                Button {
+                    editingSavings = .edit(account)
+                } label: {
+                    Image(systemName: "pencil")
+                }
+                .tint(Color("Yellow"))
+                .accessibilityLabel(Text(editTitle))
+            }
+            .contextMenu {
+                Button {
+                    editingSavings = .edit(account)
+                } label: {
+                    Label(editTitle, systemImage: "pencil")
+                }
+
+                Button {
+                    conversion = AccountConversion(account: account, kind: .everyday)
+                } label: {
+                    Label("Make It an Everyday Account", systemImage: "wallet.bifold")
+                }
+
+                Button(role: .destructive) {
+                    savingsToDelete = account
+                } label: {
+                    Label(deleteTitle, systemImage: "trash")
+                }
+                .tint(.red)
+            }
     }
 
     /// Shown only in the announcement sheet: what accounts are for, and that nothing logged so far has moved.
@@ -956,6 +1056,14 @@ struct AccountsView: View {
         .listRowInsets(EdgeInsets(top: 0, leading: .settingsRowInset, bottom: 0, trailing: .settingsRowInset))
     }
 
+    private func adjustMenuButton(_ choice: AccountChoice) -> some View {
+        Button {
+            adjusting = choice
+        } label: {
+            Label("Adjust Balance", systemImage: BalanceAdjustmentView.symbol)
+        }
+    }
+
     private func adjustSwipeButton(_ choice: AccountChoice) -> some View {
         Button {
             adjusting = choice
@@ -1013,7 +1121,7 @@ struct AccountsView: View {
 
             Spacer()
 
-            if mode == .welcome {
+            if mode == .welcome && choice.adjustsBalance {
                 setBalanceButton(choice)
             } else if showsBalances {
                 Text(balanceText(of: choice))
@@ -1030,7 +1138,7 @@ struct AccountsView: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
-        .accessibilityHint(Text(isMain ? "Renames the account" : "Edits the account"))
+        .accessibilityHint(choice.adjustsBalance ? Text(isMain ? "Renames the account" : "Edits the account") : Text(verbatim: ""))
     }
 }
 
@@ -1258,9 +1366,7 @@ struct AccountEditorSheet: View {
         .sheet(isPresented: $showingCurrencies) {
             CurrencyPickerSheet(currencyCode: $currencyCode, mainCurrency: CurrencyConverter.currentMainCurrency())
         }
-        .diagnosedSheet("accountEditorAdjustBalance", item: $adjusting) { choice in
-            BalanceAdjustmentView(account: choice)
-        }
+        .balanceAdjustmentSheet("accountEditorAdjustBalance", account: $adjusting)
         .confirmationDialog(Text("Currency"), isPresented: $askingToConvert, titleVisibility: .hidden) {
             Button("Convert to \(currencyCode)") {
                 finishSaving(convertingStoredAmounts: true)

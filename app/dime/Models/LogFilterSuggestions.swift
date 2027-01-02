@@ -95,21 +95,27 @@ enum LogFilterSuggestions {
         let weekend = LogFilters.weekend(in: calendar)
         for days in [weekend, Set(1 ... 7).subtracting(weekend)] {
             let title = LogFilters.title(ofWeekdays: days, calendar: calendar)
-            guard text.count > 2, matches(title, text) else { continue }
+            guard names(title, text) else { continue }
             add("days-\(title)", title, .symbol("calendar")) { $0.base.weekdays = days }
         }
 
-        if text.count > 2 {
-            for kind in EntryKind.allCases where (tracksIncome || kind != .income) && matches(kind.name, text) {
-                add("kind-\(kind.name)", kind.name, .none) { $0.kinds.insert(kind) }
-            }
-            let recurring = String(localized: "Recurring")
-            if matches(recurring, text) { add("recurring", recurring, .none) { $0.isRecurring = true } }
-            let upcoming = String(localized: "Upcoming")
-            if matches(upcoming, text), !filters.isUpcoming { add("upcoming", upcoming, .none) { $0.toggleUpcoming() } }
+        for kind in EntryKind.allCases where (tracksIncome || kind != .income) && names(kind.name, text) {
+            add("kind-\(kind.name)", kind.name, .none) { $0.kinds.insert(kind) }
         }
+        let recurring = String(localized: "Recurring")
+        if names(recurring, text) { add("recurring", recurring, .none) { $0.isRecurring = true } }
+        let upcoming = String(localized: "Upcoming")
+        if names(upcoming, text), !filters.isUpcoming { add("upcoming", upcoming, .none) { $0.toggleUpcoming() } }
 
         return Array(found.prefix(limit))
+    }
+
+    /// Whether what's typed is enough to mean one of the filters everyone has. Two letters could be anything, but
+    /// two characters are a whole word in Japanese, Korean and Chinese, and so is a short name typed in full.
+    static func names(_ name: String, _ text: String) -> Bool {
+        guard matches(name, text) else { return false }
+        if text.count > 2 || text.count == name.count { return true }
+        return text.count == 2 && text.unicodeScalars.allSatisfy { (0x3040 ... 0xD7AF).contains($0.value) || (0xF900 ... 0xFAFF).contains($0.value) }
     }
 
     /// Whether a word in `name` starts with what's typed, whatever its capitals and accents.

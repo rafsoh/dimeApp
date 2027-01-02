@@ -156,7 +156,7 @@ private struct NameSuggestionsModifier: ViewModifier {
     let isActive: Bool
     @EnvironmentObject private var data: DataController
     @EnvironmentObject private var model: MacModel
-    @AppStorage(NameSuggestions.key, store: dimeDefaults) private var isOn = false
+    @AppStorage(.suggestsNames) private var isOn: Bool
     @StateObject private var list = NameSuggestionList()
     @State private var anchor: NSView?
     /// The name just picked, which doesn't bring the list back.

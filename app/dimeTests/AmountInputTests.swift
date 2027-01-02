@@ -69,6 +69,16 @@ final class AmountInputTests: XCTestCase {
         }
     }
 
+    func testEditTextReadsBackInRegionsWithTheirOwnDigits() {
+        for id in ["ar_EG@numbers=arab", "ar_SA@numbers=arab", "fa_IR@numbers=arabext", "bn_BD@numbers=beng", "mr_IN@numbers=deva"] {
+            let locale = Locale(identifier: id)
+            XCTAssertEqual(AmountInput.text(for: 1234.5, locale: locale), "1234.5", id)
+            XCTAssertEqual(AmountInput.text(for: 93.7, currencyCode: "USD", locale: locale), "93.70", id)
+            XCTAssertEqual(AmountInput.parse(AmountInput.text(for: 1234.5, locale: locale), locale: locale), 1234.5, id)
+            XCTAssertEqual(AmountInput.parseSigned(AmountInput.text(for: -20.5, locale: locale), locale: locale), -20.5, id)
+        }
+    }
+
     func testEditKeepsTheLoggedCurrencyUnlessAnotherIsPicked() {
         XCTAssertEqual(TransactionEditRules.currency(stored: "EUR", chosen: nil, mainCurrency: "USD"), "EUR")
         XCTAssertNil(TransactionEditRules.currency(stored: nil, chosen: nil, mainCurrency: "USD"))
@@ -153,6 +163,21 @@ final class AmountInputTests: XCTestCase {
         // Arabic-Indic digits and separators become ones `parse` reads.
         XCTAssertEqual(AmountInput.sanitized("١٢٫٥٠"), "12.50")
         XCTAssertEqual(AmountInput.parse(AmountInput.sanitized("١٢٫٥٠")), 12.5)
+    }
+
+    func testPointsInACurrencySymbolAreDropped() {
+        XCTAssertEqual(AmountInput.sanitized("\u{200F}12.50\u{00A0}د.إ.\u{200F}"), "12.50")
+        XCTAssertEqual(AmountInput.sanitized("١٢٫٥٠٠ د.ك."), "12.500")
+        XCTAssertEqual(AmountInput.sanitized("12,50 kr."), "12,50")
+        XCTAssertEqual(AmountInput.sanitized("Rs. 1,250.50"), "1,250.50")
+        XCTAssertEqual(AmountInput.sanitized("-Rs. 12.50", allowsNegative: true), "-12.50")
+        XCTAssertEqual(AmountInput.sanitized("B/. 12.50"), "12.50")
+        XCTAssertEqual(AmountInput.sanitized("Rs.500"), "500")
+        XCTAssertEqual(AmountInput.sanitized("kr.12,50"), "12,50")
+        // The number's own stay.
+        XCTAssertEqual(AmountInput.sanitized("USD .75"), ".75")
+        XCTAssertEqual(AmountInput.sanitized("12. USD"), "12.")
+        XCTAssertEqual(AmountInput.parse(AmountInput.sanitized("12.50 د.إ."), locale: us), 12.5)
     }
 
     private func total(_ text: String, _ code: String = "USD", _ locale: Locale? = nil) -> Double? {
