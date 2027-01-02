@@ -56,7 +56,7 @@ struct PagerSpring: Equatable {
 enum PagerLanding {
     /// Where a swipe lands. Offsets are in pages and `velocity` in pages per second. `home` is the page it left, or was
     /// on its way to when the finger caught it.
-    static func page(home: Int, from start: CGFloat, to offset: CGFloat, velocity: CGFloat, isFlick: Bool, count: Int) -> Int {
+    static func page(home: Int, from start: CGFloat, to offset: CGFloat, velocity: CGFloat, isFlick: Bool, count: Int, width: CGFloat) -> Int {
         let landing: Int
         if isFlick {
             let direction = velocity > 0 ? 1 : -1
@@ -64,7 +64,8 @@ enum PagerLanding {
             landing = (offset - start) * CGFloat(direction) >= 0 ? home + direction : home
         } else {
             let pulled = offset + velocity * 0.12 - CGFloat(home)
-            landing = pulled > 0.45 ? home + 1 : pulled < -0.45 ? home - 1 : home
+            let needed = min(0.45, 200 / width)
+            landing = pulled > needed ? home + 1 : pulled < -needed ? home - 1 : home
         }
         return min(max(landing, 0), count - 1)
     }
@@ -448,7 +449,7 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
             let speed = state == .ended ? forward * velocity / width : 0
             let landing = PagerLanding.page(
                 home: drag.home, from: drag.start, to: offset, velocity: speed,
-                isFlick: state == .ended && abs(velocity) > 350, count: pages.count
+                isFlick: state == .ended && abs(velocity) > 350, count: pages.count, width: width
             )
             let changes = landing != selectedIndex
             mount(landing)
@@ -785,9 +786,6 @@ private final class SideBarHolder: UIView {
         // The empty tab, or something it's in.
         let tab = (bar?.selectedViewController as? UINavigationController)?.topViewController ?? bar?.selectedViewController
         guard let empty = tab?.viewIfLoaded else { return hit }
-        // The containers around the buttons can reach over the page, but the buttons never leave the side.
-        let insets = empty.safeAreaInsets
-        if point.x >= insets.left, point.x <= bounds.width - insets.right { return nil }
         return empty.isDescendant(of: hit) || hit.isDescendant(of: empty) ? nil : hit
     }
 }

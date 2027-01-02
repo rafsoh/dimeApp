@@ -195,9 +195,17 @@ final class TabPagerTests: XCTestCase {
     }
 
     func testFlickingBackTheOtherWayStays() {
-        XCTAssertEqual(PagerLanding.page(home: 1, from: 1, to: 1.4, velocity: -3, isFlick: true, count: 4), 1)
-        XCTAssertEqual(PagerLanding.page(home: 1, from: 1, to: 1.4, velocity: 3, isFlick: true, count: 4), 2)
-        XCTAssertEqual(PagerLanding.page(home: 3, from: 3, to: 3, velocity: 3, isFlick: true, count: 4), 3)
+        XCTAssertEqual(PagerLanding.page(home: 1, from: 1, to: 1.4, velocity: -3, isFlick: true, count: 4, width: 400), 1)
+        XCTAssertEqual(PagerLanding.page(home: 1, from: 1, to: 1.4, velocity: 3, isFlick: true, count: 4, width: 400), 2)
+        XCTAssertEqual(PagerLanding.page(home: 3, from: 3, to: 3, velocity: 3, isFlick: true, count: 4, width: 400), 3)
+    }
+
+    func testASlowSwipeOnAWidePageNeedsLessDistance() {
+        let width: CGFloat = 951
+        XCTAssertEqual(PagerLanding.page(home: 0, from: 0, to: 210 / width, velocity: 0, isFlick: false, count: 4, width: width), 1)
+        XCTAssertEqual(PagerLanding.page(home: 0, from: 0, to: 150 / width, velocity: 0, isFlick: false, count: 4, width: width), 0)
+        XCTAssertEqual(PagerLanding.page(home: 1, from: 1, to: 1 - 210 / width, velocity: 0, isFlick: false, count: 4, width: width), 0)
+        XCTAssertEqual(PagerLanding.page(home: 1, from: 1, to: 1 - 150 / width, velocity: 0, isFlick: false, count: 4, width: width), 1)
     }
 
     func testAPullOnATransactionIsItsOwn() {

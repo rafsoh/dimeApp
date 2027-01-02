@@ -36,8 +36,9 @@ final class TabSwipeUITests: XCTestCase {
     }
 
     private func drag(from start: CGVector, to end: CGVector) {
-        app.coordinate(withNormalizedOffset: start)
-            .press(forDuration: 0.03, thenDragTo: app.coordinate(withNormalizedOffset: end), withVelocity: .fast, thenHoldForDuration: 0)
+        let window = app.windows.firstMatch
+        window.coordinate(withNormalizedOffset: start)
+            .press(forDuration: 0.03, thenDragTo: window.coordinate(withNormalizedOffset: end), withVelocity: .fast, thenHoldForDuration: 0)
     }
 
     private func still(_ name: String) {
@@ -76,7 +77,7 @@ final class TabSwipeUITests: XCTestCase {
 
     private func row() throws -> XCUIElement {
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Transaction made at'")).allElementsBoundByIndex
-        return try XCTUnwrap(rows.first { $0.isHittable && $0.frame.midY < app.frame.height * 0.75 }, "No transaction in view")
+        return try XCTUnwrap(rows.first { $0.isHittable && $0.frame.midY < app.windows.firstMatch.frame.height * 0.75 }, "No transaction in view")
     }
 
     /// A slow pull on a transaction opens its delete button, and past that asks or deletes, as it always has.
@@ -156,7 +157,7 @@ final class TabSwipeUITests: XCTestCase {
         XCTAssertTrue(clear.waitForExistence(timeout: 5), "Nothing to clear the filters with")
         still("filters")
         for button in [clear, done] {
-            XCTAssertGreaterThan(button.frame.minX, app.frame.width * 0.8, "\(button.label) isn't in the side bar")
+            XCTAssertGreaterThan(button.frame.minX, app.windows.firstMatch.frame.width * 0.8, "\(button.label) isn't in the side bar")
         }
         clear.tap()
         XCTAssertTrue(clear.waitForNonExistence(timeout: 5), "The filters weren't cleared")
