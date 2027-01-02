@@ -9,6 +9,18 @@ import CoreData
 @testable import dime
 import XCTest
 
+/// Picks the account Insights shows, or none. The app the tests run in can have its Insights page open, which follows
+/// the setting a moment later and may first write back the account before. So this waits for the page to catch up.
+func setInsightsAccount(_ key: String?, file: StaticString = #filePath, line: UInt = #line) {
+    let defaults = UserDefaults(suiteName: CurrencyConverter.appGroup)
+    for _ in 0 ..< 10 {
+        defaults?.set(key, forKey: InsightsAccountFilter.key)
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.05))
+        if InsightsAccountFilter.selection == key ?? "" { return }
+    }
+    XCTFail("Insights kept another account", file: file, line: line)
+}
+
 final class AccountsTests: XCTestCase {
     private let dataController = DataController.shared
     private var inserted: [NSManagedObject] = []
@@ -1019,10 +1031,9 @@ final class AccountsTests: XCTestCase {
         let restoreRates = try cacheRates(of: code, on: [day] + earlier)
         defer { restoreRates() }
 
-        let defaults = UserDefaults(suiteName: CurrencyConverter.appGroup)
-        let selected = defaults?.string(forKey: InsightsAccountFilter.key)
+        let selected = UserDefaults(suiteName: CurrencyConverter.appGroup)?.string(forKey: InsightsAccountFilter.key)
         defer {
-            defaults?.set(selected, forKey: InsightsAccountFilter.key)
+            setInsightsAccount(selected)
             InsightsFilter.current = LogFilters()
         }
 
@@ -1046,7 +1057,7 @@ final class AccountsTests: XCTestCase {
             log(100, income: false, on: before)
             try context.save()
 
-            defaults?.set(savings.key, forKey: InsightsAccountFilter.key)
+            setInsightsAccount(savings.key)
             func dashboard() -> InsightsDashboardData {
                 InsightsDashboardData(period: period, dataController: dataController, incomeTracking: true, firstDay: before, selection: .account(savings))
             }
@@ -1089,7 +1100,7 @@ final class AccountsTests: XCTestCase {
         }
 
         // Across every account Insights stays in the main currency.
-        defaults?.set("", forKey: InsightsAccountFilter.key)
+        setInsightsAccount("")
         let everywhere = InsightsSeries.make(dataController, period: periods[0], income: true, accounts: nil)
         XCTAssertEqual(everywhere.amount, dataController.getInsights(type: 1, date: periods[0].start, income: true).amount)
         XCTAssertGreaterThanOrEqual(everywhere.amount, 3_200)
