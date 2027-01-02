@@ -91,6 +91,15 @@ final class CurrencyConverterTests: XCTestCase {
         XCTAssertFalse(total.report.isApproximate)
     }
 
+    func testABalanceMissingARateCannotBeAdjusted() throws {
+        let entries = [entry(10, "USD"), entry(9, "EUR")]
+        XCTAssertNil(CurrencyConverter(mainCurrency: "USD").total(of: entries).adjustment(to: 50))
+
+        let complete = CurrencyConverter(mainCurrency: "USD", rates: Rates(unitsPerDollar: ["EUR": 0.9])).total(of: entries)
+        XCTAssertEqual(try XCTUnwrap(complete.adjustment(to: 50)), 30, accuracy: 1e-9)
+        XCTAssertEqual(MoneyTotal().adjustment(to: -5), -5)
+    }
+
     func testCrossRatesGoThroughTheDollar() throws {
         let converter = CurrencyConverter(mainCurrency: "GBP", rates: Rates(unitsPerDollar: ["EUR": 0.9, "GBP": 0.75, "JPY": 150]))
 

@@ -130,7 +130,7 @@ struct AccountsPage: View {
             SavingsMoneySheet(account: move.account, action: move.action, undoManager: undoManager).environmentObject(data).environmentObject(model)
         }
         .sheet(item: $adjusting) { choice in
-            AdjustBalanceSheet(choice: choice, balance: content.summary.balances[choice.key]?.value ?? 0, undoManager: undoManager)
+            AdjustBalanceSheet(choice: choice, balance: content.summary.balances[choice.key] ?? MoneyTotal(), undoManager: undoManager)
                 .environmentObject(data).environmentObject(model)
         }
     }
@@ -803,30 +803,40 @@ struct AccountIconGrid: View {
 
 struct AdjustBalanceSheet: View {
     let choice: AccountChoice
-    let balance: Double
+    let balance: MoneyTotal
     /// The main window's, so it can be undone there once the sheet is gone.
     let undoManager: UndoManager?
     @EnvironmentObject private var data: DataController
     @EnvironmentObject private var model: MacModel
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
+    /// Tried to adjust while an amount in the balance had no exchange rate.
+    @State private var wantedRate = false
 
     var body: some View {
         let currency = model.currency(of: choice)
         VStack(alignment: .leading, spacing: 16) {
             Text("Adjust \(choice.name)’s Balance").dmText(.heading)
-            Text("Dime shows \(MoneyText.string(balance, currencyCode: currency, sign: balance < 0 ? .expense : .none)). Enter what it really is, and Dime logs the difference as a correction.")
+            Text("Dime shows \(MoneyText.string(balance.value, currencyCode: currency, sign: balance.value < 0 ? .expense : .none)). Enter what it really is, and Dime logs the difference as a correction.")
                 .dmText(.detail).foregroundStyle(DM.secondary).fixedSize(horizontal: false, vertical: true)
             AmountField(text: $text, currencyCode: currency, allowsNegative: true, placeholder: String(localized: "New balance"), startsFocused: true)
+            if wantedRate, !balance.report.isComplete {
+                Text("No exchange rate yet").dmText(.detail).foregroundStyle(DM.over)
+            }
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
                 Button("Adjust") {
                     guard let value = AmountInput.parseSigned(text) else { return }
+                    guard let difference = balance.adjustment(to: value) else {
+                        wantedRate = true
+                        data.refreshExchangeRates(force: true)
+                        return
+                    }
                     // The balance it already shows logs nothing, rather than a correction of zero.
                     let smallest = pow(10, -Double(CurrencyDigits.fractionDigits(for: currency))) / 2
-                    if abs(value - balance) >= smallest {
-                        let correction = data.saveBalanceAdjustment(in: choice, difference: value - balance, currencyCode: currency, date: .now, note: "")
+                    if abs(difference) >= smallest {
+                        let correction = data.saveBalanceAdjustment(in: choice, difference: difference, currencyCode: currency, date: .now, note: "")
                         data.save()
                         model.added([correction], undoManager: undoManager, actionName: String(localized: "Adjust Balance"))
                     }
