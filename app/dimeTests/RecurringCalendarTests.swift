@@ -286,3 +286,79 @@ final class RecurringCalendarTests: XCTestCase {
         XCTAssertEqual(abroad.upcoming.first?.amount, 5)
     }
 }
+
+// The calendar of actual transactions uses the recurring calendar's layout, but not its schedule.
+final class ActivityCalendarEntriesTests: XCTestCase {
+    private let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        calendar.firstWeekday = 2
+        return calendar
+    }()
+
+    private struct Entry: Equatable {
+        let name: String
+        let date: Date
+    }
+
+    private func date(_ year: Int, _ month: Int, _ day: Int, hour: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
+    }
+
+    private func entries(expenses: [Entry] = [], income: [Entry] = [], start: Date, end: Date) -> ActivityCalendarEntries<Entry> {
+        ActivityCalendarEntries(expenses: expenses, income: income, interval: DateInterval(start: start, end: end),
+                                calendar: calendar, date: \.date)
+    }
+
+    func testExpensesAndIncomeRemainSeparateOnTheSameDay() {
+        let morning = Entry(name: "Coffee", date: date(2026, 12, 8, hour: 9))
+        let evening = Entry(name: "Groceries", date: date(2026, 12, 8, hour: 19))
+        let salary = Entry(name: "Salary", date: date(2026, 12, 8, hour: 12))
+        let refund = Entry(name: "Refund", date: date(2026, 12, 9, hour: 10))
+        let month = entries(expenses: [refund, evening, morning], income: [salary],
+                            start: date(2026, 12, 1), end: date(2027, 1, 1))
+
+        XCTAssertEqual(month.day(morning.date).expenses, [evening, morning])
+        XCTAssertEqual(month.day(evening.date).income, [salary])
+        XCTAssertEqual(month.day(refund.date).expenses, [refund])
+        XCTAssertEqual(month.month.expenses, [refund, evening, morning])
+        XCTAssertEqual(month.month.income, [salary])
+    }
+
+    func testPeriodIncludesItsStartButNotTheNextPeriod() {
+        // A custom start of month on the 25th, spanning two calendar months and a year boundary.
+        let start = date(2026, 12, 25)
+        let end = date(2027, 1, 25)
+        let before = Entry(name: "Before", date: date(2026, 12, 24, hour: 23))
+        let atStart = Entry(name: "First", date: start)
+        let beforeEnd = Entry(name: "Last", date: date(2027, 1, 24, hour: 23))
+        let atEnd = Entry(name: "Next", date: end)
+        let month = entries(expenses: [before, atStart, beforeEnd, atEnd], income: [before, atEnd], start: start, end: end)
+
+        XCTAssertEqual(month.month.expenses, [atStart, beforeEnd])
+        XCTAssertTrue(month.month.income.isEmpty)
+        XCTAssertTrue(month.day(before.date).isEmpty)
+        XCTAssertTrue(month.day(end).isEmpty)
+    }
+
+    func testGroupingUsesLocalCalendarAcrossDaylightSaving() {
+        let late = Entry(name: "Late", date: date(2026, 3, 8, hour: 23))
+        let early = Entry(name: "Early", date: date(2026, 3, 8, hour: 1))
+        let next = Entry(name: "Next", date: date(2026, 3, 9))
+        let month = entries(expenses: [late, early, next], start: date(2026, 3, 1), end: date(2026, 4, 1))
+
+        XCTAssertEqual(month.day(early.date).expenses, [late, early])
+        XCTAssertEqual(month.day(next.date).expenses, [next])
+    }
+
+    func testEmptyAndLeapDay() {
+        let leap = Entry(name: "Leap day", date: date(2028, 2, 29, hour: 20))
+        let start = date(2028, 2, 1)
+        let end = date(2028, 3, 1)
+        XCTAssertTrue(entries(start: start, end: end).month.isEmpty)
+        let month = entries(income: [leap], start: start, end: end)
+        XCTAssertTrue(month.day(date(2028, 2, 28)).isEmpty)
+        XCTAssertEqual(month.day(leap.date).income, [leap])
+        XCTAssertTrue(month.month.expenses.isEmpty)
+    }
+}
