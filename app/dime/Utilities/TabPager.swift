@@ -783,6 +783,9 @@ private final class SideBarHolder: UIView {
         // The empty tab, or something it's in.
         let tab = (bar?.selectedViewController as? UINavigationController)?.topViewController ?? bar?.selectedViewController
         guard let empty = tab?.viewIfLoaded else { return hit }
+        // The containers around the buttons can reach over the page, but the buttons never leave the side.
+        let insets = empty.safeAreaInsets
+        if point.x >= insets.left, point.x <= bounds.width - insets.right { return nil }
         return empty.isDescendant(of: hit) || hit.isDescendant(of: empty) ? nil : hit
     }
 }
