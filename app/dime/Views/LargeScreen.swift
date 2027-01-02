@@ -443,6 +443,7 @@ struct LogSplitView<Log: View>: View {
         }
         .onChange(of: filters.isOpen) { isOpen in
             withAnimation(LogFilterMotion.spring) { tabBarManager.showsLogFilters = isOpen }
+            tabBarManager.openFilters = isOpen ? filters : nil
             if isOpen {
                 isInPlace = true
                 DispatchQueue.main.async { raiseFilters(filters.isOpen) }
@@ -455,20 +456,28 @@ struct LogSplitView<Log: View>: View {
             if showsFiltersBeside { filters.close() }
         }
         // A link can open another tab, which needs its tab bar.
-        .onDisappear {
-            guard filters.isOpen || isInPlace else { return }
-            filters.close()
-            tabBarManager.showsLogFilters = false
-            moves += 1
-            isUp = false
-            isInPlace = false
-            isLoose = false
-            isTall = false
+        .onDisappear(perform: putAway)
+        // On iPhone the page stays where it is when another tab opens.
+        .onReceive(NotificationCenter.default.publisher(for: .tabOpened)) { opened in
+            if opened.object as? String != (filters.place == .log ? "Log" : "Insights") { putAway() }
         }
         #if DEBUG
         .modifier(SelectNewestForScreenshots(newest: showsDetails ? anyTransaction.first : nil))
         .onAppear { FilterFrameMeter.run(filters) }
         #endif
+    }
+
+    /// Shuts the filters at once, when another tab opens.
+    private func putAway() {
+        guard filters.isOpen || isInPlace else { return }
+        filters.close()
+        tabBarManager.showsLogFilters = false
+        tabBarManager.openFilters = nil
+        moves += 1
+        isUp = false
+        isInPlace = false
+        isLoose = false
+        isTall = false
     }
 
     private func raiseFilters(_ isUp: Bool) {

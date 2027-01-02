@@ -9,6 +9,7 @@
 //  it lets go runs in the render server, where a busy main thread can't make it stutter.
 //
 
+import Combine
 import SwiftUI
 import UIKit
 
@@ -157,8 +158,10 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
     /// From the camera button in the Duo's side bar, with where that is in the window.
     var onScan: (CGRect) -> Void = { _ in }
     /// Off while something has the tab bar's place, such as the Log's filters or a page of Settings.
-    var canSwipe = true {
-        didSet { if canSwipe != oldValue { sideBar?.showsButtons = canSwipe } }
+    var canSwipe = true
+    /// The filters that are open, whose buttons take the place of the + in the Duo's side bar.
+    var openFilters: LogFilterModel? {
+        didSet { if openFilters !== oldValue { sideBar?.openFilters = openFilters } }
     }
 
     fileprivate let pages: [Page]
@@ -586,7 +589,7 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
                 }
             )
             bar.showsScanButton = showsScanButton
-            bar.showsButtons = canSwipe
+            bar.openFilters = openFilters
             sideBar = bar
             let holder = SideBarHolder(bar: bar)
             holder.frame = view.bounds
@@ -622,10 +625,23 @@ private final class SideBarController: UITabBarController, UITabBarControllerDel
         didSet { if showsScanButton != oldValue { updateButtons() } }
     }
 
-    /// Off while the page has buttons of its own in the side bar, such as the filters' Done, which go in the same place.
-    var showsButtons = true {
-        didSet { if showsButtons != oldValue { updateButtons() } }
+    /// The Log's or Insights' filters while they're open. Their Clear and Done go where the + and camera are.
+    var openFilters: LogFilterModel? {
+        didSet {
+            guard openFilters !== oldValue else { return }
+            isFiltering = openFilters?.isFiltering ?? false
+            // Told just before it changes, so it's read on the next turn.
+            filterChanges = openFilters?.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] _ in
+                guard let self, let isFiltering = self.openFilters?.isFiltering, isFiltering != self.isFiltering else { return }
+                self.isFiltering = isFiltering
+                self.updateButtons()
+            }
+            updateButtons()
+        }
     }
+
+    private var isFiltering = false
+    private var filterChanges: AnyCancellable?
 
     init(
         tabs: [(title: String, image: UIImage?, hasAddButton: Bool)], onAdd: @escaping () -> Void,
@@ -664,8 +680,13 @@ private final class SideBarController: UITabBarController, UITabBarControllerDel
 
     private func updateButtons() {
         for tab in tabsWithButtons {
-            guard showsButtons else {
-                tab.toolbarItems = []
+            if let openFilters {
+                let done = button("Done", "checkmark") { _ in openFilters.close() }
+                done.tintColor = UIColor(Color.DarkBackground)
+                if #available(iOS 26.0, *) { done.style = .prominent }
+                let clear = button("Clear Filters", LogFilterPanel.clearSymbol, hasHaptic: false) { _ in LogFilterPanel.clear(openFilters) }
+                // Done first, so it isn't moved from under a finger when Clear comes and goes.
+                tab.toolbarItems = isFiltering ? [.flexibleSpace(), done, .fixedSpace(8), clear] : [.flexibleSpace(), done]
                 continue
             }
             let add = button("Add New Transaction", "plus") { [weak self] _ in self?.onAdd() }
@@ -681,9 +702,9 @@ private final class SideBarController: UITabBarController, UITabBarControllerDel
         }
     }
 
-    private func button(_ title: String, _ symbol: String, action: @escaping (UIAction) -> Void) -> UIBarButtonItem {
+    private func button(_ title: String, _ symbol: String, hasHaptic: Bool = true, action: @escaping (UIAction) -> Void) -> UIBarButtonItem {
         let item = UIBarButtonItem(primaryAction: UIAction(title: NSLocalizedString(title, comment: ""), image: UIImage(systemName: symbol)) {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            if hasHaptic { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
             action($0)
         })
         if #available(iOS 27.1, *) { item.visibilityPriority = .high }
@@ -861,6 +882,7 @@ struct TabPager<Content: View>: UIViewControllerRepresentable {
     let tabs: [Tab]
     @Binding var selection: String
     let canSwipe: Bool
+    let openFilters: LogFilterModel?
     let context: TabPageContext
     let onAdd: () -> Void
     /// Nil when receipts can't be scanned.
@@ -932,6 +954,7 @@ struct TabPager<Content: View>: UIViewControllerRepresentable {
         controller.onScan = onScan ?? { _ in }
         controller.showsScanButton = onScan != nil
         controller.canSwipe = canSwipe
+        controller.openFilters = openFilters
         controller.showsSideBar = context.usesVerticalBar
         controller.select(self.selection)
     }

@@ -372,6 +372,7 @@ struct LogFilterPanel: View {
     @State private var maximumText = ""
     @State private var isKeyboardUp = false
     @FocusState private var amountField: AmountField?
+    @Environment(\.usesVerticalBar) private var usesVerticalBar
 
     /// Below the Log there's only room above the keyboard for the amount being typed. With nothing else there, it
     /// also can't be scrolled away as the system follows the cursor.
@@ -442,23 +443,15 @@ struct LogFilterPanel: View {
         .onChange(of: filters.base) { _ in readAmounts() }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in isKeyboardUp = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isKeyboardUp = false }
-        .sideBarSheet {
-            ToolbarItem(placement: .topBarLeading) {
-                if model.isFiltering {
-                    Button(action: clear) {
-                        Label("Clear Filters", systemImage: Self.clearSymbol)
-                    }
-                }
-            }
-            SideBarConfirmItem(title: "Done") { model.close() }
-        }
+        // There the tabs' own side bar has them: see `SideBarController`.
+        .environment(\.sheetButtonsInSideBar, usesVerticalBar)
     }
 
     private var filters: LogFilters { model.filters }
 
     // MARK: Header
 
-    private static let clearSymbol = "arrow.counterclockwise"
+    static let clearSymbol = "arrow.counterclockwise"
 
     private var header: some View {
         HStack {
@@ -497,7 +490,9 @@ struct LogFilterPanel: View {
         return Text("\(result.count) transactions")
     }
 
-    private func clear() {
+    private func clear() { Self.clear(model) }
+
+    static func clear(_ model: LogFilterModel) {
         UISelectionFeedbackGenerator().selectionChanged()
         withAnimation(.easeOut(duration: 0.2)) { model.clear(keepsDates: true) }
     }

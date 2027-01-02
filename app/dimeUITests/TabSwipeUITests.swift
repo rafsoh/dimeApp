@@ -151,7 +151,22 @@ final class TabSwipeUITests: XCTestCase {
         let done = app.buttons["Done"].firstMatch
         XCTAssertTrue(done.waitForExistence(timeout: 5), "The filters didn't open")
         XCTAssertTrue(add.waitForNonExistence(timeout: 5), "The + is in the way of the filters' buttons")
+        app.buttons["Food"].firstMatch.tap()
+        let clear = app.buttons["Clear Filters"].firstMatch
+        XCTAssertTrue(clear.waitForExistence(timeout: 5), "Nothing to clear the filters with")
         still("filters")
+        for button in [clear, done] {
+            XCTAssertGreaterThan(button.frame.minX, app.frame.width * 0.8, "\(button.label) isn't in the side bar")
+        }
+        clear.tap()
+        XCTAssertTrue(clear.waitForNonExistence(timeout: 5), "The filters weren't cleared")
+        // Another tab shuts them, and has its + again.
+        tab("Insights").tap()
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "The other tab has no +")
+        tab("Log").tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 5), "The filters stayed open")
+        filter.tap()
+        XCTAssertTrue(done.waitForExistence(timeout: 5), "The filters didn't open again")
         done.tap()
         XCTAssertTrue(add.waitForExistence(timeout: 5), "The + didn't come back")
     }

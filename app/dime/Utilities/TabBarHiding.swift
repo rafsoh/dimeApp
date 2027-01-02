@@ -14,6 +14,8 @@ class TabBarManager: ObservableObject {
     @Published var inNavigationLink = false
     /// The Log's filters take the tab bar's place while they're open.
     @Published var showsLogFilters = false
+    /// The filters that are open, whose buttons go in the iPhone Duo's side bar.
+    @Published var openFilters: LogFilterModel?
 
     var isHidden: Bool { hideTab || showsLogFilters }
 

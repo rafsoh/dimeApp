@@ -201,6 +201,7 @@ struct HomeView: View {
                 ],
                 selection: $currentTab,
                 canSwipe: !tabBarManager.isHidden,
+                openFilters: tabBarManager.openFilters,
                 context: pageContext,
                 onAdd: startNewTransaction,
                 onScan: showsScanButton ? { scanReceipt(from: $0, color: Color.DarkBackground) } : nil
