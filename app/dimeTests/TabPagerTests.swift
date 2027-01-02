@@ -65,8 +65,14 @@ final class TabPagerTests: XCTestCase {
                 XCTAssertNotEqual(other, index, "The open tab isn't there", line: line)
                 continue
             }
-            XCTAssertEqual(view.superview?.isHidden, other != index, "Page \(other)", line: line)
-            XCTAssertEqual(view.convert(view.bounds, to: window).minX, 0, accuracy: 0.5, "Page \(other)", line: line)
+            let x = view.convert(view.bounds, to: window).minX
+            if other == index {
+                XCTAssertEqual(view.superview?.isHidden, false, "The open tab is hidden", line: line)
+                XCTAssertEqual(x, 0, accuracy: 0.5, line: line)
+            } else {
+                // A page being made ready is drawn off screen for a moment.
+                XCTAssertTrue(view.superview?.isHidden == true || abs(x) >= width - 0.5, "Page \(other) is on screen", line: line)
+            }
         }
         let middle = CGPoint(x: width / 2, y: 400)
         XCTAssertTrue(window.hitTest(middle, with: nil)?.isDescendant(of: contents[index].view) == true, "Another tab gets the touches", line: line)
@@ -164,6 +170,20 @@ final class TabPagerTests: XCTestCase {
             try await settle()
             assertShows("Log", 0)
         }
+    }
+
+    func testAPageHearsItOpenedOnceItIsStill() async throws {
+        let heard = NSMutableArray()
+        let token = NotificationCenter.default.addObserver(forName: .tabOpened, object: nil, queue: nil) { heard.add($0.object as? String ?? "") }
+        defer { NotificationCenter.default.removeObserver(token) }
+        swipe(0.6)
+        XCTAssertEqual(heard as? [String], [])
+        try await settle()
+        XCTAssertEqual(heard as? [String], ["Insights"])
+        swipe(0.1)
+        try await settle()
+        pager.select("Log")
+        XCTAssertEqual(heard as? [String], ["Insights", "Log"])
     }
 
     func testTheSpringNeverRunsPastItsPage() {

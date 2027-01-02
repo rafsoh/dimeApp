@@ -47,7 +47,6 @@ struct HomeView: View {
     @ObservedObject var dataController = DataController.shared
 
     @State var currentTab = "Log"
-    @State private var launched: String?
 
     #if DEBUG
     @State private var debugAccountsScreen: String?
@@ -82,7 +81,6 @@ struct HomeView: View {
 
     @State private var pendingURL: URL?
     @State private var launchSearch = false
-
 
     @EnvironmentObject var tabBarManager: TabBarManager
 
@@ -122,6 +120,9 @@ struct HomeView: View {
     // Hiding Native TabBar...
     init(topEdge: CGFloat, bottomEdge: CGFloat) {
         UITabBar.appearance().isHidden = true
+        // The Duo's system side bar shows these tabs: its selected tab is black or white like the app's own bars,
+        // never the system's blue.
+        UITabBar.appearance().tintColor = .label
         self.topEdge = topEdge
         self.bottomEdge = bottomEdge
     }
@@ -135,7 +136,6 @@ struct HomeView: View {
 
     private func iPadTab<Content: View>(_ name: String, title: String? = nil, @ViewBuilder content: () -> Content) -> some View {
         tabContent(content)
-            .readsVerticalBar($usesVerticalBar) // temporary, for -systemTabs
             .tabItem {
                 Label(LocalizedStringKey(title ?? name), image: name)
             }
@@ -190,7 +190,7 @@ struct HomeView: View {
     /// iPhone swipes between its tabs; iPad has a sidebar for them instead.
     @ViewBuilder
     private var tabView: some View {
-        if UIDevice.current.userInterfaceIdiom == .phone, !ProcessInfo.processInfo.arguments.contains("-systemTabs") {
+        if UIDevice.current.userInterfaceIdiom == .phone {
             TabPager(
                 tabs: [
                     .init(id: "Log", title: "Log"),
@@ -385,28 +385,6 @@ struct HomeView: View {
         }
         .onAppear {
             MainThreadActivity.setScreen(currentTab)
-        }
-        .overlay(alignment: .topLeading) {
-            if let launched {
-                Text(launched).font(.system(size: 2)).accessibilityIdentifier("launched")
-            }
-        }
-        .onAppear {
-            guard ProcessInfo.processInfo.arguments.contains("-measureLaunch") else { return }
-            // Two turns on, once the first frame has been drawn.
-            DispatchQueue.main.async { DispatchQueue.main.async {
-                var info = kinfo_proc(), size = MemoryLayout<kinfo_proc>.stride
-                var name: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
-                sysctl(&name, 4, &info, &size, nil, 0)
-                let start = Double(info.kp_proc.p_starttime.tv_sec) + Double(info.kp_proc.p_starttime.tv_usec) / 1_000_000
-                let shown = (Date().timeIntervalSince1970 - start) * 1000
-                DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
-                    var vm = task_vm_info_data_t()
-                    var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
-                    _ = withUnsafeMutablePointer(to: &vm) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) } }
-                    launched = "\(Int(shown)) ms, \(vm.phys_footprint / 1_048_576) MB"
-                }
-            } }
         }
         .onChange(of: currentTab) { tab in
             MainThreadActivity.setScreen(tab)

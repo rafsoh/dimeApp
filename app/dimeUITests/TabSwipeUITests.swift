@@ -89,8 +89,8 @@ final class TabSwipeUITests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -row.frame.width * 0.65, dy: 0)), withVelocity: 180, thenHoldForDuration: 0.3)
         Thread.sleep(forTimeInterval: 1.5)
         assertOn("Log", "Pulling a transaction changed the tab")
-        let asks = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Delete'")).firstMatch.exists
-        print("UITEST pulled: \(before) before, \(same.count) after, buttons \(app.buttons.allElementsBoundByIndex.map(\.label))")
+        // A repeating one offers to stop it.
+        let asks = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Delete' OR label == 'Stop Recurring'")).firstMatch.exists
         XCTAssertTrue(asks || same.count < before, "Pulling a transaction no longer deletes it")
         still("pulled")
     }
@@ -147,42 +147,5 @@ final class TabSwipeUITests: XCTestCase {
         let results = app.staticTexts["tabFrames"]
         XCTAssertTrue(results.waitForExistence(timeout: 120), "The swipes weren't measured")
         for line in results.label.split(separator: "\n") { print("UITEST frames \(line)") }
-    }
-
-    /// Temporary: launch time and memory against the tabs as they were.
-    func testLaunchComparedWithTheOldTabs() {
-        for arguments in [["-systemTabs"], [], ["-systemTabs"], []] {
-            let app = XCUIApplication()
-            self.app = app
-            app.launchArguments = ["-demoData", "varied", "-skipOnboarding", "-measureLaunch"] + arguments
-            app.launch()
-            app.terminate()
-            var times: [String] = []
-            for _ in 0 ..< 5 {
-                app.launch()
-                let launched = app.staticTexts["launched"]
-                times.append(launched.waitForExistence(timeout: 40) ? launched.label : "none")
-                app.terminate()
-            }
-            print("UITEST launch \(arguments.isEmpty ? "swiping tabs" : "old tabs"): \(times)")
-        }
-    }
-
-    /// Temporary: how a pull deletes with the tabs as they were and as they are.
-    func testPullsComparedWithTheOldTabs() throws {
-        for tabs in ["-systemTabs", "-newTabs"] {
-            for speed in [180, 400, 1000] as [CGFloat] {
-                launch(tabs)
-                let row = try row()
-                let same = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", row.label))
-                let before = same.count
-                let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
-                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -row.frame.width * 0.65, dy: 0)), withVelocity: XCUIGestureVelocity(speed), thenHoldForDuration: 0.3)
-                Thread.sleep(forTimeInterval: 1.5)
-                print("UITEST pull \(tabs) \(speed): \(row.label) \(row.frame), \(before) before, \(same.count) after, Log selected \(tab("Log").isSelected), \(app.buttons.allElementsBoundByIndex.map(\.label))")
-                still("pull\(tabs)-\(Int(speed))")
-                app.terminate()
-            }
-        }
     }
 }

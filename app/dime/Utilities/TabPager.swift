@@ -9,7 +9,6 @@
 //  it lets go runs in the render server, where a busy main thread can't make it stutter.
 //
 
-import CoreData
 import SwiftUI
 import UIKit
 
@@ -175,6 +174,8 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
     private var slots: [UIView] = []
     private var mounted: Set<Int> = []
     private var laidOutSize = CGSize.zero
+    /// The tab `tabOpened` was last posted for.
+    private var toldIndex: Int
 
     /// Where a finger took hold of the track, and the tab it left or was on its way to.
     private var drag: (home: Int, start: CGFloat)?
@@ -195,6 +196,7 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
         self.pages = pages
         selectedIndex = pages.firstIndex { $0.id == selected } ?? 0
         offset = CGFloat(selectedIndex)
+        toldIndex = selectedIndex
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -233,6 +235,7 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
         laidOutSize = view.bounds.size
         dropTheFinger()
         rest()
+        tellIfOpened()
     }
 
     // MARK: Pages
@@ -256,9 +259,6 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
         track.layer.sublayerTransform = moved
         CATransaction.commit()
         arrange()
-        #if DEBUG
-        TabFrameMeter.mounted(pages[index].id)
-        #endif
     }
 
     /// The other tabs are made ready one at a time once the first has settled, nearest first, so launching costs no
@@ -375,6 +375,7 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
             guard let self, self.glides == glide, self.spring != nil else { return }
             self.spring = nil
             self.arrange()
+            self.tellIfOpened()
         }
         self.spring = spring
         place(target)
@@ -395,7 +396,7 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
         selectedIndex = index
         rest()
         sideBar?.selectedIndex = index
-        told(index)
+        tellIfOpened()
     }
 
     /// A finger that's still down has lost the pages.
@@ -406,8 +407,11 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
         pan.isEnabled = true
     }
 
-    private func told(_ index: Int) {
-        NotificationCenter.default.post(name: .tabOpened, object: pages[index].id)
+    /// Once the page is still: what it then brings up to date would take frames from the swipe.
+    private func tellIfOpened() {
+        guard !isMoving, toldIndex != selectedIndex else { return }
+        toldIndex = selectedIndex
+        NotificationCenter.default.post(name: .tabOpened, object: selectedPage)
     }
 
     // MARK: Swiping
@@ -451,8 +455,8 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
             if changes {
                 sideBar?.selectedIndex = landing
                 onSelect(selectedPage)
-                told(landing)
             }
+            tellIfOpened()
 
         default:
             break
@@ -747,45 +751,17 @@ private final class SideBarHolder: UIView {
 }
 
 #if DEBUG
-extension TabPagerController {
-    func unmountOthers() {
-        for (index, page) in pages.enumerated() where index != selectedIndex { page.content.view.removeFromSuperview() }
-    }
-}
-
-/// `-measureTabs` swipes through the tabs and back a few times and measures how smoothly each swipe went: the frames
-/// that came late and the longest wait for one. The results end up in a label for a UI test to read.
+/// `-measureTabs` swipes through the tabs and back a few times and counts the frames that came late on the main thread,
+/// while the finger was down and once it had let go, when the glide itself runs on without the main thread. The results
+/// end up in a label for a UI test to read.
 @MainActor
 final class TabFrameMeter: NSObject {
     private static var shared: TabFrameMeter?
-    private static var mounts: [String] = []
-
-    /// How much memory the app uses, as Xcode's gauge and the system's own limits count it.
-    private static var memory: Double {
-        var info = task_vm_info_data_t()
-        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
-        let result = withUnsafeMutablePointer(to: &info) {
-            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) }
-        }
-        return result == KERN_SUCCESS ? Double(info.phys_footprint) / 1_048_576 : 0
-    }
-
-    /// Notes what making a page ready cost: how long the main thread was held up, and the memory before and after.
-    static func mounted(_ name: String) {
-        guard ProcessInfo.processInfo.arguments.contains("-measureTabs") else { return }
-        let before = memory, start = CACurrentMediaTime(), busy = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            mounts.append(String(
-                format: "made %@ ready: main thread busy %.0f ms over %.0f ms, memory %.0f to %.0f MB", name,
-                Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - busy) / 1_000_000, (CACurrentMediaTime() - start) * 1000, before, memory
-            ))
-        }
-    }
 
     private var last: CFTimeInterval?
-    private var frames = 0
     private var late = 0
     private var longest: CFTimeInterval = 0
+    private var results: [String] = []
 
     static func run(_ pager: TabPagerController) {
         guard shared == nil, ProcessInfo.processInfo.arguments.contains("-measureTabs") else { return }
@@ -793,67 +769,48 @@ final class TabFrameMeter: NSObject {
         shared = meter
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 8_000_000_000)
+            // What the machine drops with nothing going on.
+            meter.results.append("still: " + (await meter.count { try? await Task.sleep(nanoseconds: 800_000_000) }))
             for round in 1 ... 3 {
                 for (name, direction) in [("Insights", -1.0), ("Plan", -1), ("Settings", -1), ("Plan", 1), ("Insights", 1), ("Log", 1)] {
                     await meter.swipe(pager, CGFloat(direction), "to \(name) \(round)")
                 }
             }
-            await meter.save(pager, "every page kept")
-            pager.unmountOthers()
-            await meter.save(pager, "only the Log kept")
             let label = UILabel()
             label.accessibilityIdentifier = "tabFrames"
-            label.text = (mounts + meter.results).joined(separator: "\n")
+            label.text = meter.results.joined(separator: "\n")
             label.frame = CGRect(x: 0, y: 0, width: 1, height: 1)
             pager.view.addSubview(label)
             shared = nil
         }
     }
 
-    private var results: [String] = []
-
     private func swipe(_ pager: TabPagerController, _ direction: CGFloat, _ name: String) async {
-        (last, frames, late, longest) = (nil, 0, 0, 0)
-        let link = CADisplayLink(target: self, selector: #selector(tick))
-        link.add(to: .main, forMode: .common)
-        try? await Task.sleep(nanoseconds: 100_000_000)
-        let start = CACurrentMediaTime()
-        pager.handlePan(state: .began, translation: direction * 10, velocity: direction * 600)
-        let opening = CACurrentMediaTime() - start
-        for step in 1 ... 12 {
-            try? await Task.sleep(nanoseconds: 16_000_000)
-            pager.handlePan(state: .changed, translation: direction * CGFloat(10 + step * 12), velocity: direction * 600)
+        let dragging = await count {
+            pager.handlePan(state: .began, translation: direction * 10, velocity: direction * 600)
+            for step in 1 ... 12 {
+                try? await Task.sleep(nanoseconds: 16_000_000)
+                pager.handlePan(state: .changed, translation: direction * CGFloat(10 + step * 12), velocity: direction * 600)
+            }
         }
-        pager.handlePan(state: .ended, translation: direction * 154, velocity: direction * 600)
-        try? await Task.sleep(nanoseconds: 600_000_000)
-        link.invalidate()
-        results.append(String(format: "%@: %d shown, %d late, longest %.0f ms, opening the page %.0f ms, ended on %@", name, frames, late, longest * 1000, opening * 1000, pager.selectedPage))
+        let after = await count {
+            pager.handlePan(state: .ended, translation: direction * 154, velocity: direction * 600)
+            try? await Task.sleep(nanoseconds: 600_000_000)
+        }
+        results.append("\(name): dragging \(dragging); after \(after); on \(pager.selectedPage)")
         try? await Task.sleep(nanoseconds: 600_000_000)
     }
 
-    /// What saving a transaction costs with the other pages there to be redrawn too, and without them.
-    private func save(_ pager: TabPagerController, _ name: String) async {
-        let context = DataController.shared.container.viewContext
-        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
-        request.fetchLimit = 1
-        request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]
-        guard let transaction = try? context.fetch(request).first else { return }
-        for round in 1 ... 4 {
-            (last, frames, late, longest) = (nil, 0, 0, 0)
-            let link = CADisplayLink(target: self, selector: #selector(tick))
-            link.add(to: .main, forMode: .common)
-            try? await Task.sleep(nanoseconds: 100_000_000)
-            let busy = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
-            transaction.amount += 1
-            try? context.save()
-            try? await Task.sleep(nanoseconds: 900_000_000)
-            link.invalidate()
-            results.append(String(format: "saving, %@ %d: %d late, longest %.0f ms, main thread busy %.0f ms", name, round, late, longest * 1000, Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - busy) / 1_000_000))
-        }
+    private func count(during work: () async -> Void) async -> String {
+        (last, late, longest) = (nil, 0, 0)
+        let link = CADisplayLink(target: self, selector: #selector(tick))
+        link.add(to: .main, forMode: .common)
+        await work()
+        link.invalidate()
+        return String(format: "%d late, longest %.0f ms", late, longest * 1000)
     }
 
     @objc private func tick(_ link: CADisplayLink) {
-        frames += 1
         if let last {
             let wait = link.timestamp - last
             longest = max(longest, wait)
