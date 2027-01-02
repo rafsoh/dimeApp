@@ -165,6 +165,8 @@ final class TabSwipeUITests: XCTestCase {
         XCTAssertTrue(add.waitForExistence(timeout: 5), "The other tab has no +")
         tab("Log").tap()
         XCTAssertTrue(done.waitForNonExistence(timeout: 5), "The filters stayed open")
+        let adds = app.buttons.matching(NSPredicate(format: "label == %@", "Add New Transaction"))
+        XCTAssertEqual(adds.count, 1, "The Log has more than one +")
         filter.tap()
         XCTAssertTrue(done.waitForExistence(timeout: 5), "The filters didn't open again")
         done.tap()

@@ -579,8 +579,10 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
                 onScan: { [weak self] in self?.onScan($0) },
                 onSelect: { [weak self] index in
                     guard let self else { return }
+                    // The binding first. Opening the tab shuts the Log's filters, and the update that follows
+                    // would put back whichever tab the binding still named.
+                    self.onSelect(self.pages[index].id)
                     self.select(self.pages[index].id)
-                    self.onSelect(self.selectedPage)
                 },
                 onInsets: { [weak self] insets in
                     guard let self, self.showsSideBar else { return }
