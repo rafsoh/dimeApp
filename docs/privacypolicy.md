@@ -23,6 +23,18 @@ When the app crashes, freezes, or detects that data may have gone missing, it se
 
 Reports never include your transaction amounts, notes, dates, currencies, category names, budget names or any other text you type. They also don't include your name, Apple ID, device name, advertising identifier, or screenshots of the app. IP addresses are not stored, and reports are not linked to you or used for tracking or advertising.
 
+**Dime for Mac**
+
+Your transactions, categories, budgets, accounts and notes are stored on your Mac. iCloud sync and your main currency work as they do in Dime for iOS, and you can turn sync off in Settings. I cannot see your data.
+
+Exchange rates are downloaded from the same services as on iOS, and those requests never include your amounts, notes or any other data you enter.
+
+Auto-Categorise and Scan Receipt run on your Mac, with Apple's on-device model and Vision framework. Your notes, receipts and category names are not sent to me or to a server.
+
+**AI agents.** You can connect an AI agent, such as Claude Code or Codex, in Settings > Agents. Nothing is connected until you do this yourself. A connected agent can read what you have logged in Dime, including amounts, notes, categories, accounts and budgets. What it reads is sent to the company that makes the agent, and is handled under that company's privacy policy. None of it is sent to me. You choose whether each agent can only read or also make changes, and you can disconnect it at any time. Disconnecting does not delete what the agent's company has already received. Dime keeps a list of the changes agents made on your Mac, so you can undo them.
+
+When the app crashes, freezes, or detects that data may have gone missing, it sends a diagnostic report to Sentry. It also tells Sentry when the app is opened and closed, so I can see how often each version crashes. The Mac app does not send performance timings. Otherwise, reports contain the same kinds of information as on iOS, and never your amounts, notes or any other text you type.
+
 **Dime for Android**
 
 On Android, your transactions, categories, budgets and notes stay on your device. If you have turned on Android's backup in your phone's settings, Android includes them in your device backup to your Google account, and when you set up a new phone from an old one. Google handles those backups under its own privacy policy; I cannot see them.
@@ -39,7 +51,7 @@ I do not knowingly collect personal information from children.
 
 I may update this Privacy Policy from time to time. The new policy will be posted on this page.
 
-Last updated: Dec 1, 2026
+Last updated: Jan 1, 2027
 
 **Contact Us**
 

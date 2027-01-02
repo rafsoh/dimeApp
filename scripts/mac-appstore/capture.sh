@@ -29,6 +29,8 @@ shot() {  # name, extra args...
   screencapture -o -x -l"$(winid)" "$OUT/$name.png"
   echo "captured $name"
 }
+# With a name as the third argument and WINDOW=popover, only the open Quick Add popover.
+if [ "${WINDOW:-}" = popover ]; then screencapture -o -x -l"$(winid popover)" "$OUT/$3.png"; exit; fi
 L="-demoColourScheme 1"; D="-demoColourScheme 2"
 shot 01-log-light        -macPage log $L
 shot 02-insights-light   -macPage insights $L

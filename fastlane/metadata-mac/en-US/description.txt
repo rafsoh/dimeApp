@@ -1,0 +1,32 @@
+Dime is a simple, beautiful way to track your spending, now made for the Mac.
+
+LOG IT IN SECONDS
+• Add an expense from the menu bar, or with a shortcut from any app.
+• Type sums straight into the amount, like 86.40/3.
+• Set up repeating expenses and income once, and see what's coming up.
+• Import and export your data as CSV.
+
+SEE WHERE IT GOES
+• Insights by week, month, quarter, year or any dates you choose.
+• Spending by category and account, your largest expenses and your net worth over time.
+• Filter by category, account or amount, and save the views you use most.
+
+STAY ON TRACK
+• Budgets for your categories.
+• Goals and debts, with what's left to pay or save.
+• Accounts in different currencies, added up in your main one.
+
+MADE FOR YOUR MAC
+• Keyboard shortcuts, undo and editing several transactions at once.
+• Light and dark mode.
+• Lock Dime with Touch ID or your Mac's password.
+
+IN SYNC WITH YOUR IPHONE
+Sync with Dime on your other devices through your own iCloud account. You can also turn it off and keep everything on this Mac.
+
+WORKS WITH YOUR AI AGENT
+If you like, connect an agent such as Claude Code or Codex. Ask it what you spent on food, or have it add an expense. Nothing is connected until you choose to, and you decide whether it can only read, or make changes too. What an agent reads is sent to the company that makes it.
+
+On Macs with Apple Intelligence and macOS 26, Dime can also pick categories for you and read receipts from a picture, right on your Mac.
+
+Dime is free, with no ads and no paywalls. It was built by a solo student developer. If you have any questions or feedback, get in touch from the Help menu.

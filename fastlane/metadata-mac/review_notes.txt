@@ -1,0 +1,17 @@
+This is the first macOS version of Dime, which is already on the App Store for iPhone and iPad. No sign-in or demo account is needed.
+
+TO TRY IT: finish the short setup, then press Command-N to add a transaction. Dime's menu bar item opens Quick Add.
+
+ICLOUD: sync is optional and uses the user's own private CloudKit database. It can be turned off in Settings. Dime works without an iCloud account.
+
+IN-APP PURCHASES: Help > Tip Jar has three optional tips, the same products as the iPhone app. They unlock nothing.
+
+AI AGENTS (Settings > Agents): the user can let an AI agent already installed on their Mac, such as Claude Code, work with their Dime data. This is optional, and nothing is connected by default.
+- Dime contains no AI service and sends no data to one itself. The agent starts Dime's own sandboxed executable with the argument --mcp and talks to it over standard input and output. That process has no window, makes no network requests and ends when the agent closes the connection. Dime installs no helper, login item or background service.
+- Before connecting, the screen says: "A connected agent can read your data. What it reads goes to the company that makes it." Nothing is shared until the user clicks Connect.
+- Connecting adds Dime to the agent's own settings file. The user picks that file in the standard macOS open panel, so Dime uses only the user-selected file entitlement.
+- Each agent has its own key and access level: Read Only, Ask First or Full Access. With Ask First, Dime asks the user before anything is deleted and before larger changes. Settings > Agents > Activity lists every change, with Undo. Agents can be disconnected at any time.
+- Reviewing this does not require an agent: the screen and its disclosure can be seen in Settings > Agents.
+- To try it with Claude Code: open Settings > Agents, click Connect next to Claude Code and confirm the file. Then start a new Claude Code session and ask "How much did I spend this month?".
+
+APPLE INTELLIGENCE: categorising and reading receipts use Apple's on-device model, and appear only where it is available (macOS 26).
