@@ -430,12 +430,12 @@ struct InsightsView: View {
                 route = .allAccounts
             } else if value == "account" {
                 let expenses = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: false)
-                if let top = InsightsAccountTotal.make(from: expenses).first {
+                if let top = InsightsAccountTotal.make(from: expenses, using: InsightsAccountFilter.converter()).first {
                     route = .account(top.account)
                 }
             } else {
                 let items = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: income)
-                if let top = InsightsCategoryTotal.make(from: items).first {
+                if let top = InsightsCategoryTotal.make(from: items, using: InsightsAccountFilter.converter()).first {
                     route = .category(top.slice)
                 }
             }
@@ -1150,7 +1150,8 @@ struct InsightsCategoryTotal: Identifiable {
 
     var id: String { slice.id }
 
-    /// Shares are of `denominator`, or of these transactions' own total without one.
+    /// Shares are of `denominator`, or of these transactions' own total without one. In the main currency, as budgets
+    /// are, unless given another converter: Insights passes `InsightsAccountFilter.converter()`.
     static func make(from transactions: [Transaction], of denominator: Double? = nil, using converter: CurrencyConverter = .current()) -> [InsightsCategoryTotal] {
         var totals = [CategorySlice: Double]()
 
@@ -1252,7 +1253,7 @@ func insightsCategoryChange(_ dataController: DataController, period: InsightsPe
     guard period.comparesWithPrevious else { return nil }
     let previous = period.shifted(by: -1)
     let cutoff = period.previousComparisonEnd()
-    let base = insightsTransactions(dataController, from: previous.start, to: cutoff, income: slice.income, slice: slice).total(using: .current()).value
+    let base = insightsTransactions(dataController, from: previous.start, to: cutoff, income: slice.income, slice: slice).total(using: InsightsAccountFilter.converter()).value
 
     guard base > 0, amount > 0 else { return nil }
 
@@ -1264,7 +1265,7 @@ func insightsAccountChange(_ dataController: DataController, period: InsightsPer
     guard period.comparesWithPrevious else { return nil }
     let previous = period.shifted(by: -1)
     let cutoff = period.previousComparisonEnd()
-    let base = insightsTransactions(dataController, from: previous.start, to: cutoff, income: false, account: account).total(using: .current()).value
+    let base = insightsTransactions(dataController, from: previous.start, to: cutoff, income: false, account: account).total(using: InsightsAccountFilter.converter()).value
 
     guard base > 0, amount > 0 else { return nil }
 
@@ -1445,14 +1446,14 @@ struct InsightsSeries {
     let report: ConversionReport
 
     static func make(_ dataController: DataController, period: InsightsPeriod, income: Bool, accounts: NSPredicate?) -> InsightsSeries {
+        let converter = InsightsAccountFilter.converter()
         guard period.hasFlexibleBars || !InsightsFilter.current.isEmpty else {
-            let insights = dataController.getInsights(type: period.type, date: period.start, income: income, accounts: accounts)
+            let insights = dataController.getInsights(type: period.type, date: period.start, income: income, accounts: accounts, using: converter)
             return InsightsSeries(amount: insights.amount, dates: insights.dates, values: insights.dateDictionary, report: insights.report)
         }
 
         // A year's bars are the user's months, which can start on any day.
         let dates = period.type == 3 ? yearMonthBarStarts(year: period.start) : period.dataDates
-        let converter = InsightsAccountFilter.converter()
         var groups = Array(repeating: [Transaction](), count: dates.count)
         for transaction in insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: income) {
             let date = transaction.wrappedDate
@@ -2443,9 +2444,10 @@ struct InsightsDashboardData {
     init(period: InsightsPeriod, dataController: DataController, incomeTracking: Bool, firstDay: Date?, breaksDownByAccount: Bool = false, selection: AccountChoice? = nil, looks: InsightsLooks? = nil, caption: String = "") {
         let isNarrowed = !InsightsFilter.current.isEmpty
         let stacks = !InsightsFilter.current.base.categories.isEmpty
+        let converter = InsightsAccountFilter.converter()
         // Picked categories are shown each on its own, a picked group's too.
         func categoryTotals(_ items: [Transaction], income: Bool) -> [InsightsCategoryTotal] {
-            stacks ? InsightsCategoryTotal.make(from: items) : InsightsCategoryTotal.make(from: items, groupedIn: dataController.container.viewContext, income: income)
+            stacks ? InsightsCategoryTotal.make(from: items, using: converter) : InsightsCategoryTotal.make(from: items, groupedIn: dataController.container.viewContext, income: income, using: converter)
         }
         self.isNarrowed = isNarrowed
         self.looks = looks
@@ -2454,7 +2456,6 @@ struct InsightsDashboardData {
         self.selection = selection
         let accounts = InsightsAccountFilter.predicate(in: dataController)
         let span = Double(insightsAverageSpan(dataController, period: period, firstDay: firstDay))
-        let converter = InsightsAccountFilter.converter()
 
         // A period in progress compares with the last one up to the same point: a salary not paid yet isn't a
         // drop, and the first days of a month aren't a fall in spending. A custom range compares with nothing.
@@ -2485,7 +2486,7 @@ struct InsightsDashboardData {
             projection: projection,
             categories: spentTotals,
             largest: insightsLargestFirst(expenses, limit: 3),
-            accountTotals: breaksDownByAccount ? InsightsAccountTotal.make(from: expenses) : [],
+            accountTotals: breaksDownByAccount ? InsightsAccountTotal.make(from: expenses, using: converter) : [],
             stack: stacks ? InsightsStackPart.make(from: expenses, totals: spentTotals, dates: spentInsights.dates, converter: converter) : []
         )
 
@@ -2504,7 +2505,7 @@ struct InsightsDashboardData {
                 projection: nil,
                 categories: totals,
                 largest: insightsLargestFirst(items, limit: 3),
-                accountTotals: breaksDownByAccount ? InsightsAccountTotal.make(from: items) : [],
+                accountTotals: breaksDownByAccount ? InsightsAccountTotal.make(from: items, using: converter) : [],
                 stack: stacks ? InsightsStackPart.make(from: items, totals: totals, dates: incomeInsights.dates, converter: converter) : []
             )
         } else {
@@ -3983,7 +3984,7 @@ struct InsightsTallyList: View {
     var emptyTitle: LocalizedStringKey = "No transactions"
 
     var totalText: String {
-        let money = items.total(using: .current())
+        let money = items.total(using: InsightsAccountFilter.converter())
         return money.report.marking(sign + formatter.string(money.value))
     }
 
@@ -4598,8 +4599,7 @@ struct InsightsDetailSheet: View {
         if #available(iOS 16.0, *) {
             content
                 // Half a screen cuts a month's calendar off from its list.
-                .presentationDetents(opensFull ? [.large] : SheetDetents.halfThenFull)
-                .fullHeightSheetOnPad()
+                .halfThenFullSheet(opensFull: opensFull)
                 .presentationDragIndicator(.hidden)
         } else {
             content
@@ -4707,7 +4707,7 @@ struct InsightsDetailSheet: View {
         case .cashFlow:
             InsightsCashFlowDetail(cashFlow: InsightsCashFlow.make(dataController, period: period, count: 12, firstDay: firstDay), formatter: formatter)
         case .recurring:
-            recurringContent(getStartOfMonth(startDay: monthStartDaySetting()))
+            recurringContent(getStartOfMonth())
         case let .recurringMonth(date):
             recurringContent(date)
         case let .recurringDay(date):
@@ -4806,7 +4806,8 @@ struct InsightsDetailSheet: View {
     @ViewBuilder
     func allCategoriesContent(income: Bool) -> some View {
         let items = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: income)
-        let categories = InsightsCategoryTotal.make(from: items, groupedIn: dataController.container.viewContext, income: income)
+        let converter = InsightsAccountFilter.converter()
+        let categories = InsightsCategoryTotal.make(from: items, groupedIn: dataController.container.viewContext, income: income, using: converter)
 
         if categories.isEmpty {
             EmptyStateView(systemImage: "tray", title: "No transactions")
@@ -4819,7 +4820,7 @@ struct InsightsDetailSheet: View {
                     }
                 }
 
-                ConversionNote(report: items.total(using: .current()).report)
+                ConversionNote(report: items.total(using: converter).report)
 
                 categoryRows(categories)
             }
@@ -4843,7 +4844,7 @@ struct InsightsDetailSheet: View {
     func accountContent(_ account: AccountChoice) -> some View {
         let converter = InsightsAccountFilter.converter()
         let expenses = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: false)
-        let totals = InsightsAccountTotal.make(from: expenses)
+        let totals = InsightsAccountTotal.make(from: expenses, using: converter)
         let summary = totals.first { $0.account == account } ?? InsightsAccountTotal(account: account, amount: 0, share: 0)
         let items = expenses.filter { $0.accountChoice == account }
         let share = Int((summary.share * 100).rounded())
@@ -4875,7 +4876,8 @@ struct InsightsDetailSheet: View {
     @ViewBuilder
     var allAccountsContent: some View {
         let expenses = insightsTransactions(dataController, from: period.start, to: period.queryEnd, income: false)
-        let accounts = InsightsAccountTotal.make(from: expenses)
+        let converter = InsightsAccountFilter.converter()
+        let accounts = InsightsAccountTotal.make(from: expenses, using: converter)
 
         if accounts.isEmpty {
             EmptyStateView(systemImage: "tray", title: "No transactions")
@@ -4888,7 +4890,7 @@ struct InsightsDetailSheet: View {
                     }
                 }
 
-                ConversionNote(report: expenses.total(using: .current()).report)
+                ConversionNote(report: expenses.total(using: converter).report)
 
                 VStack(spacing: 0) {
                     ForEach(accounts) { total in

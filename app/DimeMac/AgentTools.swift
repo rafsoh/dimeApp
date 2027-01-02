@@ -284,11 +284,11 @@ final class AgentTools {
     }
 
     /// A day or a time as an agent writes it. A day alone is now for today, and noon for any other.
-    static func moment(_ text: String) -> Date? {
+    static func moment(_ text: String, now: Date = .now) -> Date? {
         let text = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "T", with: " ")
         if text.count == 16 { return timeFormatter.date(from: text) }
         guard text.count == 10, let day = dayFormatter.date(from: text) else { return nil }
-        return Calendar.current.isDateInToday(day) ? .now : Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: day)
+        return Calendar.current.isDate(day, inSameDayAs: now) ? now : Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: day)
     }
 
     // MARK: Reading

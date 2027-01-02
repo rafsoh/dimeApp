@@ -246,7 +246,7 @@ private struct QuickAddPanelForm: View {
     static let shown = PassthroughSubject<Void, Never>()
 
     let onResize: (CGSize) -> Void
-    @AppStorage("colourScheme", store: dimeDefaults) private var colourScheme = 0
+    @AppStorage(.colourScheme) private var colourScheme: Int
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: DM.panelRadius, style: .continuous)

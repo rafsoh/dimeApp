@@ -73,6 +73,23 @@ final class WatchTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(WatchReply.self, from: oversized), .tooLarge)
     }
 
+    func testEntriesAreCheckedAgainstTheirAccountsCurrency() {
+        func summary(_ main: String = "USD", card: String? = "EUR", digits: Int? = 2) -> WatchSummary {
+            WatchSummary(currency: main, digits: 2, recent: [], categories: [], incomeCategories: [],
+                         accounts: [.init(id: "main", name: "Main", symbol: "wallet.bifold"),
+                                    .init(id: "card", name: "Card", symbol: "creditcard", currency: card, digits: digits)],
+                         suggestedID: nil, suggestedIncomeID: nil, suggestedAccount: "main")
+        }
+        let entry = WatchEntry(id: UUID(), kind: .expense, amount: amount("12"), currency: "EUR",
+                               categoryID: nil, account: "card", toAccount: nil)
+        XCTAssertTrue(summary().keepsCurrency(of: entry))
+        XCTAssertFalse(summary(card: nil, digits: nil).keepsCurrency(of: entry))
+
+        XCTAssertTrue(summary().keepsCurrency(of: "card", since: summary()))
+        XCTAssertFalse(summary(card: "JPY", digits: 0).keepsCurrency(of: "card", since: summary()))
+        XCTAssertFalse(summary("GBP").keepsCurrency(of: "main", since: summary()))
+    }
+
     func testGlanceRoundTripAndPeriodsThatEnd() throws {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let midnight = now.addingTimeInterval(3600)
@@ -244,6 +261,35 @@ final class WatchTests: XCTestCase {
         let gone = WatchEntry(id: UUID(), kind: .income, amount: amount("42"), currency: controller.mainCurrency,
                               categoryID: nil, account: UUID().uuidString, toAccount: nil)
         XCTAssertEqual(controller.watchReply(to: .save(gone)), .changed)
+    }
+
+    @MainActor
+    func testSuggestedCategorySkipsUpcomingTransactions() async throws {
+        let controller = DataController.shared
+        await controller.waitForStoreOpen()
+        let context = controller.container.viewContext
+        var made: [NSManagedObject] = []
+        defer {
+            made.reversed().forEach(context.delete)
+            controller.save()
+        }
+        func log(_ name: String, at date: Date) -> UUID? {
+            let category = dime.Category(context: context)
+            category.id = UUID()
+            category.name = name
+            category.emoji = "🧪"
+            category.income = false
+            made.append(category)
+            made.append(controller.insertTransaction(note: name, category: category, income: false, amount: 5,
+                                                     currencyCode: controller.mainCurrency, date: date))
+            return category.id
+        }
+        let latest = log("Watch coffee", at: Date())
+        _ = log("Watch rent", at: Date().addingTimeInterval(400 * 86400))
+        try context.save()
+
+        guard case .summary(let summary) = controller.watchReply(to: .refresh) else { return XCTFail("Expected a summary") }
+        XCTAssertEqual(summary.suggestedID, latest)
     }
 
     @MainActor

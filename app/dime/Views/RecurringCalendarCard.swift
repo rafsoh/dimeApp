@@ -386,7 +386,7 @@ struct RecurringMonthDetail: View {
     let formatter: InsightsFormatter
     let onSelect: (InsightsRoute) -> Void
 
-    private var current: Date { getStartOfMonth(startDay: monthStartDaySetting()) }
+    private var current: Date { getStartOfMonth() }
     private var canGoBack: Bool { firstDay.map { $0 < month } ?? false }
     private var canGoForward: Bool { month < monthPeriodStart(after: current, months: 12) }
 

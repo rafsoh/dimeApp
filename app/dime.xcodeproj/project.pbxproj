@@ -432,6 +432,7 @@
 		C0FFEE0A1B2C3D4E5F600002 /* IPadSheetUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0A1B2C3D4E5F600001 /* IPadSheetUITests.swift */; };
 		7AB9A6E200000000000000C2 /* TabSwipeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AB9A6E200000000000000C1 /* TabSwipeUITests.swift */; };
 		C0FFEE5E771A5ADDB0770002 /* SettingsAddButtonUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE5E771A5ADDB0770001 /* SettingsAddButtonUITests.swift */; };
+		C0FFEE94F9ACC0C0FFEE0002 /* AccountConversionUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE94F9ACC0C0FFEE0001 /* AccountConversionUITests.swift */; };
 		D1CE5EA2C4F0000000000002 /* PullToSearchUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1CE5EA2C4F0000000000001 /* PullToSearchUITests.swift */; };
 		10AF11730001000000F11E00 /* LogFiltersUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10AF11730002000000F11E00 /* LogFiltersUITests.swift */; };
 		D1CE5EA2C4F00000000A0002 /* RepeatPromptsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1CE5EA2C4F00000000A0001 /* RepeatPromptsUITests.swift */; };
@@ -1094,6 +1095,7 @@
 		C0FFEE0A1B2C3D4E5F600001 /* IPadSheetUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPadSheetUITests.swift; sourceTree = "<group>"; };
 		7AB9A6E200000000000000C1 /* TabSwipeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabSwipeUITests.swift; sourceTree = "<group>"; };
 		C0FFEE5E771A5ADDB0770001 /* SettingsAddButtonUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsAddButtonUITests.swift; sourceTree = "<group>"; };
+		C0FFEE94F9ACC0C0FFEE0001 /* AccountConversionUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountConversionUITests.swift; sourceTree = "<group>"; };
 		D1CE5EA2C4F0000000000001 /* PullToSearchUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PullToSearchUITests.swift; sourceTree = "<group>"; };
 		10AF11730002000000F11E00 /* LogFiltersUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogFiltersUITests.swift; sourceTree = "<group>"; };
 		D1CE5EA2C4F00000000A0001 /* RepeatPromptsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepeatPromptsUITests.swift; sourceTree = "<group>"; };
@@ -1697,6 +1699,7 @@
 				C0FFEE0A1B2C3D4E5F600001 /* IPadSheetUITests.swift */,
 				7AB9A6E200000000000000C1 /* TabSwipeUITests.swift */,
 				C0FFEE5E771A5ADDB0770001 /* SettingsAddButtonUITests.swift */,
+				C0FFEE94F9ACC0C0FFEE0001 /* AccountConversionUITests.swift */,
 				D1CE5EA2C4F0000000000001 /* PullToSearchUITests.swift */,
 				10AF11730002000000F11E00 /* LogFiltersUITests.swift */,
 				D1CE5EA2C4F00000000A0001 /* RepeatPromptsUITests.swift */,
@@ -2708,6 +2711,7 @@
 				C0FFEE0A1B2C3D4E5F600002 /* IPadSheetUITests.swift in Sources */,
 				7AB9A6E200000000000000C2 /* TabSwipeUITests.swift in Sources */,
 				C0FFEE5E771A5ADDB0770002 /* SettingsAddButtonUITests.swift in Sources */,
+				C0FFEE94F9ACC0C0FFEE0002 /* AccountConversionUITests.swift in Sources */,
 				D1CE5EA2C4F0000000000002 /* PullToSearchUITests.swift in Sources */,
 				10AF11730001000000F11E00 /* LogFiltersUITests.swift in Sources */,
 				D1CE5EA2C4F00000000A0002 /* RepeatPromptsUITests.swift in Sources */,

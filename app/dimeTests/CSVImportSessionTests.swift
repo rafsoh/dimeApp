@@ -79,6 +79,21 @@ final class CSVImportSessionTests: XCTestCase {
         XCTAssertEqual(out.transferCounterpart?.account, jar)
     }
 
+    func testAccountsAreLinkedOnlyWhenARowNamesOne() throws {
+        XCTAssertTrue(try session().linksAccounts)
+        let header = "Date,Note,Amount,Category,Type,Currency,Account\n"
+        let blank = header + "2025-03-01,Session bakery,4.50,Session food,Expense,USD,\n"
+        var unnamed = try session(blank + "2025-03-02,Session cafe,3.00,Session food,Expense,USD, ")
+        XCTAssertEqual(unnamed.parsed.rows.count, 2)
+        XCTAssertFalse(unnamed.linksAccounts)
+        XCTAssertTrue(try session(blank + "2025-03-02,Session cafe,3.00,Session food,Expense,USD,Session card").linksAccounts)
+
+        unnamed.load(try XCTUnwrap(CSVTable.parse(file)), from: data)
+        XCTAssertTrue(unnamed.linksAccounts)
+        unnamed.load(try XCTUnwrap(CSVTable.parse(blank)), from: data)
+        XCTAssertFalse(unnamed.linksAccounts)
+    }
+
     func testImportingAgainAddsNothing() throws {
         _ = try session().run(in: data, colours: ["#279AF4"])
         let after = try everything()
@@ -277,5 +292,14 @@ final class CSVImportSessionTests: XCTestCase {
         XCTAssertEqual(existing.amount, 12)
         XCTAssertEqual(existing.account, account)
         XCTAssertEqual(account.balance(using: data.currencyConverter).value, balance, accuracy: 0.001)
+    }
+
+    func testAFileNamedAfterADateWithSlashesCanBeWritten() throws {
+        let folder = FileManager.default.temporaryDirectory
+        let url = folder.appendingPathComponent(ExportCSV.fileName("Dime 21/09 – 11/10 \(UUID().uuidString)"))
+        defer { try? FileManager.default.removeItem(at: url) }
+        try "Date,Note".write(to: url, atomically: true, encoding: .utf8)
+        XCTAssertEqual(ExportCSV.fileName("Dime 21/09"), "Dime 21-09.csv")
+        XCTAssertEqual(ExportCSV.fileName("Dime Dec 2026"), "Dime Dec 2026.csv")
     }
 }

@@ -57,10 +57,21 @@ enum AmountInput {
     /// and spaces are dropped, so "$1,234.50" pasted reads 1,234.50 and "asdf" leaves nothing.
     static func sanitized(_ text: String, allowsNegative: Bool = false) -> String {
         var result = ""
-        for character in text {
+        // Points outside the number belong to a symbol such as "kr." or "د.إ.". Kept, they made 12.50 read as 1250.
+        let characters = Array(text)
+        var number = characters.indices
+        if characters.contains(where: \.isLetter), let first = characters.firstIndex(where: \.isNumber), let last = characters.lastIndex(where: \.isNumber) {
+            // "Rs.500": a point right after a letter is the symbol's too.
+            let startsWithPoint = first > 0 && ".,\u{066B}".contains(characters[first - 1]) && !(first > 1 && characters[first - 2].isLetter)
+            let start = startsWithPoint ? first - 1 : first
+            let end = last + 1 < characters.count && ".,\u{066B}".contains(characters[last + 1]) ? last + 2 : last + 1
+            number = start ..< end
+        }
+        for (index, character) in characters.enumerated() {
             if let digit = character.wholeNumberValue, character.isNumber, (0...9).contains(digit) {
                 result.append(Character(String(digit)))
             } else if character == "." || character == "," {
+                guard number.contains(index) else { continue }
                 result.append(character)
             } else if character == "\u{066B}" {
                 result.append(".")  // Arabic decimal separator
@@ -74,15 +85,16 @@ enum AmountInput {
     }
 
     /// An amount as editable text in the person's region, with no grouping and up to `maximumFractionDigits`
-    /// (enough to keep what was stored, not rounded to two places).
+    /// (enough to keep what was stored, not rounded to two places). It's written as `sanitized` keeps it, so `parse`
+    /// reads it back in regions with digits of their own, and an amount field leaves it as it is.
     static func text(for amount: Double, maximumFractionDigits: Int = 6, locale: Locale = .current) -> String {
-        amount.formatted(.number.locale(locale).grouping(.never).precision(.fractionLength(0...maximumFractionDigits)))
+        sanitized(amount.formatted(.number.locale(locale).grouping(.never).precision(.fractionLength(0...maximumFractionDigits))), allowsNegative: true)
     }
 
     /// The same, with an amount that has cents written the way its currency writes them: "93.70", not "93.7".
     static func text(for amount: Double, currencyCode: String, locale: Locale = .current) -> String {
         let digits = amount == amount.rounded() ? 0 : CurrencyDigits.fractionDigits(for: currencyCode)
-        return amount.formatted(.number.locale(locale).grouping(.never).precision(.fractionLength(digits...max(digits, 6))))
+        return sanitized(amount.formatted(.number.locale(locale).grouping(.never).precision(.fractionLength(digits...max(digits, 6)))), allowsNegative: true)
     }
 }
 
