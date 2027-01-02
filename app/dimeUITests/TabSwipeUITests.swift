@@ -141,6 +141,21 @@ final class TabSwipeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["0"].firstMatch.waitForExistence(timeout: 10), "A new transaction didn't open")
     }
 
+    /// The Log's filters put their own buttons where the Duo's + is.
+    func testTheAddButtonMakesWayForTheFilters() throws {
+        launch()
+        try XCTSkipIf(app.buttons["Log tab"].exists, "Only the Duo has a side bar.")
+        let add = app.buttons["Add New Transaction"].firstMatch, filter = app.buttons["Filter"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "No + on the Log")
+        filter.tap()
+        let done = app.buttons["Done"].firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 5), "The filters didn't open")
+        XCTAssertTrue(add.waitForNonExistence(timeout: 5), "The + is in the way of the filters' buttons")
+        still("filters")
+        done.tap()
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "The + didn't come back")
+    }
+
     /// Not a check, as a simulator's frame rate says little: prints how each swipe went (see TabFrameMeter).
     func testHowSmoothlySwipesGo() {
         launch("-measureTabs")

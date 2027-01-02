@@ -157,7 +157,9 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
     /// From the camera button in the Duo's side bar, with where that is in the window.
     var onScan: (CGRect) -> Void = { _ in }
     /// Off while something has the tab bar's place, such as the Log's filters or a page of Settings.
-    var canSwipe = true
+    var canSwipe = true {
+        didSet { if canSwipe != oldValue { sideBar?.showsButtons = canSwipe } }
+    }
 
     fileprivate let pages: [Page]
     /// The tab on screen, or the one it's on its way to.
@@ -584,6 +586,7 @@ final class TabPagerController: UIViewController, UIGestureRecognizerDelegate {
                 }
             )
             bar.showsScanButton = showsScanButton
+            bar.showsButtons = canSwipe
             sideBar = bar
             let holder = SideBarHolder(bar: bar)
             holder.frame = view.bounds
@@ -617,6 +620,11 @@ private final class SideBarController: UITabBarController, UITabBarControllerDel
 
     var showsScanButton = false {
         didSet { if showsScanButton != oldValue { updateButtons() } }
+    }
+
+    /// Off while the page has buttons of its own in the side bar, such as the filters' Done, which go in the same place.
+    var showsButtons = true {
+        didSet { if showsButtons != oldValue { updateButtons() } }
     }
 
     init(
@@ -656,6 +664,10 @@ private final class SideBarController: UITabBarController, UITabBarControllerDel
 
     private func updateButtons() {
         for tab in tabsWithButtons {
+            guard showsButtons else {
+                tab.toolbarItems = []
+                continue
+            }
             let add = button("Add New Transaction", "plus") { [weak self] _ in self?.onAdd() }
             let scan = button("Scan Receipt", "camera") { [weak self] action in
                 guard let self, let window = self.view.window else { return }
