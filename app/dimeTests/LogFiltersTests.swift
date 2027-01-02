@@ -149,6 +149,19 @@ final class LogFiltersTests: XCTestCase {
         XCTAssertTrue(filters.isEmpty)
     }
 
+    func testSearchNarrowsUpcoming() throws {
+        make("znetflix past")
+        make("znetflix ahead", on: .now.addingTimeInterval(86_400))
+        make("zrent ahead", on: .now.addingTimeInterval(86_400))
+        try context.save()
+        var filters = LogFilters()
+        filters.toggleUpcoming()
+
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        request.predicate = FutureListView.predicate(filters: filters, search: FilteredSearchView.Query("znetflix").predicate, in: context)
+        XCTAssertEqual(try context.fetch(request).map(\.wrappedNote), ["znetflix ahead"])
+    }
+
     func testTheResultAddsUpWhatPasses() throws {
         make("a #zsum", amount: 20)
         make("b #zsum", amount: 5)
@@ -202,6 +215,16 @@ final class LogFiltersTests: XCTestCase {
         XCTAssertFalse(LogFilterSuggestions.matches("Transport", "port"))
     }
 
+    func testShortNamesInOtherScriptsAreSuggested() {
+        XCTAssertTrue(LogFilterSuggestions.names("Transfer", "tra"))
+        XCTAssertFalse(LogFilterSuggestions.names("Transfer", "tr"))
+        XCTAssertTrue(LogFilterSuggestions.names("支出", "支出"))
+        XCTAssertTrue(LogFilterSuggestions.names("이체", "이체"))
+        XCTAssertTrue(LogFilterSuggestions.names("今後の予定", "今後"))
+        XCTAssertFalse(LogFilterSuggestions.names("今後の予定", "今"))
+        XCTAssertFalse(LogFilterSuggestions.names("Расход", "ра"))
+    }
+
     func testSuggestionsAddToWhatIsOn() throws {
         let food = category("zfood")
         try context.save()
@@ -218,6 +241,55 @@ final class LogFiltersTests: XCTestCase {
         XCTAssertTrue(find("zfo", found.filters).isEmpty)
         XCTAssertEqual(find("#z", filters).map(\.title), ["#zwork"])
         XCTAssertEqual(find("over 50", filters).first?.isCertain, true)
+    }
+
+    /// What the Log's search finds, among what's made here.
+    private func searched(_ text: String) throws -> Set<NSManagedObjectID> {
+        try context.save()
+        let request: NSFetchRequest<Transaction> = Transaction.fetchRequest()
+        request.predicate = FilteredSearchView.Query(text).predicate
+        return Set(try context.fetch(request).filter { made.contains($0) }.map(\.objectID))
+    }
+
+    func testSearchingForTransferFindsTransfers() throws {
+        let account = Account(context: context)
+        account.id = UUID()
+        account.name = "zsavings"
+        made.append(account)
+        let day = try XCTUnwrap(calendar.date(from: DateComponents(year: 2024, month: 6, day: 12, hour: 12)))
+        let id = UUID()
+        let out = make("", amount: 500, on: day)
+        let into = make("", amount: 500, income: true, account: account, on: day)
+        out.transferID = id
+        into.transferID = id
+        let noted = make("zrent", amount: 200, on: day)
+        noted.transferID = UUID()
+        let adjustment = make("", amount: 5, on: day)
+        adjustment.transferID = adjustment.id
+        make("zlunch", on: day)
+        let mentioned = make("ztransfer fee", on: day)
+        try context.save()
+
+        let transfers = Set([out, into, noted].map(\.objectID))
+        XCTAssertEqual(try searched("transfer"), transfers.union([mentioned.objectID]))
+        XCTAssertEqual(try searched("Transfers"), transfers)
+        XCTAssertEqual(try searched("transf"), transfers.union([mentioned.objectID]))
+        XCTAssertEqual(try searched(String(localized: "Transfer")).intersection(transfers), transfers)
+        // With a date beside it.
+        XCTAssertEqual(try searched("transfers 2024"), transfers)
+        XCTAssertTrue(try searched("transfers 2023").isEmpty)
+        // Two letters say too little to bring up every transfer.
+        XCTAssertTrue(try searched("tr").isDisjoint(with: transfers))
+    }
+
+    func testTransferWordsInOtherLanguages() {
+        XCTAssertTrue(TransactionTransferSearch.matches("trasferimenti", words: ["Trasferimento", "Trasferimenti"]))
+        XCTAssertTrue(TransactionTransferSearch.matches("prevod", words: ["Převod", "Převody"]))
+        XCTAssertTrue(TransactionTransferSearch.matches("转账", words: ["转账"]))
+        XCTAssertFalse(TransactionTransferSearch.matches("转", words: ["转账"]))
+        XCTAssertFalse(TransactionTransferSearch.matches("ment", words: ["Virement"]))
+        XCTAssertFalse(TransactionTransferSearch.matches("transfer fee", words: ["Transfer"]))
+        XCTAssertFalse(TransactionTransferSearch.matches(" ", words: ["Transfer"]))
     }
 
     // MARK: What the total says, and the dates it starts from
@@ -318,6 +390,28 @@ final class LogFiltersTests: XCTestCase {
         XCTAssertFalse(model.isFiltering)
         model.close()
         XCTAssertTrue(model.filters.isEmpty)
+    }
+
+    /// One account picked from Balances shows its balance, which takes no dates.
+    @MainActor
+    func testOpeningFromBalancesSuggestsNoDates() {
+        let defaults = UserDefaults(suiteName: "group.com.rafaelsoh.dime")
+        let frame = defaults?.object(forKey: "logInsightsTimeFrame"), type = defaults?.object(forKey: "logInsightsType")
+        defer {
+            defaults?.set(frame, forKey: "logInsightsTimeFrame")
+            defaults?.set(type, forKey: "logInsightsType")
+        }
+        defaults?.set(2, forKey: "logInsightsTimeFrame")
+        defaults?.set(LogInsightsView.balancesType, forKey: "logInsightsType")
+
+        let model = LogFilterModel()
+        model.open()
+        XCTAssertNil(model.filters.dates)
+        model.filters.base.accounts = [MainAccount.key]
+        model.close()
+        var account = LogFilters()
+        account.base.accounts = [MainAccount.key]
+        XCTAssertEqual(model.filters, account)
     }
 
     func testHeadlinePicturesCategories() throws {

@@ -89,7 +89,7 @@ Merges to `main` are made, tested and sent to TestFlight by the Mac build agent,
 iOS pull requests are merged, tested and uploaded by a build agent on a Mac, not by GitHub Actions. The code agent and the build agent talk in one Gmail thread, "Dime builds: agent handoff".
 
 1. The code agent sends a numbered request: the base commit on `main`, the pull requests to merge with their full head commits, in order, and the ones not to merge.
-2. The build agent merges them locally and runs the same checks `ios.yml` defines: `tools/check_localizations.py`, the unit tests on the iPhone Duo, the UI tests on a regular iPhone, and each pull request's `ci-screenshots` block (pushed to the `ci-screenshots` branch and shown on the pull request).
+2. The build agent merges them locally and runs the same checks `ios.yml` defines: `tools/check_localizations.py`, `tools/check_code.py`, the unit tests on the iPhone Duo, the UI tests on a regular iPhone, and each pull request's `ci-screenshots` block (pushed to the `ci-screenshots` branch and shown on the pull request).
 3. Only when the checks pass does it push to `main`, which marks the pull requests merged. Then it runs `fastlane ios testflight` with `TESTFLIGHT_RECORD_VERSION=1` and `VERIFY_ARCHIVED_DSYM=1`, and pushes the `Bump <version> to build <n>` commit.
 4. It replies with the test results, the screenshots and the build number once App Store Connect shows the build as valid. Failures come back with the full errors, and nothing is pushed.
 

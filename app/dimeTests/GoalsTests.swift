@@ -130,6 +130,22 @@ final class GoalsTests: XCTestCase {
         XCTAssertNil(progress.monthsLeft)
     }
 
+    /// The reminder picker offers only days a reminder can be kept on. The last day of the month would remove it.
+    func testTheReminderPickerOffersOnlyDaysThatAreKept() {
+        let trip = goal()
+        defer { SavingsReminders.set(nil, for: trip) }
+        let grid = BudgetDayGrid(selection: .constant(15), title: { "\($0)" }, onPick: {})
+        XCTAssertTrue(grid.offersLastDay)
+        XCTAssertFalse(grid.withoutLastDay().offersLastDay)
+
+        for day in [1, 15, 28] {
+            SavingsReminders.set(day, for: trip)
+            XCTAssertEqual(SavingsReminders.day(for: trip), day)
+        }
+        SavingsReminders.set(lastDayOfMonthStartDay, for: trip)
+        XCTAssertNil(SavingsReminders.day(for: trip))
+    }
+
     // MARK: - Debt maths
 
     func testWithoutInterestPaymentsDivideTheDebt() throws {
@@ -454,6 +470,19 @@ final class GoalsTests: XCTestCase {
         XCTAssertTrue(trip.balance(using: converter).report.isComplete)
     }
 
+    func testAGoalsPaceCountsItsRepeatingTransferInItsOwnCurrency() throws {
+        let trip = goal(target: 500, alreadySaved: 100)
+        trip.currencyCode = "ZZZ"
+        let legs = dataController.saveTransfer(from: .main, to: .account(trip), amount: 70, currencyCode: "ZZZ", date: Date.now.addingTimeInterval(-60), note: "")
+        inserted += [legs.outgoing, legs.incoming]
+        legs.incoming.setRecurrence(type: 3, every: 2, end: nil)
+        try context.save()
+
+        let pace = try XCTUnwrap(InsightsPace.make(account: trip, converter: converter))
+        guard case let .adding(_, perMonth) = pace.state else { return XCTFail("Expected a pace, got \(pace.state)") }
+        XCTAssertEqual(perMonth, 35, accuracy: 0.0001)
+    }
+
     /// Without a rate between the two currencies there's nothing to convert with, so asking to convert keeps the
     /// numbers, as relabelling does.
     func testChangingAGoalsCurrencyWithoutARateKeepsItsAmounts() {
@@ -492,6 +521,35 @@ final class GoalsTests: XCTestCase {
         // The next month charges interest again, once.
         XCTAssertEqual(pay(150, on: later.addingTimeInterval(3 * 86_400)).count, 1)
         XCTAssertTrue(pay(150, on: later.addingTimeInterval(12 * 86_400)).isEmpty)
+    }
+
+    func testASecondPaymentMovedToAnotherMonthPaysThatMonthsInterest() throws {
+        let loan = debt(owed: 6_900, rate: 6.9, payment: 310)
+        let calendar = Calendar.current
+        let thisMonth = try XCTUnwrap(calendar.dateInterval(of: .month, for: .now)).start
+        let later = try XCTUnwrap(calendar.date(byAdding: .month, value: -1, to: thisMonth)).addingTimeInterval(3 * 86_400)
+        let earlier = try XCTUnwrap(calendar.date(byAdding: .month, value: -1, to: later))
+
+        func pay(editing leg: Transaction? = nil, on date: Date) throws -> (leg: Transaction, charges: [Transaction]) {
+            let legs = dataController.saveTransfer(editing: leg, from: .main, to: .account(loan), amount: 150, currencyCode: mainCurrency, date: date, note: "")
+            let charges = dataController.interestCharges(forTransfer: try XCTUnwrap(legs.incoming.transferID))
+            inserted += [legs.outgoing, legs.incoming] + charges
+            return (legs.incoming, charges)
+        }
+
+        XCTAssertEqual(try pay(on: later).charges.count, 1)
+        let second = try pay(on: later.addingTimeInterval(86_400))
+        XCTAssertTrue(second.charges.isEmpty)
+
+        let moved = try pay(editing: second.leg, on: earlier)
+        XCTAssertEqual(moved.charges.map(\.wrappedDate), [earlier])
+        XCTAssertEqual(moved.charges.first?.amount ?? 0, 39.68, accuracy: 0.0001)
+
+        // Interest the person deleted stays deleted.
+        moved.charges.forEach(context.delete)
+        try context.save()
+        let again = try pay(editing: moved.leg, on: XCTUnwrap(calendar.date(byAdding: .month, value: -1, to: earlier)))
+        XCTAssertTrue(again.charges.isEmpty)
     }
 
     func testMovingAPaymentToAnotherDebtMovesItsInterest() throws {

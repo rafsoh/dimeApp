@@ -106,7 +106,7 @@ private struct AgentQuestionView: View {
 
     let onResize: (CGSize) -> Void
     @ObservedObject private var changes = AgentChanges.shared
-    @AppStorage("colourScheme", store: dimeDefaults) private var colourScheme = 0
+    @AppStorage(.colourScheme) private var colourScheme: Int
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: DM.panelRadius, style: .continuous)

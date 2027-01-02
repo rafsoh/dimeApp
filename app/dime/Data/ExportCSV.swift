@@ -102,6 +102,11 @@ struct ExportCatalog {
 enum ExportCSV {
     static let dateFormat = "yyyy-MM-dd HH:mm:ss Z"
 
+    /// `name` as a file's. Some languages write dates with slashes ("21/09"), which would read as folders.
+    static func fileName(_ name: String) -> String {
+        String(name.map { $0 == "/" || $0 == ":" ? "-" : $0 }) + ".csv"
+    }
+
     /// What an export adds beyond its rows, for the export sheet to say.
     struct Conversion: Equatable {
         /// The currency of the Primary Amount column.

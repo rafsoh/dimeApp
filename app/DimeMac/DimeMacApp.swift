@@ -50,8 +50,8 @@ struct DimeMacApp: App {
     @StateObject private var model: MacModel
     @StateObject private var onboarding: MacOnboarding
     @ObservedObject private var appLock = MacAppLock.shared
-    @AppStorage("macShowsMenuBarExtra") private var showsMenuBar = true
-    @AppStorage("colourScheme", store: dimeDefaults) private var colourScheme = 0
+    @AppStorage(.showsMenuBar) private var showsMenuBar: Bool
+    @AppStorage(.colourScheme) private var colourScheme: Int
 
     init() {
         MacSentry.start()
@@ -189,7 +189,7 @@ struct DimeMacApp: App {
 private struct NewItemCommands: View {
     let isEnabled: Bool
     @TracksIncome private var tracksIncome
-    @AppStorage(ReceiptScanner.enabledKey, store: dimeDefaults) private var scansReceipts = false
+    @AppStorage(.scansReceipts) private var scansReceipts: Bool
     @EnvironmentObject private var model: MacModel
     @Environment(\.openWindow) private var openWindow
 

@@ -193,6 +193,22 @@ final class RecurringCalendarTests: XCTestCase {
         XCTAssertEqual(dates(from: day(2026, 12, 4), before: day(2027, 1, 1), type: 0), [day(2026, 12, 4)])
     }
 
+    func testDaysKeepTheirPaymentsAfterASkippedMidnight() throws {
+        var santiago = Calendar(identifier: .gregorian)
+        santiago.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Santiago"))
+        func noon(_ day: Int) throws -> Date { try XCTUnwrap(santiago.date(from: DateComponents(year: 2026, month: 9, day: day, hour: 12))) }
+        // Clocks went from midnight to 1 am on 6 September 2026.
+        let interval = try XCTUnwrap(santiago.dateInterval(of: .month, for: noon(1)))
+        let result = RecurringCalendar(kind: .month, interval: interval, payments: [payment("Rent", try noon(10), 100)], now: try noon(20), calendar: santiago)
+
+        let days = try XCTUnwrap(result.sections.first).days
+        XCTAssertEqual(days.count, 30)
+        XCTAssertEqual(days.map(\.date), days.map { santiago.startOfDay(for: $0.date) })
+        XCTAssertEqual(result.day(santiago.startOfDay(for: try noon(10)))?.total, 100)
+        XCTAssertEqual(days.first(where: \.isToday)?.date, santiago.startOfDay(for: try noon(20)))
+        XCTAssertEqual(result.sections.first?.total, 100)
+    }
+
     // MARK: From the records
 
     func testLoggedPaymentsAndTheScheduleMeetWithoutOverlapping() throws {
@@ -226,5 +242,47 @@ final class RecurringCalendarTests: XCTestCase {
         XCTAssertEqual(days, [-10, -3, 4, 11])
         XCTAssertEqual(result.payments.map(\.isPaid), [true, true, false, false])
         XCTAssertEqual(result.upcoming.map(\.date), [try shifted(4)])
+    }
+
+    func testEveryAccountIgnoresTheAccountInsightsIsNarrowedTo() throws {
+        let data = DataController.shared
+        let context = data.container.viewContext
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
+        let before = defaults.object(forKey: InsightsAccountFilter.key)
+        let note = "Widget \(UUID().uuidString)"
+        let today = Calendar.current.startOfDay(for: .now)
+        func shifted(_ days: Int) throws -> Date { try XCTUnwrap(Calendar.current.date(byAdding: .day, value: days, to: today)) }
+
+        let account = Account(context: context)
+        account.id = UUID()
+        account.name = note
+        let charge = data.insertTransaction(note: note, category: nil, income: false, amount: 5, currencyCode: nil, account: account, date: try shifted(-3))
+        charge.onceRecurring = true
+        charge.recurringType = 2
+        charge.recurringCoefficient = 1
+        try context.save()
+        defaults.set(MainAccount.key, forKey: InsightsAccountFilter.key)
+        defer {
+            defaults.set(before, forKey: InsightsAccountFilter.key)
+            context.delete(charge)
+            context.delete(account)
+            try? context.save()
+        }
+
+        let interval = DateInterval(start: try shifted(-5), end: try shifted(6))
+        let narrowed = RecurringCalendar.make(data, kind: .custom, interval: interval) { $0.wrappedNote == note }
+        XCTAssertTrue(narrowed.payments.isEmpty)
+
+        let all = RecurringCalendar.make(data, kind: .custom, interval: interval, everyAccount: true) { $0.wrappedNote == note }
+        XCTAssertEqual(all.payments.map(\.isPaid), [true, false])
+        XCTAssertEqual(all.upcoming.map(\.date), [try shifted(4)])
+
+        // Narrowed to an account in another currency, one no rate is known for, a year still adds up in the main one.
+        account.currencyCode = "XTS"
+        try context.save()
+        defaults.set(account.key, forKey: InsightsAccountFilter.key)
+        let abroad = RecurringCalendar.make(data, kind: .custom, interval: interval, everyAccount: true) { $0.wrappedNote == note }
+        XCTAssertEqual(abroad.yearly, 5 * 30.4375 / 7 * 12, accuracy: 0.001)
+        XCTAssertEqual(abroad.upcoming.first?.amount, 5)
     }
 }

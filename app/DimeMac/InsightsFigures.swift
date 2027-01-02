@@ -144,7 +144,8 @@ struct InsightsFigures {
         var columns: [Column] = []
         var cursor = shown.start
         while cursor < shown.end, columns.count < 62 {
-            let following = columnStarts.map { starts in starts.first { $0 > cursor } } ?? calendar.date(byAdding: unit, value: 1, to: cursor)
+            let following = columnStarts.map { starts in starts.first { $0 > cursor } }
+                ?? (unit == .day ? calendar.startOfDay(1, after: cursor) : calendar.date(byAdding: unit, value: 1, to: cursor))
             let next = min(following ?? shown.end, shown.end)
             guard next > cursor else { break }
             columns.append(Column(id: columns.count, interval: DateInterval(start: cursor, end: next),

@@ -12,7 +12,7 @@ import XCTest
 
 final class CategoryGroupsTests: XCTestCase {
     private var context: NSManagedObjectContext!
-    private var editor: CategoryGroupEditor { CategoryGroupEditor(context: context) }
+    private var editor: CategoryGroupEditor { CategoryGroupEditor(context: context, now: start) }
 
     override func setUpWithError() throws {
         let coordinator = NSPersistentStoreCoordinator(managedObjectModel: DataController.shared.container.managedObjectModel)
@@ -660,6 +660,25 @@ final class CategoryGroupsTests: XCTestCase {
         XCTAssertEqual(budget.rolloverBalance, 50, accuracy: 0.001)
         XCTAssertEqual(budget.rolloverAnchor, thisMonth)
         XCTAssertEqual(resolved().members(of: group), [c.food])
+    }
+
+    /// Budgets hasn't been opened this month, so the stored start is still last month's.
+    func testRolloverIsLockedUpToNowBeforeBudgetsIsOpened() throws {
+        let c = standardCategories()
+        let calendar = Calendar.current
+        let thisMonth = try XCTUnwrap(calendar.dateInterval(of: .month, for: start)).start
+        let lastMonth = try XCTUnwrap(calendar.date(byAdding: .month, value: -1, to: thisMonth))
+        let (group, _) = try editor.makeGroup(name: "Eating", colour: nil, categories: [c.food, c.coffee])
+        transaction(c.coffee, 80).date = lastMonth.addingTimeInterval(86_400)
+        let budget = editor.makeBudget(for: group, amount: 100, type: 3, startDate: lastMonth, accountScope: nil)
+        budget.rolloverEnabled = true
+        budget.rolloverAnchor = lastMonth
+        try context.save()
+
+        try editor.remove(c.coffee, from: group)
+        XCTAssertEqual(budget.rolloverBalance, 20, accuracy: 0.001)
+        XCTAssertEqual(budget.rolloverAnchor, thisMonth)
+        XCTAssertEqual(budget.startDate, lastMonth)
     }
 
     /// A category two groups list only counts in one. Moving or deleting it must not settle the other's rollover as

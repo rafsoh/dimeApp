@@ -745,7 +745,7 @@ final class MacModel: ObservableObject {
     }
 
     func accountLabel(_ transaction: Transaction) -> String {
-        if transaction.isTransfer, let legs = transaction.transferAccounts {
+        if transaction.isTransfer, let legs = transaction.shownTransferAccounts {
             return "\(legs.from?.name ?? "?") → \(legs.to?.name ?? "?")"
         }
         return transaction.accountName
@@ -798,8 +798,10 @@ final class MacModel: ObservableObject {
         let resolved = CategoryGroups.resolve(in: context)
         let grouped = Set(resolved.groups.filter { $0.wrappedName.localizedCaseInsensitiveContains(query) }
             .flatMap { resolved.members(of: $0) }.map(\.objectID))
+        let findsTransfers = TransactionTransferSearch.matches(query)
         return { [self] in
-            ($0.category.map { grouped.contains($0.objectID) } ?? false)
+            if findsTransfers, $0.isTransferBetweenAccounts { return true }
+            return ($0.category.map { grouped.contains($0.objectID) } ?? false)
                 || title($0).localizedCaseInsensitiveContains(query)
                 // Its tags too, which the title leaves out.
                 || $0.wrappedNote.localizedCaseInsensitiveContains(query)
@@ -1333,7 +1335,7 @@ struct ShareCSVButton: View {
 
     private func share() {
         guard let anchor else { return }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName + ".csv")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(ExportCSV.fileName(fileName))
         do {
             try ExportCSV.text(for: transactions()).write(to: url, atomically: true, encoding: .utf8)
         } catch {

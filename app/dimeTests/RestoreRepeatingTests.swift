@@ -78,6 +78,15 @@ final class RestoreRepeatingTests: XCTestCase {
         XCTAssertEqual(result.stopped, 1)
     }
 
+    func testRestoringAnEntryDeletedWhileItsRepeatWentOnKeepsOneRepeat() throws {
+        let result = try liveSchedulesAndRows(repeatingFrom: monthsAgo(0)) { rent in
+            XCTAssertNotNil(DataController.shared.deleteKeepingRecurrence(rent))
+        }
+        XCTAssertEqual(result.rowsAdded, 1)
+        XCTAssertEqual(result.live, 1)
+        XCTAssertEqual(result.stopped, 1)
+    }
+
     func testRestoringAScheduleThatIsNotDueKeepsIt() throws {
         let result = try liveSchedulesAndRows(repeatingFrom: monthsAgo(0)) { DataController.shared.delete($0) }
         XCTAssertEqual(result.rowsAdded, 1)

@@ -16,7 +16,7 @@ struct MenuBarLabel: View {
 
     @EnvironmentObject private var model: MacModel
     @ObservedObject private var appLock = MacAppLock.shared
-    @AppStorage("macHidesMenuBarAmount") private var hidesAmount = false
+    @AppStorage(.hidesMenuBarAmount) private var hidesAmount: Bool
 
     var body: some View {
         let _ = model.revision
@@ -44,7 +44,7 @@ struct QuickAddView: View {
     /// The one picked here, until it's used.
     @State private var pickedAccount: String?
     @State private var income = false
-    @AppStorage(IncomeTracking.key, store: dimeDefaults) private var tracksIncome = true
+    @TracksIncome private var tracksIncome
     @State private var added: String?
     @FocusState private var amountFocused: Bool
     /// New Category or New Account, shown in place of the form: a sheet can't open over the menu bar's panel. The

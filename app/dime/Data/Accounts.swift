@@ -644,6 +644,17 @@ extension Transaction {
     /// every transaction since `transferID` has no index, and a list of transfers held the main thread for seconds
     /// (DIME-IOS-88). On the main thread it now looks the leg up in `TransferLegIndex`, built once per change.
     var transferTitle: String? {
+        guard let accounts = shownTransferAccounts else {
+            return nil
+        }
+
+        let from = accounts.from?.name ?? "…"
+        let to = accounts.to?.name ?? "…"
+        return "\(from) → \(to)"
+    }
+
+    /// `transferAccounts` for lists and search, which ask for every row: looked up in `TransferLegIndex`.
+    var shownTransferAccounts: (from: AccountChoice?, to: AccountChoice?)? {
         guard isTransferBetweenAccounts else {
             return nil
         }
@@ -655,11 +666,7 @@ extension Transaction {
             counterpart = transferCounterpart
         }
         let other = counterpart?.accountChoice
-        let accounts: (from: AccountChoice?, to: AccountChoice?) = income ? (other, accountChoice) : (accountChoice, other)
-
-        let from = accounts.from?.name ?? "…"
-        let to = accounts.to?.name ?? "…"
-        return "\(from) → \(to)"
+        return income ? (other, accountChoice) : (accountChoice, other)
     }
 }
 
@@ -826,5 +833,28 @@ extension RolloverBudget {
             return GoalPredicate.notFromGoals
         }
         return NSCompoundPredicate(andPredicateWithSubpredicates: [accounts, GoalPredicate.notFromGoals])
+    }
+}
+
+// MARK: - Searching for transfers
+
+/// Whether the search text names transfers, as "transfer", "transfers" or the start of either. A transfer has no
+/// category, and "Transfer", which stands in for one, isn't stored, so matching stored text alone never finds it.
+enum TransactionTransferSearch {
+    /// In the app's language, and in English, as CSV files and many banks write it.
+    static var words: [String] {
+        [String(localized: "Transfer"), String(localized: "Transfers"), "Transfer", "Transfers"]
+    }
+
+    static func matches(_ query: String, words: [String] = words) -> Bool {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return false }
+        let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive, .widthInsensitive, .anchored]
+
+        return words.contains { word in
+            guard let found = word.range(of: text, options: options) else { return false }
+            // As with the filters search suggests, a word's start needs three letters. A whole word, like 转账, doesn't.
+            return text.count > 2 || found.upperBound == word.endIndex
+        }
     }
 }
