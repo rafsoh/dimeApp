@@ -106,13 +106,18 @@ struct BalanceAdjustmentView: View {
         if isEditing {
             raw = signedEntry
         } else {
-            guard let currentBalance else { return nil }
-            raw = signedEntry - currentBalance.value
+            guard let adjustment = currentBalance?.adjustment(to: signedEntry) else { return nil }
+            raw = adjustment
         }
 
         let scale = pow(10, Double(fractionDigits))
         let rounded = (raw * scale).rounded() / scale
         return abs(rounded) < 0.5 / scale ? 0 : rounded
+    }
+
+    /// An amount in today's balance has no exchange rate, so there's no telling what to log.
+    private var lacksRate: Bool {
+        !isEditing && currentBalance?.report.isComplete == false
     }
 
     private func money(_ value: Double) -> String {
@@ -198,9 +203,10 @@ struct BalanceAdjustmentView: View {
                 }
             }
         }
-        .task {
-            let balances = await dataController.loadAccountBalances()
-            currentBalance = balances[account.key] ?? MoneyTotal()
+        .task { await loadBalance() }
+        .onReceive(NotificationCenter.default.publisher(for: ExchangeRateStore.didChangeNotification).receive(on: DispatchQueue.main)) { _ in
+            // The missing rate may be in now.
+            if lacksRate { Task { await loadBalance() } }
         }
         .onAppear {
             #if DEBUG
@@ -266,6 +272,11 @@ struct BalanceAdjustmentView: View {
         let now = Date.now
         let earliest = Calendar.current.date(byAdding: .year, value: -5, to: min(date, now)) ?? min(date, now)
         return earliest ... max(now, earliest)
+    }
+
+    private func loadBalance() async {
+        let balances = await dataController.loadAccountBalances()
+        currentBalance = balances[account.key] ?? MoneyTotal()
     }
 
     private func toggleSign() {
@@ -369,6 +380,9 @@ struct BalanceAdjustmentView: View {
                     Text("Adjustment: \(signed(difference))")
                         .foregroundColor(Color.PrimaryText)
                 }
+            } else if hasEntry, lacksRate {
+                Text("No exchange rate yet")
+                    .foregroundColor(Color.SubtitleText)
             } else {
                 Text("Type the balance you see in your bank or wallet")
                     .foregroundColor(Color.SubtitleText.opacity(0.6))
@@ -393,7 +407,12 @@ struct BalanceAdjustmentView: View {
 
         guard let difference else {
             if hasEntry {
-                // Today's balance is still being worked out.
+                // Otherwise today's balance is still being worked out.
+                if lacksRate {
+                    dataController.refreshExchangeRates(force: true)
+                    Toasts.shared.showProblem(String(localized: "No exchange rate yet"), systemImage: "arrow.triangle.2.circlepath")
+                    generator.notificationOccurred(.error)
+                }
                 return
             }
             Toasts.shared.showProblem("Missing Amount", systemImage: "centsign.circle")
