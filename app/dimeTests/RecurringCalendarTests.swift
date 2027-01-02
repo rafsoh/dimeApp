@@ -248,7 +248,7 @@ final class RecurringCalendarTests: XCTestCase {
         let data = DataController.shared
         let context = data.container.viewContext
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "group.com.rafaelsoh.dime"))
-        let before = defaults.object(forKey: InsightsAccountFilter.key)
+        let before = defaults.string(forKey: InsightsAccountFilter.key)
         let note = "Widget \(UUID().uuidString)"
         let today = Calendar.current.startOfDay(for: .now)
         func shifted(_ days: Int) throws -> Date { try XCTUnwrap(Calendar.current.date(byAdding: .day, value: days, to: today)) }
@@ -261,9 +261,9 @@ final class RecurringCalendarTests: XCTestCase {
         charge.recurringType = 2
         charge.recurringCoefficient = 1
         try context.save()
-        defaults.set(MainAccount.key, forKey: InsightsAccountFilter.key)
+        setInsightsAccount(MainAccount.key)
         defer {
-            defaults.set(before, forKey: InsightsAccountFilter.key)
+            setInsightsAccount(before)
             context.delete(charge)
             context.delete(account)
             try? context.save()
@@ -280,7 +280,7 @@ final class RecurringCalendarTests: XCTestCase {
         // Narrowed to an account in another currency, one no rate is known for, a year still adds up in the main one.
         account.currencyCode = "XTS"
         try context.save()
-        defaults.set(account.key, forKey: InsightsAccountFilter.key)
+        setInsightsAccount(account.key)
         let abroad = RecurringCalendar.make(data, kind: .custom, interval: interval, everyAccount: true) { $0.wrappedNote == note }
         XCTAssertEqual(abroad.yearly, 5 * 30.4375 / 7 * 12, accuracy: 0.001)
         XCTAssertEqual(abroad.upcoming.first?.amount, 5)
