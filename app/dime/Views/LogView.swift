@@ -175,6 +175,9 @@ struct LogView: View {
                 dataVersion &+= 1
                 refreshFilters()
             }
+            .onReceive(NotificationCenter.default.publisher(for: .tabOpened)) { opened in
+                if opened.object as? String == "Log" { dataController.updateRecurringTransactionsIfReady() }
+            }
             .onChange(of: launchSearch) { requested in
                 if requested {
                     openRequestedSearch()
@@ -2239,7 +2242,8 @@ func dayTotal(dayTransaction: [Transaction]) -> Double {
 }
 
 /// Swipe-to-delete on a row. On iOS 18+ a UIKit pan that only begins on a clear leftward swipe,
-/// so vertical drags go untouched to the scroll view and the sheet.
+/// so vertical drags go untouched to the scroll view and the sheet. One that's meant for the tabs (see
+/// `RowSwipeIntent`) goes to them, as it begins or, if it only then turns out to be a flick, when it ends.
 private struct RowSwipeModifier<Legacy: Gesture>: ViewModifier {
     let legacy: Legacy
     let onChanged: (CGFloat) -> Void
@@ -2271,9 +2275,19 @@ private struct LeftSwipeGesture: UIGestureRecognizerRepresentable {
 
     func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
         switch recognizer.state {
-        case .began, .changed:
+        case .began:
+            context.coordinator.began = CACurrentMediaTime()
             onChanged(recognizer.translation(in: recognizer.view).x)
-        case .ended, .cancelled, .failed:
+        case .changed:
+            onChanged(recognizer.translation(in: recognizer.view).x)
+        case .ended:
+            let lasted = CACurrentMediaTime() - context.coordinator.began
+            if TabPagerController.around(recognizer.view)?.takesFinishedRowSwipe(recognizer, lasted: lasted) == true {
+                // Back where it was, with nothing to delete.
+                onChanged(0)
+            }
+            onEnded()
+        case .cancelled, .failed:
             onEnded()
         default:
             break
@@ -2281,10 +2295,13 @@ private struct LeftSwipeGesture: UIGestureRecognizerRepresentable {
     }
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var began: CFTimeInterval = 0
+
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? UIPanGestureRecognizer else { return false }
             let velocity = pan.velocity(in: pan.view)
-            return velocity.x < 0 && abs(velocity.x) > abs(velocity.y) * 1.6
+            guard velocity.x < 0, abs(velocity.x) > abs(velocity.y) * 1.6 else { return false }
+            return TabPagerController.around(pan.view)?.takesRowSwipe(pan) != true
         }
     }
 }

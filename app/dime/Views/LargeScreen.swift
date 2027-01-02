@@ -100,6 +100,10 @@ extension EnvironmentValues {
 struct LargeScreenSidebar: View {
     let style: LargeScreenLayout.Sidebar
     @Binding var currentTab: String
+    /// Opens the receipt camera, which grows out of the button's frame in the window. Nil when receipts can't be scanned.
+    var scanReceipt: ((CGRect) -> Void)?
+
+    @State private var scanFrame: CGRect = .zero
 
     private struct Item: Identifiable {
         /// The tab's tag, which is also its image's name.
@@ -137,6 +141,10 @@ struct LargeScreenSidebar: View {
             }
 
             Spacer(minLength: 0)
+
+            if let scanReceipt {
+                scanButton(scanReceipt)
+            }
         }
         .padding(.horizontal, isRail ? 16 : 16)
         .padding(.top, 20)
@@ -144,6 +152,46 @@ struct LargeScreenSidebar: View {
         .frame(width: style.width)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Color.PrimaryBackground.ignoresSafeArea())
+    }
+
+    /// At the bottom, apart from the sections, as it opens the camera rather than a page.
+    private func scanButton(_ action: @escaping (CGRect) -> Void) -> some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            action(scanFrame)
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "camera.fill")
+                    .font(.system(size: 18, weight: .medium))
+                    .frame(width: 22, height: 22)
+
+                if !isRail {
+                    Text("Scan Receipt")
+                        .font(.app(size: 17, weight: .medium))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+
+                    Spacer(minLength: 0)
+                }
+            }
+            .foregroundColor(Color.PrimaryText)
+            .padding(.horizontal, isRail ? 0 : 12)
+            .frame(width: isRail ? 52 : nil, height: isRail ? 52 : 44)
+            .frame(maxWidth: isRail ? nil : CGFloat.infinity, alignment: .leading)
+            .background(Color.SettingsBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(BouncyButton(duration: 0.2, scale: 0.96))
+        .background {
+            GeometryReader { proxy in
+                let frame = proxy.frame(in: .global)
+                Color.clear
+                    .onAppear { scanFrame = frame }
+                    .onChange(of: frame) { scanFrame = $0 }
+            }
+        }
+        .accessibilityLabel(Text("Scan Receipt"))
+        .hoverEffect(.highlight)
     }
 
     private func tabButton(_ item: Item) -> some View {
@@ -395,6 +443,7 @@ struct LogSplitView<Log: View>: View {
         }
         .onChange(of: filters.isOpen) { isOpen in
             withAnimation(LogFilterMotion.spring) { tabBarManager.showsLogFilters = isOpen }
+            tabBarManager.openFilters = isOpen ? filters : nil
             if isOpen {
                 isInPlace = true
                 DispatchQueue.main.async { raiseFilters(filters.isOpen) }
@@ -407,20 +456,28 @@ struct LogSplitView<Log: View>: View {
             if showsFiltersBeside { filters.close() }
         }
         // A link can open another tab, which needs its tab bar.
-        .onDisappear {
-            guard filters.isOpen || isInPlace else { return }
-            filters.close()
-            tabBarManager.showsLogFilters = false
-            moves += 1
-            isUp = false
-            isInPlace = false
-            isLoose = false
-            isTall = false
+        .onDisappear(perform: putAway)
+        // On iPhone the page stays where it is when another tab opens.
+        .onReceive(NotificationCenter.default.publisher(for: .tabOpened)) { opened in
+            if opened.object as? String != (filters.place == .log ? "Log" : "Insights") { putAway() }
         }
         #if DEBUG
         .modifier(SelectNewestForScreenshots(newest: showsDetails ? anyTransaction.first : nil))
         .onAppear { FilterFrameMeter.run(filters) }
         #endif
+    }
+
+    /// Shuts the filters at once, when another tab opens.
+    private func putAway() {
+        guard filters.isOpen || isInPlace else { return }
+        filters.close()
+        tabBarManager.showsLogFilters = false
+        tabBarManager.openFilters = nil
+        moves += 1
+        isUp = false
+        isInPlace = false
+        isLoose = false
+        isTall = false
     }
 
     private func raiseFilters(_ isUp: Bool) {

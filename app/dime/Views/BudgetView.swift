@@ -260,6 +260,9 @@ struct BudgetView: View {
         .onAppear {
             dataController.updateBudgetDates()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .tabOpened)) { opened in
+            if opened.object as? String == "Budget" { dataController.updateBudgetDates() }
+        }
         #if DEBUG
         .onAppear {
             // Accounts screenshots, removed before merging: `-accountsBudget detail` opens the budget limited
